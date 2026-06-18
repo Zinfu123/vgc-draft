@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if ($this->schemaIsUpToDate()) {
+            return;
+        }
+
         // Repoint pokepaste held-item references from the legacy PokeAPI table to the
         // Showdown-sourced version_group_items table (matching on version group + name),
         // then swap the foreign key.
@@ -24,9 +28,7 @@ return new class extends Migration
             }
         }
 
-        Schema::table('set_team_pokepaste_slots', function (Blueprint $table): void {
-            $table->dropForeign(['version_group_held_item_id']);
-        });
+        $this->dropHeldItemForeignKey();
 
         foreach (DB::table('set_team_pokepaste_slots')->whereNotNull('version_group_held_item_id')->get(['id', 'version_group_held_item_id']) as $slot) {
             $newId = $remap[(int) $slot->version_group_held_item_id] ?? null;
@@ -35,12 +37,18 @@ return new class extends Migration
                 ->update(['version_group_held_item_id' => $newId]);
         }
 
-        Schema::table('set_team_pokepaste_slots', function (Blueprint $table): void {
-            $table->foreign('version_group_held_item_id')
-                ->references('id')
-                ->on('version_group_items')
-                ->nullOnDelete();
-        });
+        if (! $this->heldItemForeignKeyReferences('version_group_items')) {
+            try {
+                Schema::table('set_team_pokepaste_slots', function (Blueprint $table): void {
+                    $table->foreign('version_group_held_item_id')
+                        ->references('id')
+                        ->on('version_group_items')
+                        ->nullOnDelete();
+                });
+            } catch (\Throwable) {
+                // Foreign key already exists.
+            }
+        }
 
         Schema::dropIfExists('version_group_held_items');
         Schema::dropIfExists('abilities_generation_data');
@@ -106,17 +114,119 @@ return new class extends Migration
             $table->timestamp('updated_at')->nullable();
         });
 
-        Schema::table('set_team_pokepaste_slots', function (Blueprint $table): void {
-            $table->dropForeign(['version_group_held_item_id']);
-        });
+        $this->dropHeldItemForeignKey();
 
         DB::table('set_team_pokepaste_slots')->update(['version_group_held_item_id' => null]);
 
-        Schema::table('set_team_pokepaste_slots', function (Blueprint $table): void {
-            $table->foreign('version_group_held_item_id')
-                ->references('id')
-                ->on('version_group_held_items')
-                ->nullOnDelete();
-        });
+        if (! $this->heldItemForeignKeyReferences('version_group_held_items')) {
+            try {
+                Schema::table('set_team_pokepaste_slots', function (Blueprint $table): void {
+                    $table->foreign('version_group_held_item_id')
+                        ->references('id')
+                        ->on('version_group_held_items')
+                        ->nullOnDelete();
+                });
+            } catch (\Throwable) {
+                // Foreign key already exists.
+            }
+        }
+    }
+
+    private function schemaIsUpToDate(): bool
+    {
+        $legacyDropped = ! Schema::hasTable('version_group_held_items')
+            && ! Schema::hasTable('pokemon_generation_data')
+            && ! Schema::hasTable('abilities_generation_data')
+            && ! Schema::hasTable('pokeapi_move_cache');
+
+        if (! $legacyDropped) {
+            return false;
+        }
+
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            return $this->heldItemForeignKeyReferences('version_group_items');
+        }
+
+        return true;
+    }
+
+    private function dropHeldItemForeignKey(): void
+    {
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            foreach ($this->heldItemForeignKeyNames() as $constraintName) {
+                DB::statement(sprintf(
+                    'ALTER TABLE set_team_pokepaste_slots DROP CONSTRAINT IF EXISTS %s',
+                    $this->quoteIdentifier($constraintName),
+                ));
+            }
+
+            return;
+        }
+
+        try {
+            Schema::table('set_team_pokepaste_slots', function (Blueprint $table): void {
+                $table->dropForeign(['version_group_held_item_id']);
+            });
+        } catch (\Throwable) {
+            // Foreign key already dropped or never existed.
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function heldItemForeignKeyNames(): array
+    {
+        $rows = DB::select("
+            SELECT tc.constraint_name
+            FROM information_schema.table_constraints AS tc
+            JOIN information_schema.key_column_usage AS kcu
+                ON tc.constraint_name = kcu.constraint_name
+                AND tc.table_schema = kcu.table_schema
+            WHERE tc.table_schema = current_schema()
+              AND tc.table_name = 'set_team_pokepaste_slots'
+              AND tc.constraint_type = 'FOREIGN KEY'
+              AND kcu.column_name = 'version_group_held_item_id'
+        ");
+
+        return array_values(array_map(
+            static fn (object $row): string => (string) $row->constraint_name,
+            $rows,
+        ));
+    }
+
+    private function heldItemForeignKeyReferences(string $referencedTable): bool
+    {
+        if (Schema::getConnection()->getDriverName() === 'pgsql') {
+            $result = DB::selectOne('
+                SELECT 1
+                FROM information_schema.table_constraints AS tc
+                JOIN information_schema.key_column_usage AS kcu
+                    ON tc.constraint_name = kcu.constraint_name
+                    AND tc.table_schema = kcu.table_schema
+                JOIN information_schema.constraint_column_usage AS ccu
+                    ON ccu.constraint_name = tc.constraint_name
+                    AND ccu.table_schema = tc.table_schema
+                WHERE tc.table_schema = current_schema()
+                  AND tc.table_name = ?
+                  AND tc.constraint_type = ?
+                  AND kcu.column_name = ?
+                  AND ccu.table_name = ?
+            ', [
+                'set_team_pokepaste_slots',
+                'FOREIGN KEY',
+                'version_group_held_item_id',
+                $referencedTable,
+            ]);
+
+            return $result !== null;
+        }
+
+        return false;
+    }
+
+    private function quoteIdentifier(string $identifier): string
+    {
+        return '"'.str_replace('"', '""', $identifier).'"';
     }
 };
