@@ -5,9 +5,7 @@ Custom commands live in `app/Console/Commands/` and auto-register in Laravel 12 
 | Command | Purpose |
 | --- | --- |
 | `db:resync-sequences` | Resync auto-increment ID sequences after a DB restore or CSV import with preserved primary keys |
-| `pokemon:import-version-group` | Import or refresh `pokemon_generation_data` from PokeAPI for a version group |
-| `pokemon:import-version-group-held-items` | Import holdable items into `version_group_held_items` from PokeAPI |
-| `pokemon:validate-sv-import` | Sanity-check Scarlet/Violet import coverage against PokeAPI regional dexes |
+| `pokemon:ingest-showdown` | Ingest generated Pokémon Showdown CSVs into the slug-native version tables |
 | `league:import-draft-csv` | Bulk import draft/match CSV exports with preserved IDs |
 | `league:pokemon-template-import` | Create or update a league Pokémon pool template from CSV |
 | `league:pokemon-template-from-league` | Snapshot a league’s pool into a reusable template |
@@ -17,89 +15,34 @@ For built-in Laravel commands, run `php artisan list`. A small demo command `ins
 
 ---
 
-## `pokemon:import-version-group`
+## `pokemon:ingest-showdown`
 
-**Description:** Import or refresh `pokemon_generation_data` from PokeAPI for a version group (including per-species ability rows and PokéAPI move cache). Item legality and metadata for a generation live in `version_group_held_items` via `pokemon:import-version-group-held-items`.
+**Description:** Ingest generated Pokémon Showdown CSVs (produced by `npm run showdown:generate`) into the slug-native tables: the global `moves`, `abilities`, and `items` metadata tables plus the per-version-group `pokemon_version_data`, `pokemon_version_abilities`, `pokemon_version_moves`, and `version_group_items` tables.
 
 **Signature:**
 
 ```text
-pokemon:import-version-group
-    {slug? : PokeAPI version group slug (e.g. scarlet-violet)}
-    {--id= : Import only this pokedex row id}
-    {--async : Dispatch a queued job per species instead of running synchronously}
-    {--only-missing : Skip species that already have pokemon_generation_data for this version group (resume)}
-    {--chunk= : Max species to process this run (use with --only-missing for batched resume)}
+pokemon:ingest-showdown
+    {slug? : Version group slug to ingest (e.g. scarlet-violet). Omit with --all to ingest every configured slug}
+    {--all : Ingest every slug listed in config(pokemon.version_group_sources)}
+    {--metadata-only : Only (re)load the global moves/abilities/items tables}
+    {--skip-metadata : Skip the global metadata load (assume already ingested)}
 ```
 
 **Behavior:**
 
-- If `slug` is omitted, uses `config('pokemon.default_version_group_slug')`.
-- Fails if the slug is not found in `version_groups`.
-- Iterates `pokedex` rows (ordered by `id`), optionally filtered by `--id`, `--only-missing`, and `--chunk`.
-- **Sync (default):** Calls `PokeApiPokemonGameDataImporter` per row and sleeps ~150ms between calls to avoid hammering the API.
-- **`--async`:** Dispatches `ImportSinglePokedexGameDataJob` per row; you must run a queue worker.
-- With `--only-missing` and `--chunk`, if the chunk limit is hit and more rows remain, the command warns you to re-run with the same flags.
+- Unless `--skip-metadata` is passed, first loads the global `moves`, `abilities`, and `items` tables from the generated CSVs.
+- With `--metadata-only`, stops after the metadata load.
+- Otherwise ingests version-group data for each resolved slug (a single `slug`, or every slug in `config('pokemon.version_group_sources')` with `--all`).
+- CSVs are read from `config('pokemon.showdown_data_path')`.
 
 **Examples:**
 
 ```bash
-php artisan pokemon:import-version-group scarlet-violet
-php artisan pokemon:import-version-group --only-missing --chunk=100
-php artisan pokemon:import-version-group --id=42
-php artisan pokemon:import-version-group scarlet-violet --async
-```
-
----
-
-## `pokemon:import-version-group-held-items`
-
-**Description:** Import PokeAPI holdable items (held items, berries, plates, type items, choice items, species-specific items, etc.) into `version_group_held_items`.
-
-**Signature:**
-
-```text
-pokemon:import-version-group-held-items
-    {slug? : Version group slug (e.g. scarlet-violet)}
-```
-
-**Behavior:**
-
-- If `slug` is omitted, uses `config('pokemon.default_version_group_slug')`.
-- Resolves the version group by slug; fails if unknown.
-- Runs `PokeApiVersionGroupHeldItemImporter::importForVersionGroup()` and reports how many rows were written or updated.
-
-**Example:**
-
-```bash
-php artisan pokemon:import-version-group-held-items scarlet-violet
-```
-
----
-
-## `pokemon:validate-sv-import`
-
-**Description:** Compare PokeAPI Scarlet/Violet regional Pokédex species sets with your database’s `pokemon_generation_data` for a version group (default slug `scarlet-violet`). Read-only; does not modify data.
-
-**Signature:**
-
-```text
-pokemon:validate-sv-import
-    {--slug=scarlet-violet : Version group slug stored in your database (PokeAPI slug)}
-```
-
-**Behavior:**
-
-- Loads union of species IDs from Paldea, Kitakami, and Blueberry dexes via `PokeApiSvDexSpeciesService`, plus Generation IX species list for reference.
-- Compares to distinct `FLOOR(nationaldex_id)` among pokedex rows that have game data for the chosen version group.
-- Prints a summary table and lists samples of IDs missing in the DB or present in the DB but not on those three regional dexes.
-- Fails early if the version group slug is unknown or regional dex data could not be fetched (check `POKEAPI_URL` and connectivity).
-
-**Example:**
-
-```bash
-php artisan pokemon:validate-sv-import
-php artisan pokemon:validate-sv-import --slug=scarlet-violet
+npm run showdown:generate
+php artisan pokemon:ingest-showdown --all
+php artisan pokemon:ingest-showdown scarlet-violet --skip-metadata
+php artisan pokemon:ingest-showdown --metadata-only
 ```
 
 ---

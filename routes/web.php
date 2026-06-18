@@ -52,11 +52,9 @@ Route::get('/match-prep/share/{share_uuid}', [MatchPrepController::class, 'showS
 // Pokemon Routes
 Route::get('pokedex', [PokedexController::class, 'index'])->middleware(['auth', 'verified'])->name('pokedex.index');
 Route::get('pokedex/abilities/{id}', [PokedexAbilityController::class, 'show'])
-    ->whereNumber('id')
     ->middleware(['auth', 'verified'])
     ->name('pokedex.abilities.show');
 Route::get('pokedex/items/{id}', [PokedexItemController::class, 'show'])
-    ->whereNumber('id')
     ->middleware(['auth', 'verified'])
     ->name('pokedex.items.show');
 Route::get('pokedex/{pokedex}', [PokedexController::class, 'show'])->middleware(['auth', 'verified'])->name('pokedex.show');

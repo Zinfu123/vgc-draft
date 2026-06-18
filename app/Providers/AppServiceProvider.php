@@ -14,6 +14,7 @@ use App\Kernel\Contracts\TeamCoveragePlanner;
 use App\Kernel\Contracts\TeamOperations;
 use App\Kernel\Contracts\TradeOperations;
 use App\Kernel\Support\ShowdownFormatterService;
+use App\Listeners\SuppressNotificationsInDev;
 use App\Modules\Draft\Services\DraftOperationsService;
 use App\Modules\League\Models\League;
 use App\Modules\League\Services\LeagueOperationsService;
@@ -27,6 +28,7 @@ use App\Modules\Trade\Services\TradeOperationsService;
 use App\Policies\LeaguePolicy;
 use App\Support\CleanupInvalidViteHotFile;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -72,5 +74,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(League::class, LeaguePolicy::class);
 
         Event::listen(SocialiteWasCalled::class, \SocialiteProviders\Discord\DiscordExtendSocialite::class);
+
+        Event::listen(NotificationSending::class, SuppressNotificationsInDev::class);
     }
 }

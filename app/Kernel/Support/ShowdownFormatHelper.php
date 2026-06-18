@@ -40,6 +40,15 @@ class ShowdownFormatHelper
     }
 
     /**
+     * Normalize a move/ability/item label to a Showdown id (lowercase alphanumerics only),
+     * matching the slug primary keys stored in the Showdown tables (e.g. "Sludge Bomb" -> "sludgebomb").
+     */
+    public static function toShowdownId(string $value): string
+    {
+        return preg_replace('/[^a-z0-9]/', '', strtolower(trim($value))) ?? '';
+    }
+
+    /**
      * Showdown ability labels and PokeAPI-derived titles can differ in minor words (e.g. "of" vs "Of").
      * Compare abilities using the same slug rules as moves.
      */

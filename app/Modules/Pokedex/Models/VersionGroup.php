@@ -48,13 +48,13 @@ class VersionGroup extends Model
         return $this->hasMechanic(GenerationalMechanic::Mega);
     }
 
-    public function pokemonGenerationData(): HasMany
+    public function pokemonVersionData(): HasMany
     {
-        return $this->hasMany(PokemonGenerationData::class, 'version_group_id');
+        return $this->hasMany(PokemonVersionData::class, 'version_group_id');
     }
 
-    public function heldItems(): HasMany
+    public function items(): HasMany
     {
-        return $this->hasMany(VersionGroupHeldItem::class, 'version_group_id');
+        return $this->hasMany(VersionGroupItem::class, 'version_group_id');
     }
 }

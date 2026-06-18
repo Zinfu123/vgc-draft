@@ -4,12 +4,13 @@ namespace App\Modules\Pokepaste\Services;
 
 use App\Enums\PokemonNature;
 use App\Enums\PokemonTeraType;
+use App\Kernel\Support\ShowdownFormatHelper;
 use App\Modules\League\Models\League;
 use App\Modules\League\Models\LeaguePokemon;
-use App\Modules\Pokedex\Models\PokemonGenerationData;
 use App\Modules\Pokedex\Models\VersionGroup;
-use App\Modules\Pokedex\Models\VersionGroupHeldItem;
+use App\Modules\Pokedex\Models\VersionGroupItem;
 use App\Modules\Pokedex\Services\PokemonAbilityListResolver;
+use App\Modules\Pokedex\Services\PokemonVersionReader;
 use App\Modules\Pokepaste\Support\PokepasteSlotDefaults;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +20,7 @@ class PokepasteSlotValidator
     public function __construct(
         private VersionGroupHeldItemLookup $heldItemLookup,
         private PokemonAbilityListResolver $abilityListResolver,
+        private PokemonVersionReader $versionReader,
     ) {}
 
     /**
@@ -68,12 +70,9 @@ class PokepasteSlotValidator
                 throw ValidationException::withMessages([$prefix.'.league_pokemon_id' => 'Invalid roster Pokémon for this team.']);
             }
 
-            $gameData = PokemonGenerationData::query()
-                ->where('pokedex_id', $leaguePokemon->pokedex_id)
-                ->where('version_group_id', $versionGroup->id)
-                ->first();
+            $versionData = $this->versionReader->versionData($leaguePokemon->pokedex_id, (int) $versionGroup->id);
 
-            if ($gameData === null) {
+            if ($versionData === null) {
                 throw ValidationException::withMessages([$prefix.'.league_pokemon_id' => 'Game data is missing for this Pokémon. Import version group data first.']);
             }
 
@@ -87,8 +86,7 @@ class PokepasteSlotValidator
                 $matchedDisplay = $this->abilityListResolver->matchDisplayAbility(
                     $ability,
                     $leaguePokemon->pokedex_id,
-                    $versionGroup->id,
-                    $gameData,
+                    (int) $versionGroup->id,
                 );
                 if ($matchedDisplay === null) {
                     throw ValidationException::withMessages([$prefix.'.ability' => 'Invalid ability for this Pokémon.']);
@@ -102,19 +100,16 @@ class PokepasteSlotValidator
             }
             $moves = array_values(array_pad(array_slice($moves, 0, 4), 4, ''));
 
-            $learnset = $gameData->learnset ?? [];
             $allowedSlugs = [];
-            foreach ($learnset as $row) {
-                if (is_array($row) && isset($row['move_name']) && is_string($row['move_name'])) {
-                    $allowedSlugs[ShowdownFormatHelper::moveToSlug($row['move_name'])] = true;
-                }
+            foreach ($this->versionReader->learnset($leaguePokemon->pokedex_id, (int) $versionGroup->id) as $row) {
+                $allowedSlugs[ShowdownFormatHelper::toShowdownId((string) $row['move_slug'])] = ShowdownFormatHelper::moveToSlug((string) $row['move_name']);
             }
 
             $normalizedMoves = [];
             $seenMoveSlugsInSlot = [];
             foreach ($moves as $mi => $move) {
-                $slug = ShowdownFormatHelper::moveToSlug((string) $move);
-                if ($slug === '') {
+                $moveId = ShowdownFormatHelper::toShowdownId((string) $move);
+                if ($moveId === '') {
                     if (! $allowPartialSave) {
                         throw ValidationException::withMessages([$prefix.".moves.{$mi}" => 'Exactly four moves are required.']);
                     }
@@ -122,14 +117,14 @@ class PokepasteSlotValidator
 
                     continue;
                 }
-                if (! isset($allowedSlugs[$slug])) {
+                if (! isset($allowedSlugs[$moveId])) {
                     throw ValidationException::withMessages([$prefix.".moves.{$mi}" => 'Invalid move for this Pokémon.']);
                 }
-                if (isset($seenMoveSlugsInSlot[$slug])) {
+                if (isset($seenMoveSlugsInSlot[$moveId])) {
                     throw ValidationException::withMessages([$prefix.".moves.{$mi}" => 'The same move cannot be selected more than once on this Pokémon.']);
                 }
-                $seenMoveSlugsInSlot[$slug] = true;
-                $normalizedMoves[] = $slug;
+                $seenMoveSlugsInSlot[$moveId] = true;
+                $normalizedMoves[] = $allowedSlugs[$moveId];
             }
 
             $teraType = isset($slot['tera_type']) && $slot['tera_type'] !== null && $slot['tera_type'] !== ''
@@ -137,7 +132,7 @@ class PokepasteSlotValidator
                 : null;
 
             if ($teraType !== null && $teraType !== '') {
-                $mechanics = $gameData->mechanics ?? [];
+                $mechanics = $versionData->mechanics ?? [];
                 $teraCapable = ! empty($mechanics['tera_capable']);
                 if (! $teraCapable) {
                     throw ValidationException::withMessages([$prefix.'.tera_type' => 'This Pokémon cannot use Tera Type in this format.']);
@@ -232,7 +227,7 @@ class PokepasteSlotValidator
             return null;
         }
 
-        $exists = VersionGroupHeldItem::query()
+        $exists = VersionGroupItem::query()
             ->where('id', $heldItemId)
             ->where('version_group_id', $versionGroup->id)
             ->exists();

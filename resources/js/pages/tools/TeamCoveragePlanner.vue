@@ -27,15 +27,20 @@ interface MyTeamRow {
 }
 
 interface LearnsetRow {
-    move_id: number;
+    move_id?: number | null;
+    move_slug?: string | null;
     move_name: string;
-    method: string;
-    level: number;
+    method?: string | null;
+    level?: number | null;
     type_slug?: string | null;
     damage_class?: string | null;
     power?: number | null;
     accuracy?: number | null;
     ailment_name?: string | null;
+}
+
+function moveKey(r: LearnsetRow): string {
+    return r.move_slug ?? (r.move_id != null ? String(r.move_id) : r.move_name);
 }
 
 interface PokedexHit {
@@ -70,7 +75,7 @@ function xsrfToken(): string {
     return m ? decodeURIComponent(m[1]) : '';
 }
 
-type MoveIdTuple = [number | null, number | null, number | null, number | null];
+type MoveIdTuple = [string | null, string | null, string | null, string | null];
 
 interface SlotBase {
     pokedexId: number | null;
@@ -595,7 +600,7 @@ const offensiveRows = computed((): OffensiveRow[] => {
             if (mid === null) {
                 continue;
             }
-            const mv = slot.learnset.find((r) => r.move_id === mid);
+            const mv = slot.learnset.find((r) => moveKey(r) === mid);
             if (!mv?.type_slug) {
                 continue;
             }
@@ -816,7 +821,7 @@ const offensiveRows = computed((): OffensiveRow[] => {
                                 <Label class="text-muted-foreground text-xs">Move {{ mi }}</Label>
                                 <select v-model="activeAllySlot.moveIds[mi - 1]" class="border-input bg-background text-foreground h-9 w-full rounded-md border px-2 text-sm shadow-xs">
                                     <option :value="null" class="bg-background text-foreground">—</option>
-                                    <option v-for="mv in moveOptions(activeAllySlot)" :key="mv.move_id" :value="mv.move_id" class="bg-background text-foreground">{{ mv.move_name }} ({{ mv.type_slug }})</option>
+                                    <option v-for="mv in moveOptions(activeAllySlot)" :key="moveKey(mv)" :value="moveKey(mv)" class="bg-background text-foreground">{{ mv.move_name }} ({{ mv.type_slug }})</option>
                                 </select>
                             </div>
                         </div>

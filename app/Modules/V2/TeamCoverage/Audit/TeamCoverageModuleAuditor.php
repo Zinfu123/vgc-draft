@@ -18,7 +18,7 @@ class TeamCoverageModuleAuditor implements ModuleAuditor
         $rowCounts = [
             'teams' => DB::table('teams')->count(),
             'league_pokemon' => DB::table('league_pokemon')->count(),
-            'pokemon_generation_data' => DB::table('pokemon_generation_data')->count(),
+            'pokemon_version_data' => DB::table('pokemon_version_data')->count(),
         ];
 
         $issues = [];

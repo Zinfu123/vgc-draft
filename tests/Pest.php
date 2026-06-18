@@ -41,6 +41,67 @@ expect()->extend('toBeOne', function () {
 |
 */
 
+/**
+ * Seed Showdown-sourced version-group data for a species:
+ * pokemon_version_data plus optional pokemon_version_abilities / pokemon_version_moves rows
+ * (and the backing moves / abilities metadata rows).
+ *
+ * @param  array<string, mixed>  $versionDataOverrides
+ * @param  array<int, array{slug: string, name?: string, slot?: int, is_hidden?: bool}>  $abilities
+ * @param  array<int, string|array{slug: string, name?: string, type_slug?: string, damage_class?: string, power?: int|null, accuracy?: int|null}>  $moves
+ */
+function seedShowdownVersionData(int $pokedexId, int $versionGroupId, array $versionDataOverrides = [], array $abilities = [], array $moves = []): void
+{
+    \App\Modules\Pokedex\Models\PokemonVersionData::factory()->create(array_merge([
+        'pokedex_id' => $pokedexId,
+        'version_group_id' => $versionGroupId,
+    ], $versionDataOverrides));
+
+    foreach (array_values($abilities) as $i => $ability) {
+        $slug = $ability['slug'];
+        \App\Modules\Pokedex\Models\Ability::query()->firstOrCreate(['slug' => $slug], [
+            'name' => $ability['name'] ?? \Illuminate\Support\Str::title($slug),
+            'num' => 0,
+            'short_effect' => null,
+            'effect' => null,
+            'gen' => 9,
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('pokemon_version_abilities')->insert([
+            'pokedex_id' => $pokedexId,
+            'version_group_id' => $versionGroupId,
+            'ability_slug' => $slug,
+            'ability_name' => $ability['name'] ?? $slug,
+            'slot' => $ability['slot'] ?? ($i + 1),
+            'is_hidden' => $ability['is_hidden'] ?? false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    foreach ($moves as $move) {
+        $move = is_array($move) ? $move : ['slug' => $move];
+        $slug = $move['slug'];
+
+        \App\Modules\Pokedex\Models\Move::query()->firstOrCreate(['slug' => $slug], [
+            'name' => $move['name'] ?? \Illuminate\Support\Str::title(str_replace('-', ' ', $slug)),
+            'num' => 0,
+            'type_slug' => $move['type_slug'] ?? 'normal',
+            'damage_class' => $move['damage_class'] ?? 'physical',
+            'power' => $move['power'] ?? null,
+            'accuracy' => $move['accuracy'] ?? null,
+            'short_effect' => null,
+            'gen' => 9,
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('pokemon_version_moves')->insert([
+            'pokedex_id' => $pokedexId,
+            'version_group_id' => $versionGroupId,
+            'move_slug' => $slug,
+        ]);
+    }
+}
+
 function createLeagueForDiscordTests(): array
 {
     $owner = \App\Models\User::factory()->create();

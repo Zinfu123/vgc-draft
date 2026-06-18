@@ -17,34 +17,35 @@ class PokedexModuleAuditor implements ModuleAuditor
     {
         $rowCounts = [
             'pokedex' => DB::table('pokedex')->count(),
-            'pokemon_generation_data' => DB::table('pokemon_generation_data')->count(),
-            'abilities_generation_data' => DB::table('abilities_generation_data')->count(),
+            'pokemon_version_data' => DB::table('pokemon_version_data')->count(),
+            'pokemon_version_abilities' => DB::table('pokemon_version_abilities')->count(),
+            'pokemon_version_moves' => DB::table('pokemon_version_moves')->count(),
             'version_groups' => DB::table('version_groups')->count(),
         ];
 
         $issues = [];
 
-        $orphanedGameData = DB::table('pokemon_generation_data')
-            ->leftJoin('pokedex', 'pokemon_generation_data.pokedex_id', '=', 'pokedex.id')
+        $orphanedVersionData = DB::table('pokemon_version_data')
+            ->leftJoin('pokedex', 'pokemon_version_data.pokedex_id', '=', 'pokedex.id')
             ->whereNull('pokedex.id')
             ->count();
 
-        if ($orphanedGameData > 0) {
+        if ($orphanedVersionData > 0) {
             $issues[] = [
-                'check' => 'orphaned_pokemon_generation_data',
-                'message' => "{$orphanedGameData} pokemon_generation_data rows reference missing pokedex records.",
+                'check' => 'orphaned_pokemon_version_data',
+                'message' => "{$orphanedVersionData} pokemon_version_data rows reference missing pokedex records.",
             ];
         }
 
-        $orphanedAbilities = DB::table('abilities_generation_data')
-            ->leftJoin('pokedex', 'abilities_generation_data.pokedex_id', '=', 'pokedex.id')
+        $orphanedAbilities = DB::table('pokemon_version_abilities')
+            ->leftJoin('pokedex', 'pokemon_version_abilities.pokedex_id', '=', 'pokedex.id')
             ->whereNull('pokedex.id')
             ->count();
 
         if ($orphanedAbilities > 0) {
             $issues[] = [
-                'check' => 'orphaned_abilities_generation_data',
-                'message' => "{$orphanedAbilities} abilities_generation_data rows reference missing pokedex records.",
+                'check' => 'orphaned_pokemon_version_abilities',
+                'message' => "{$orphanedAbilities} pokemon_version_abilities rows reference missing pokedex records.",
             ];
         }
 

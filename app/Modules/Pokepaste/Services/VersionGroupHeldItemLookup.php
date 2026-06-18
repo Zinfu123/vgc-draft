@@ -3,7 +3,7 @@
 namespace App\Modules\Pokepaste\Services;
 
 use App\Modules\Pokedex\Models\VersionGroup;
-use App\Modules\Pokedex\Models\VersionGroupHeldItem;
+use App\Modules\Pokedex\Models\VersionGroupItem;
 
 class VersionGroupHeldItemLookup
 {
@@ -14,7 +14,7 @@ class VersionGroupHeldItemLookup
             return null;
         }
 
-        $items = VersionGroupHeldItem::query()
+        $items = VersionGroupItem::query()
             ->where('version_group_id', $versionGroup->id)
             ->get();
 

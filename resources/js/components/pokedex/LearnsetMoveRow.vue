@@ -3,10 +3,11 @@ import { CircleSlash, Sparkles, Swords } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 interface LearnsetMoveRow {
-    move_id: number;
+    move_id?: number | null;
+    move_slug?: string | null;
     move_name: string;
-    method: string;
-    level: number;
+    method?: string | null;
+    level?: number | null;
     type_slug?: string | null;
     damage_class?: string | null;
     power?: number | null;
@@ -89,7 +90,7 @@ const ailmentDisplay = computed(() => {
             aria-hidden="true"
         />
         <span class="font-medium">{{ formatMoveName(move.move_name) }}</span>
-        <span v-if="move.method === 'level-up' && move.level > 0" class="text-muted-foreground">— Lv. {{ move.level }}</span>
+        <span v-if="move.method === 'level-up' && (move.level ?? 0) > 0" class="text-muted-foreground">— Lv. {{ move.level }}</span>
         <span class="ml-auto flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
             <span title="Power">Pow {{ formatNum(move.power) }}</span>
             <span title="Accuracy">Acc {{ formatNum(move.accuracy) }}</span>

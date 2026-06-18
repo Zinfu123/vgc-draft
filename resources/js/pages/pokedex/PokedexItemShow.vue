@@ -6,7 +6,7 @@ import { computed } from 'vue';
 
 interface Props {
     error: string | null;
-    id: number;
+    id: number | string;
     name_display: string;
     name_slug?: string;
     cost: number;

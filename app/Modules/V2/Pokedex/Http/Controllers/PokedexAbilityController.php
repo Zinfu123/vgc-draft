@@ -9,7 +9,7 @@ use Inertia\Response;
 
 class PokedexAbilityController extends Controller
 {
-    public function show(int $id, PokedexPages $pokedexPages): Response
+    public function show(int|string $id, PokedexPages $pokedexPages): Response
     {
         return Inertia::render('pokedex/PokedexAbilityShow', $pokedexPages->abilityProps($id));
     }

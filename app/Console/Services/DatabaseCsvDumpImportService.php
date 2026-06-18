@@ -10,7 +10,7 @@ use RuntimeException;
 class DatabaseCsvDumpImportService
 {
     /**
-     * Import order: parents before foreign-key children. CSV basename may lag renames (e.g. pokemon_game_data.csv → pokemon_generation_data).
+     * Import order: parents before foreign-key children.
      *
      * @var list<array{0: string, 1: string}>
      */
@@ -18,8 +18,13 @@ class DatabaseCsvDumpImportService
         ['users', 'users.csv'],
         ['version_groups', 'version_groups.csv'],
         ['pokedex', 'pokedex.csv'],
-        ['pokemon_generation_data', 'pokemon_game_data.csv'],
-        ['version_group_held_items', 'version_group_held_items.csv'],
+        ['moves', 'moves.csv'],
+        ['abilities', 'abilities.csv'],
+        ['items', 'items.csv'],
+        ['version_group_items', 'version_group_items.csv'],
+        ['pokemon_version_data', 'pokemon_version_data.csv'],
+        ['pokemon_version_abilities', 'pokemon_version_abilities.csv'],
+        ['pokemon_version_moves', 'pokemon_version_moves.csv'],
         ['leagues', 'leagues.csv'],
         ['match_configs', 'match_configs.csv'],
         ['pools', 'pools.csv'],

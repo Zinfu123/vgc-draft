@@ -6,7 +6,7 @@ use App\Enums\PokemonNature;
 use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokedex\Models\VersionGroup;
-use App\Modules\Pokedex\Models\VersionGroupHeldItem;
+use App\Modules\Pokedex\Models\VersionGroupItem;
 
 class ShowdownTeamExporter
 {
@@ -72,7 +72,7 @@ class ShowdownTeamExporter
     {
         $heldId = $slot['version_group_held_item_id'] ?? null;
         if ($heldId !== null && (int) $heldId > 0 && $versionGroup !== null) {
-            $row = VersionGroupHeldItem::query()
+            $row = VersionGroupItem::query()
                 ->where('version_group_id', $versionGroup->id)
                 ->find((int) $heldId);
 

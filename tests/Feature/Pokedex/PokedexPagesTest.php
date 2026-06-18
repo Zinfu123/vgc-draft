@@ -1,11 +1,10 @@
 <?php
 
 use App\Models\User;
-use App\Modules\Pokedex\Models\AbilityGenerationData;
-use App\Modules\Pokedex\Models\PokemonGenerationData;
+use App\Modules\Pokedex\Models\Ability;
+use App\Modules\Pokedex\Models\Item;
 use App\Modules\Pokedex\Models\VersionGroup;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -53,14 +52,7 @@ it('filters pokedex index by ability query param', function () {
         'updated_at' => now(),
     ]);
 
-    AbilityGenerationData::query()->create([
-        'pokedex_id' => $bulbasaurId,
-        'version_group_id' => $versionGroup->id,
-        'pokeapi_ability_id' => 65,
-        'ability_name' => 'overgrow',
-        'slot' => 1,
-        'is_hidden' => false,
-    ]);
+    seedShowdownVersionData($bulbasaurId, $versionGroup->id, [], [['slug' => 'overgrow']]);
 
     $this->actingAs($user)
         ->get(route('pokedex.index', [
@@ -89,18 +81,7 @@ it('renders pokemon detail with scarlet-violet game data', function () {
         'updated_at' => now(),
     ]);
 
-    PokemonGenerationData::factory()->create([
-        'pokedex_id' => $pokedexId,
-        'version_group_id' => $versionGroup->id,
-    ]);
-    AbilityGenerationData::query()->create([
-        'pokedex_id' => $pokedexId,
-        'version_group_id' => $versionGroup->id,
-        'pokeapi_ability_id' => 65,
-        'ability_name' => 'overgrow',
-        'slot' => 1,
-        'is_hidden' => false,
-    ]);
+    seedShowdownVersionData($pokedexId, $versionGroup->id, [], [['slug' => 'overgrow']]);
 
     $response = $this->actingAs($user)->get(route('pokedex.show', $pokedexId).'?'.http_build_query(['game' => 'scarlet-violet']));
 
@@ -139,33 +120,8 @@ it('switches game data when game query matches another version group', function 
         'updated_at' => now(),
     ]);
 
-    PokemonGenerationData::factory()->create([
-        'pokedex_id' => $pokedexId,
-        'version_group_id' => $sv->id,
-        'hp' => 39,
-    ]);
-    AbilityGenerationData::query()->create([
-        'pokedex_id' => $pokedexId,
-        'version_group_id' => $sv->id,
-        'pokeapi_ability_id' => 66,
-        'ability_name' => 'blaze',
-        'slot' => 1,
-        'is_hidden' => false,
-    ]);
-
-    PokemonGenerationData::factory()->create([
-        'pokedex_id' => $pokedexId,
-        'version_group_id' => $swsh->id,
-        'hp' => 40,
-    ]);
-    AbilityGenerationData::query()->create([
-        'pokedex_id' => $pokedexId,
-        'version_group_id' => $swsh->id,
-        'pokeapi_ability_id' => 66,
-        'ability_name' => 'blaze',
-        'slot' => 1,
-        'is_hidden' => false,
-    ]);
+    seedShowdownVersionData($pokedexId, $sv->id, ['hp' => 39], [['slug' => 'blaze']]);
+    seedShowdownVersionData($pokedexId, $swsh->id, ['hp' => 40], [['slug' => 'blaze']]);
 
     $this->actingAs($user)
         ->get(route('pokedex.show', $pokedexId).'?'.http_build_query(['game' => 'sword-shield']))
@@ -175,57 +131,41 @@ it('switches game data when game query matches another version group', function 
         );
 });
 
-it('renders pokedex ability detail from PokéAPI', function () {
+it('renders pokedex ability detail from the local abilities table', function () {
     $user = User::factory()->create();
-    Http::fake(function (\Illuminate\Http\Client\Request $request) {
-        $path = (string) (parse_url($request->url(), PHP_URL_PATH) ?? '');
-        if (str_contains($path, '/ability/65')) {
-            return Http::response([
-                'id' => 65,
-                'name' => 'overgrow',
-                'effect_entries' => [
-                    ['effect' => 'Test effect.', 'short_effect' => 'Short.', 'language' => ['name' => 'en']],
-                ],
-                'generation' => ['name' => 'generation-iii'],
-                'flavor_text_entries' => [],
-            ], 200);
-        }
 
-        return Http::response(['error' => 'unexpected'], 404);
-    });
+    Ability::query()->create([
+        'slug' => 'overgrow',
+        'name' => 'Overgrow',
+        'num' => 65,
+        'short_effect' => 'Boosts Grass moves at low HP.',
+        'effect' => 'When this Pokemon has 1/3 or less of its HP remaining, its Grass-type moves are boosted.',
+        'gen' => 3,
+    ]);
 
     $this->actingAs($user)
-        ->get(route('pokedex.abilities.show', 65))
+        ->get(route('pokedex.abilities.show', 'overgrow'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('pokedex/PokedexAbilityShow')
             ->where('name_display', 'Overgrow'));
 });
 
-it('renders pokedex item detail from PokéAPI', function () {
+it('renders pokedex item detail from the local items table', function () {
     $user = User::factory()->create();
-    Http::fake(function (\Illuminate\Http\Client\Request $request) {
-        $path = (string) (parse_url($request->url(), PHP_URL_PATH) ?? '');
-        if (str_contains($path, '/item/211')) {
-            return Http::response([
-                'id' => 211,
-                'name' => 'leftovers',
-                'cost' => 200,
-                'category' => ['name' => 'medicine'],
-                'effect_entries' => [
-                    ['effect' => 'Restores HP.', 'short_effect' => 'Restores HP each turn.', 'language' => ['name' => 'en']],
-                ],
-                'names' => [['name' => 'Leftovers', 'language' => ['name' => 'en']]],
-                'sprites' => ['default' => 'https://example.com/leftovers.png'],
-                'flavor_text_entries' => [],
-            ], 200);
-        }
 
-        return Http::response(['error' => 'unexpected'], 404);
-    });
+    Item::query()->create([
+        'slug' => 'leftovers',
+        'name' => 'Leftovers',
+        'num' => 234,
+        'short_effect' => 'Restores HP each turn.',
+        'sprite_url' => 'https://example.com/leftovers.png',
+        'is_berry' => false,
+        'gen' => 2,
+    ]);
 
     $this->actingAs($user)
-        ->get(route('pokedex.items.show', 211))
+        ->get(route('pokedex.items.show', 'leftovers'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('pokedex/PokedexItemShow')

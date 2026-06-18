@@ -2,13 +2,12 @@
 
 namespace App\Modules\Pokedex\Services;
 
-use App\Modules\Pokedex\Models\AbilityGenerationData;
-use App\Modules\Pokedex\Models\PokeApiMoveCache;
 use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokedex\Models\VersionGroup;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 class PokedexFilterService
 {
@@ -33,7 +32,7 @@ class PokedexFilterService
      */
     public static function abilityFilterOptionsForVersionGroup(int $versionGroupId): array
     {
-        return AbilityGenerationData::query()
+        return DB::table('pokemon_version_abilities')
             ->where('version_group_id', $versionGroupId)
             ->distinct()
             ->orderBy('ability_name')
@@ -97,38 +96,30 @@ class PokedexFilterService
             })
             ->when($generation !== null, function (Builder $q) use ($generation): void {
                 $q->whereIn('pokedex.id', function (QueryBuilder $sub) use ($generation): void {
-                    $sub->select('pgd.pokedex_id')
-                        ->from('pokemon_generation_data as pgd')
-                        ->join('version_groups as vg', 'vg.id', '=', 'pgd.version_group_id')
+                    $sub->select('src.pokedex_id')
+                        ->from('pokemon_version_data as src')
+                        ->join('version_groups as vg', 'vg.id', '=', 'src.version_group_id')
                         ->where('vg.generation', (int) $generation);
                 });
             })
             ->when($ability !== '', function (Builder $q) use ($game, $ability): void {
                 $versionGroupId = $this->resolveVersionGroupId($game);
-                $abilitySlug = $this->toSlug($ability);
-
-                $q->whereIn('pokedex.id', function (QueryBuilder $sub) use ($versionGroupId, $abilitySlug): void {
+                $abilityId = $this->toShowdownId($ability);
+                $q->whereIn('pokedex.id', function (QueryBuilder $sub) use ($versionGroupId, $abilityId): void {
                     $sub->select('pokedex_id')
-                        ->from('abilities_generation_data')
+                        ->from('pokemon_version_abilities')
                         ->where('version_group_id', $versionGroupId)
-                        ->where('ability_name', 'like', $abilitySlug.'%');
+                        ->where('ability_slug', $abilityId);
                 });
             })
             ->when($move !== '', function (Builder $q) use ($game, $move): void {
                 $versionGroupId = $this->resolveVersionGroupId($game);
-                $resolvedMove = $this->resolveMoveFilter($move);
-
-                $q->whereIn('pokedex.id', function (QueryBuilder $sub) use ($versionGroupId, $resolvedMove): void {
+                $moveSlug = $this->toShowdownId($move);
+                $q->whereIn('pokedex.id', function (QueryBuilder $sub) use ($versionGroupId, $moveSlug): void {
                     $sub->select('pokedex_id')
-                        ->from('pokemon_generation_data')
+                        ->from('pokemon_version_moves')
                         ->where('version_group_id', $versionGroupId)
-                        ->where(function (QueryBuilder $inner) use ($resolvedMove): void {
-                            if ($resolvedMove['id'] !== null) {
-                                $inner->where('learnset', 'like', '%"move_id":'.$resolvedMove['id'].'%');
-                            } else {
-                                $inner->where('learnset', 'like', '%"move_name":"'.$resolvedMove['slug'].'"%');
-                            }
-                        });
+                        ->where('move_slug', $moveSlug);
                 });
             })
             ->when($excludePokedexIds !== null && $excludePokedexIds !== [], function (Builder $q) use ($excludePokedexIds): void {
@@ -155,41 +146,11 @@ class PokedexFilterService
     }
 
     /**
-     * @return array{id: int|null, slug: string}
+     * Normalize a label to a Showdown id (lowercase alphanumerics only),
+     * matching the slugs stored in the Showdown tables (e.g. "Sludge Bomb" -> "sludgebomb").
      */
-    private function resolveMoveFilter(string $move): array
+    private function toShowdownId(string $value): string
     {
-        $slug = $this->toSlug($move);
-
-        $cached = PokeApiMoveCache::query()
-            ->where('name', $slug)
-            ->first(['id', 'name']);
-
-        if ($cached === null) {
-            $cached = PokeApiMoveCache::query()
-                ->where('name', 'like', $slug.'%')
-                ->orderBy('name')
-                ->first(['id', 'name']);
-        }
-
-        if ($cached !== null) {
-            return [
-                'id' => (int) $cached->id,
-                'slug' => (string) $cached->name,
-            ];
-        }
-
-        return [
-            'id' => null,
-            'slug' => $slug,
-        ];
-    }
-
-    private function toSlug(string $value): string
-    {
-        $normalized = strtolower(trim($value));
-        $normalized = str_replace([' ', '_'], '-', $normalized);
-
-        return preg_replace('/[^a-z0-9-]/', '', $normalized) ?? '';
+        return preg_replace('/[^a-z0-9]/', '', strtolower(trim($value))) ?? '';
     }
 }

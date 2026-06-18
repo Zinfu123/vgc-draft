@@ -4,12 +4,11 @@ namespace App\Modules\TeamCoverage\Services;
 
 use App\Kernel\Contracts\TeamCoveragePlanner;
 use App\Modules\League\Models\LeaguePokemon;
-use App\Modules\Pokedex\Models\AbilityGenerationData;
-use App\Modules\Pokedex\Models\PokeApiMoveCache;
 use App\Modules\Pokedex\Models\Pokedex;
-use App\Modules\Pokedex\Models\PokemonGenerationData;
+use App\Modules\Pokedex\Models\PokemonVersionData;
 use App\Modules\Pokedex\Models\VersionGroup;
 use App\Modules\Pokedex\Services\PokedexFilterService;
+use App\Modules\Pokedex\Services\PokemonVersionReader;
 use App\Modules\Pokedex\Services\TypeEffectivenessTable;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -18,6 +17,7 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
 {
     public function __construct(
         private PokedexFilterService $pokedexFilterService,
+        private PokemonVersionReader $versionReader,
     ) {}
 
     /**
@@ -98,54 +98,17 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
             ];
         }
 
-        $gameData = PokemonGenerationData::query()
-            ->where('pokedex_id', $pokedex->id)
-            ->where('version_group_id', $selectedGroup->id)
-            ->first();
-
         $abilitiesPayload = [];
         $learnsetDisplay = [];
+        $gameType1 = null;
+        $gameType2 = null;
 
-        if ($gameData !== null) {
-            $abilitiesPayload = AbilityGenerationData::query()
-                ->where('pokedex_id', $pokedex->id)
-                ->where('version_group_id', $selectedGroup->id)
-                ->orderBy('slot')
-                ->get()
-                ->map(fn (AbilityGenerationData $a): array => [
-                    'pokeapi_ability_id' => $a->pokeapi_ability_id,
-                    'ability_name' => $a->ability_name,
-                    'slot' => $a->slot,
-                    'is_hidden' => $a->is_hidden,
-                ])
-                ->all();
-
-            $learnset = is_array($gameData->learnset) ? $gameData->learnset : [];
-            $moveIds = [];
-            foreach ($learnset as $row) {
-                if (is_array($row) && isset($row['move_id']) && is_numeric($row['move_id'])) {
-                    $moveIds[(int) $row['move_id']] = true;
-                }
-            }
-            $caches = PokeApiMoveCache::query()
-                ->whereIn('id', array_keys($moveIds))
-                ->get()
-                ->keyBy('id');
-
-            foreach ($learnset as $row) {
-                if (! is_array($row)) {
-                    continue;
-                }
-                $mid = isset($row['move_id']) ? (int) $row['move_id'] : 0;
-                $cache = $caches->get($mid);
-                $learnsetDisplay[] = array_merge($row, [
-                    'type_slug' => $cache?->type_slug,
-                    'damage_class' => $cache?->damage_class,
-                    'power' => $cache?->power,
-                    'accuracy' => $cache?->accuracy,
-                    'ailment_name' => $cache?->ailment_name,
-                ]);
-            }
+        $versionData = $this->versionReader->versionData($pokedex->id, (int) $selectedGroup->id);
+        if ($versionData !== null) {
+            $gameType1 = $versionData->type1;
+            $gameType2 = $versionData->type2;
+            $abilitiesPayload = $this->versionReader->abilities($pokedex->id, (int) $selectedGroup->id);
+            $learnsetDisplay = $this->versionReader->learnset($pokedex->id, (int) $selectedGroup->id);
         }
 
         return [
@@ -159,8 +122,8 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
             'game' => [
                 'slug' => $selectedGroup->slug,
                 'name' => $selectedGroup->name,
-                'type1' => $gameData?->type1,
-                'type2' => $gameData?->type2,
+                'type1' => $gameType1,
+                'type2' => $gameType2,
             ],
             'abilities' => $abilitiesPayload,
             'learnset' => $learnsetDisplay,
@@ -194,13 +157,16 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
             ->get();
 
         $dexIds = $roster->pluck('pokedex_id')->filter()->unique()->values()->all();
-        $gameDataByDexId = ($versionGroup !== null && $dexIds !== [])
-            ? PokemonGenerationData::query()
+
+        if ($versionGroup !== null && $dexIds !== []) {
+            $gameDataByDexId = PokemonVersionData::query()
                 ->whereIn('pokedex_id', $dexIds)
                 ->where('version_group_id', $versionGroup->id)
                 ->get()
-                ->keyBy('pokedex_id')
-            : collect();
+                ->keyBy('pokedex_id');
+        } else {
+            $gameDataByDexId = collect();
+        }
 
         $slots = [];
         foreach ($roster as $lp) {

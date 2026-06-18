@@ -63,7 +63,7 @@ class ReadPokepastePageAction
 
         $heldItems = [];
         if ($versionGroup !== null) {
-            $heldItems = $versionGroup->heldItems()
+            $heldItems = $versionGroup->items()
                 ->orderByRaw('COALESCE(display_name_en, name) asc')
                 ->get()
                 ->map(fn ($row) => [
