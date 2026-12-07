@@ -7,7 +7,6 @@ use App\Modules\League\Controllers\LeaguePokemonAdminController;
 use App\Modules\League\Controllers\LeaguePokemonController;
 use App\Modules\League\Controllers\LeaguePoolBuilderController;
 use App\Modules\League\Controllers\PoolTemplateCatalogController;
-use App\Modules\MatchPrep\Controllers\MatchPrepController;
 use App\Modules\Stats\Controllers\PokemonUsageStatsController;
 use App\Modules\V2\Draft\Http\Controllers\DraftController;
 use App\Modules\V2\League\Http\Controllers\LeagueController;
@@ -18,6 +17,7 @@ use App\Modules\V2\Matches\Http\Controllers\MatchMessageController;
 use App\Modules\V2\Matches\Http\Controllers\MatchScheduleRequestController;
 use App\Modules\V2\Matches\Http\Controllers\PoolController;
 use App\Modules\V2\Matches\Http\Controllers\SetController;
+use App\Modules\V2\MatchPrep\Http\Controllers\MatchPrepController;
 use App\Modules\V2\Playoffs\Http\Controllers\PlayoffController;
 use App\Modules\V2\Pokedex\Http\Controllers\PokedexAbilityController;
 use App\Modules\V2\Pokedex\Http\Controllers\PokedexController;
@@ -210,8 +210,8 @@ Route::prefix('pools')->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/match-prep', [MatchPrepController::class, 'index'])->name('match-prep.index');
-    Route::put('/match-prep/{set}', [MatchPrepController::class, 'update'])->name('match-prep.update');
-    Route::post('/match-prep/{set}/share', [MatchPrepController::class, 'updateShare'])->name('match-prep.share');
+    Route::put('/match-prep/{set}', [MatchPrepController::class, 'update'])->whereNumber('set')->name('match-prep.update');
+    Route::post('/match-prep/{set}/share', [MatchPrepController::class, 'updateShare'])->whereNumber('set')->name('match-prep.share');
 
     Route::prefix('team-coverage')->name('team-coverage.')->group(function () {
         Route::get('/', [TeamCoveragePlannerController::class, 'show'])->name('index');

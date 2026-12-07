@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\MatchPrep;
 
+use App\Http\Requests\Concerns\ResolvesRouteSet;
 use App\Modules\League\Models\LeaguePokemon;
-use App\Modules\Matches\Models\Set;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,14 +11,16 @@ use Illuminate\Validation\Validator;
 
 class UpsertMatchPrepNoteRequest extends FormRequest
 {
+    use ResolvesRouteSet;
+
     public function authorize(): bool
     {
         $user = $this->user();
-        $set = $this->route('set');
-
-        if ($user === null || ! $set instanceof Set) {
+        if ($user === null) {
             return false;
         }
+
+        $set = $this->routeSet();
 
         return Team::query()
             ->where('user_id', $user->id)
@@ -83,10 +85,11 @@ class UpsertMatchPrepNoteRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             $user = $this->user();
-            $set = $this->route('set');
-            if ($user === null || ! $set instanceof Set) {
+            if ($user === null) {
                 return;
             }
+
+            $set = $this->routeSet();
 
             $team = Team::query()
                 ->where('user_id', $user->id)

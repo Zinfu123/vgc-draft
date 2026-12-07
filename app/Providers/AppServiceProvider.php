@@ -6,6 +6,7 @@ use App\Kernel\Audit\ModuleAuditRegistry;
 use App\Kernel\Contracts\DraftOperations;
 use App\Kernel\Contracts\LeagueHealthOperations;
 use App\Kernel\Contracts\LeagueOperations;
+use App\Kernel\Contracts\MatchPrepOperations;
 use App\Kernel\Contracts\MatchSetOperations;
 use App\Kernel\Contracts\OverdueMatchOperations;
 use App\Kernel\Contracts\PlayoffsOperations;
@@ -30,6 +31,7 @@ use App\Modules\League\Services\SeasonWrapUpService;
 use App\Modules\Matches\Services\MatchSetOperationsService;
 use App\Modules\Matches\Services\OverdueMatchService;
 use App\Modules\Matches\Services\PoolOperationsService;
+use App\Modules\MatchPrep\Services\MatchPrepOperationsService;
 use App\Modules\Playoffs\Services\PlayoffsOperationsService;
 use App\Modules\Pokedex\Services\PokedexPagesService;
 use App\Modules\Pokepaste\Services\PokepasteOperationsService;
@@ -68,6 +70,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(LeagueHealthOperations::class, LeagueHealthService::class);
         $this->app->singleton(PoolTemplateOperations::class, PoolTemplateOperationsService::class);
         $this->app->singleton(PokepasteOperations::class, PokepasteOperationsService::class);
+        $this->app->singleton(MatchPrepOperations::class, MatchPrepOperationsService::class);
 
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
