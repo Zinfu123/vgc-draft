@@ -10,13 +10,13 @@ it('exposes v2 health endpoint with enabled modules list', function () {
     $response->assertSuccessful()
         ->assertJson([
             'version' => 2,
-            'modules' => ['Pokedex', 'TeamCoverage', 'Teams', 'Draft', 'Matches', 'Trade', 'Playoffs', 'League', 'Pokepaste', 'MatchPrep', 'Dashboard', 'Calendar'],
+            'modules' => ['Pokedex', 'TeamCoverage', 'Teams', 'Draft', 'Matches', 'Trade', 'Playoffs', 'League', 'Pokepaste', 'MatchPrep', 'Dashboard', 'Calendar', 'Stats'],
         ]);
 });
 
 it('registers module audit command', function () {
     $this->artisan('module:audit')
-        ->expectsOutput('Registered module auditors: Pokedex, TeamCoverage, Teams, Draft, Matches, Trade, Playoffs, League, Pokepaste, MatchPrep')
+        ->expectsOutput('Registered module auditors: Pokedex, TeamCoverage, Teams, Draft, Matches, Trade, Playoffs, League, Pokepaste, MatchPrep, Stats')
         ->assertSuccessful();
 });
 
@@ -41,6 +41,7 @@ it('exposes v2 preview nav links when modules are enabled', function () {
         ['module' => 'MatchPrep', 'href' => '/match-prep'],
         ['module' => 'Dashboard', 'href' => '/dashboard'],
         ['module' => 'Calendar', 'href' => '/calendar'],
+        ['module' => 'Stats', 'href' => '/usage-stats'],
     ]);
 });
 

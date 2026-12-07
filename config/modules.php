@@ -26,6 +26,7 @@ return [
             'MatchPrep',
             'Dashboard',
             'Calendar',
+            'Stats',
         ],
 
         'providers' => [
@@ -39,6 +40,7 @@ return [
             App\Modules\V2\League\Providers\LeagueServiceProvider::class,
             App\Modules\V2\Pokepaste\Providers\PokepasteServiceProvider::class,
             App\Modules\V2\MatchPrep\Providers\MatchPrepServiceProvider::class,
+            App\Modules\V2\Stats\Providers\StatsServiceProvider::class,
         ],
 
         'preview_nav' => env('V2_PREVIEW_NAV', null),
@@ -55,7 +57,7 @@ return [
             'MatchPrep' => '/match-prep',
             'Dashboard' => '/dashboard',
             'Calendar' => '/calendar',
-            'Stats' => '/v2/usage-stats',
+            'Stats' => '/usage-stats',
         ],
     ],
 

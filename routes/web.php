@@ -5,7 +5,6 @@ use App\Modules\League\Controllers\LeaguePokemonAdminController;
 use App\Modules\League\Controllers\LeaguePokemonController;
 use App\Modules\League\Controllers\LeaguePoolBuilderController;
 use App\Modules\League\Controllers\PoolTemplateCatalogController;
-use App\Modules\Stats\Controllers\PokemonUsageStatsController;
 use App\Modules\V2\Calendar\Http\Controllers\CalendarController;
 use App\Modules\V2\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\V2\Draft\Http\Controllers\DraftController;
@@ -23,6 +22,7 @@ use App\Modules\V2\Pokedex\Http\Controllers\PokedexAbilityController;
 use App\Modules\V2\Pokedex\Http\Controllers\PokedexController;
 use App\Modules\V2\Pokedex\Http\Controllers\PokedexItemController;
 use App\Modules\V2\Pokepaste\Http\Controllers\PokepasteController;
+use App\Modules\V2\Stats\Http\Controllers\PokemonUsageStatsController;
 use App\Modules\V2\TeamCoverage\Http\Controllers\TeamCoveragePlannerController;
 use App\Modules\V2\Teams\Http\Controllers\TeamController;
 use App\Modules\V2\Trade\Http\Controllers\TradeController;
@@ -73,7 +73,7 @@ Route::get('pool-templates/{slug}/preview', [PoolTemplateCatalogController::clas
     ->name('pool-templates.preview');
 
 Route::get('usage-stats', [PokemonUsageStatsController::class, 'index'])->middleware(['auth', 'verified'])->name('usage-stats.index');
-Route::get('usage-stats/{pokedex_id}', [PokemonUsageStatsController::class, 'show'])->middleware(['auth', 'verified'])->name('usage-stats.show');
+Route::get('usage-stats/{pokedex_id}', [PokemonUsageStatsController::class, 'show'])->whereNumber('pokedex_id')->middleware(['auth', 'verified'])->name('usage-stats.show');
 
 // League Routes
 Route::prefix('leagues')->group(function () {

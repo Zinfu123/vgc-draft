@@ -1,19 +1,16 @@
 <?php
 
-namespace App\Modules\Stats\Controllers;
+namespace App\Modules\Stats\Services;
 
-use App\Http\Controllers\Controller;
+use App\Kernel\Contracts\UsageStatsPages;
 use App\Modules\Matches\Models\SetGameResult;
 use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Stats\Models\PokemonUsageStat;
 use App\Modules\Stats\Models\PokemonUsageStatsMeta;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
-class PokemonUsageStatsController extends Controller
+class UsageStatsPagesService implements UsageStatsPages
 {
-    public function index(Request $request): Response
+    public function indexPageProps(): array
     {
         $meta = PokemonUsageStatsMeta::query()->find(1);
         $totalPicks = (int) ($meta?->total_picks ?? 0);
@@ -64,7 +61,7 @@ class PokemonUsageStatsController extends Controller
             ->all();
         $topKo = collect($rows)->sortByDesc('ko_count')->filter(fn (array $r) => $r['ko_count'] > 0)->take(12)->values()->all();
 
-        return Inertia::render('usage-stats/Index', [
+        return [
             'meta' => [
                 'total_picks' => $totalPicks,
                 'total_bans' => $totalBans,
@@ -84,36 +81,36 @@ class PokemonUsageStatsController extends Controller
                 'top_ko_labels' => collect($topKo)->pluck('name')->all(),
                 'top_ko_values' => collect($topKo)->pluck('ko_count')->map(fn ($v) => (int) $v)->all(),
             ],
-        ]);
+        ];
     }
 
-    public function show(int $pokedex_id): Response|\Illuminate\Http\Response
+    public function showPageProps(int $pokedexId): ?array
     {
-        $pokedex = Pokedex::query()->find($pokedex_id);
+        $pokedex = Pokedex::query()->find($pokedexId);
 
         if ($pokedex === null) {
-            abort(404);
+            return null;
         }
 
         $stat = PokemonUsageStat::query()
-            ->where('pokedex_id', $pokedex_id)
+            ->where('pokedex_id', $pokedexId)
             ->first();
 
         $gameResults = SetGameResult::query()
-            ->where(function ($query) use ($pokedex_id) {
-                $query->whereJsonContains('p1_pokemon', $pokedex_id)
-                    ->orWhereJsonContains('p2_pokemon', $pokedex_id);
+            ->where(function ($query) use ($pokedexId) {
+                $query->whereJsonContains('p1_pokemon', $pokedexId)
+                    ->orWhereJsonContains('p2_pokemon', $pokedexId);
             })
             ->with(['set.team1', 'set.team2'])
             ->get();
 
-        $games = $gameResults->map(function (SetGameResult $result) use ($pokedex_id): array {
+        $games = $gameResults->map(function (SetGameResult $result) use ($pokedexId): array {
             $set = $result->set;
-            $isP1 = in_array($pokedex_id, (array) $result->p1_pokemon, true);
+            $isP1 = in_array($pokedexId, (array) $result->p1_pokemon, true);
             $myTeamId = $isP1 ? $result->p1_team_id : $result->p2_team_id;
             $wonGame = $result->winner_team_id === $myTeamId;
             $knockouts = $isP1 ? (array) $result->p1_knockouts : (array) $result->p2_knockouts;
-            $koCount = count(array_filter($knockouts, fn ($id) => $id == $pokedex_id));
+            $koCount = count(array_filter($knockouts, fn ($id) => $id == $pokedexId));
             $replayUrl = $set ? ($set->{'replay'.$result->game_number} ?? null) : null;
 
             return [
@@ -130,7 +127,7 @@ class PokemonUsageStatsController extends Controller
             ];
         })->values()->all();
 
-        return Inertia::render('usage-stats/Show', [
+        return [
             'pokemon' => [
                 'pokedex_id' => $pokedex->id,
                 'name' => $pokedex->name,
@@ -149,6 +146,6 @@ class PokemonUsageStatsController extends Controller
                 'avg_ko_per_game' => $stat->avg_ko_per_game !== null ? round((float) $stat->avg_ko_per_game, 4) : null,
             ] : null,
             'games' => $games,
-        ]);
+        ];
     }
 }

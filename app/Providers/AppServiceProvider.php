@@ -21,6 +21,7 @@ use App\Kernel\Contracts\ShowdownFormatter;
 use App\Kernel\Contracts\TeamCoveragePlanner;
 use App\Kernel\Contracts\TeamOperations;
 use App\Kernel\Contracts\TradeOperations;
+use App\Kernel\Contracts\UsageStatsPages;
 use App\Kernel\Support\ShowdownFormatterService;
 use App\Listeners\SuppressNotificationsInDev;
 use App\Models\User;
@@ -39,6 +40,7 @@ use App\Modules\MatchPrep\Services\MatchPrepOperationsService;
 use App\Modules\Playoffs\Services\PlayoffsOperationsService;
 use App\Modules\Pokedex\Services\PokedexPagesService;
 use App\Modules\Pokepaste\Services\PokepasteOperationsService;
+use App\Modules\Stats\Services\UsageStatsPagesService;
 use App\Modules\TeamCoverage\Services\TeamCoveragePlannerService;
 use App\Modules\Teams\Services\TeamOperationsService;
 use App\Modules\Trade\Services\TradeOperationsService;
@@ -77,6 +79,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(MatchPrepOperations::class, MatchPrepOperationsService::class);
         $this->app->singleton(DashboardOperations::class, DashboardOperationsService::class);
         $this->app->singleton(CalendarOperations::class, CalendarOperationsService::class);
+        $this->app->singleton(UsageStatsPages::class, UsageStatsPagesService::class);
 
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
