@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import NotificationCenter from '@/components/NotificationCenter.vue';
 import ReferencesDropdown from '@/components/ReferencesDropdown.vue';
+import UserMenu from '@/components/UserMenu.vue';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { appQuickNavItems } from '@/config/appNav';
 import type { NotificationCounts, User } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { CalendarDays, LayoutDashboard, Trophy } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const page = usePage();
@@ -39,11 +40,7 @@ const moduleName = computed(() => {
     return null;
 });
 
-const quickNavItems = [
-    { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { title: 'Calendar', href: '/calendar', icon: CalendarDays },
-    { title: 'Leagues', href: '/leagues', icon: Trophy },
-];
+const quickNavItems = appQuickNavItems;
 
 const isCurrentRoute = (href: string): boolean => {
     if (page.url === href) {
@@ -81,11 +78,7 @@ const isCurrentRoute = (href: string): boolean => {
                             <Link
                                 :href="item.href"
                                 class="inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                :class="
-                                    isCurrentRoute(item.href)
-                                        ? 'bg-accent text-accent-foreground'
-                                        : 'text-muted-foreground'
-                                "
+                                :class="isCurrentRoute(item.href) ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'"
                             >
                                 <component :is="item.icon" class="size-5" />
                                 <span class="sr-only">{{ item.title }}</span>
@@ -100,7 +93,9 @@ const isCurrentRoute = (href: string): boolean => {
 
             <ReferencesDropdown />
 
-            <NotificationCenter :user="user" :notifications="notifications" />
+            <NotificationCenter :notifications="notifications" />
+
+            <UserMenu :user="user" />
         </div>
     </header>
 </template>

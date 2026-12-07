@@ -300,3 +300,31 @@ it('returns an empty team_sets_by_round when the league has no teams', function 
         ->where('team_sets_by_round', [])
     );
 });
+
+it('marks an in-progress league as active on the dashboard', function () {
+    ['user1' => $user1, 'league' => $league] = makeDashboardFixture();
+
+    $this->actingAs($user1)
+        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('isLeagueActive', true)
+            ->whereNot('nextSet', null)
+        );
+});
+
+it('hides the next match and marks the league inactive once it is finished', function (LeagueStatus $status) {
+    ['user1' => $user1, 'league' => $league] = makeDashboardFixture();
+    $league->update(['status' => $status->value]);
+
+    $this->actingAs($user1)
+        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('isLeagueActive', false)
+            ->where('nextSet', null)
+        );
+})->with([
+    'completed' => LeagueStatus::Completed,
+    'cancelled' => LeagueStatus::Cancelled,
+]);
