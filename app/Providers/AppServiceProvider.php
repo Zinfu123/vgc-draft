@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Kernel\Audit\ModuleAuditRegistry;
 use App\Kernel\Contracts\DraftOperations;
+use App\Kernel\Contracts\LeagueHealthOperations;
 use App\Kernel\Contracts\LeagueOperations;
 use App\Kernel\Contracts\MatchSetOperations;
 use App\Kernel\Contracts\OverdueMatchOperations;
@@ -19,6 +20,7 @@ use App\Kernel\Support\ShowdownFormatterService;
 use App\Listeners\SuppressNotificationsInDev;
 use App\Modules\Draft\Services\DraftOperationsService;
 use App\Modules\League\Models\League;
+use App\Modules\League\Services\LeagueHealthService;
 use App\Modules\League\Services\LeagueOperationsService;
 use App\Modules\League\Services\SeasonWrapUpService;
 use App\Modules\Matches\Services\MatchSetOperationsService;
@@ -58,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(TradeOperations::class, TradeOperationsService::class);
         $this->app->singleton(OverdueMatchOperations::class, OverdueMatchService::class);
         $this->app->singleton(SeasonWrapUpOperations::class, SeasonWrapUpService::class);
+        $this->app->singleton(LeagueHealthOperations::class, LeagueHealthService::class);
 
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
