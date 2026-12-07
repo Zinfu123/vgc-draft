@@ -2,7 +2,7 @@
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 interface VersionGroupRef {
@@ -28,6 +28,7 @@ interface TemplateCard {
 defineProps<{
     templatesByGeneration: Record<string, Record<string, TemplateCard[]>>;
     versionGroups: VersionGroupRef[];
+    canManageTemplates?: boolean;
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -73,7 +74,12 @@ function closePreview(): void {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Pool templates" />
         <div class="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-            <h1 class="mb-2 text-2xl font-bold">Published pool templates</h1>
+            <div class="mb-2 flex items-center justify-between gap-4">
+                <h1 class="text-2xl font-bold">Published pool templates</h1>
+                <Button v-if="canManageTemplates" as-child variant="outline" size="sm">
+                    <Link :href="route('pool-templates.manage')">Manage templates</Link>
+                </Button>
+            </div>
             <p class="text-muted-foreground mb-8 text-sm">
                 Templates are grouped by generation and game version. Preview loads JSON (species + cost) for the selected template.
             </p>

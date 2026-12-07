@@ -8,6 +8,7 @@ use App\Http\Requests\Draft\UpdateDraftPickOrderRequest;
 use App\Http\Requests\League\DropTeamFromLeagueRequest;
 use App\Http\Requests\League\UpdateTeamAdminRequest;
 use App\Http\Requests\Match\ReopenMatchSetRequest;
+use App\Kernel\Contracts\LeagueHealthOperations;
 use App\Kernel\Contracts\LeagueOperations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -164,15 +165,15 @@ class LeagueController extends Controller
         );
     }
 
-    public function showAdminLeagueAdmins(int $league, LeagueOperations $leagueOperations): Response
+    public function showAdminLeagueAdmins(int $league, LeagueOperations $leagueOperations, LeagueHealthOperations $leagueHealth): Response
     {
         $userId = Auth::id();
         abort_if($userId === null, 403);
 
-        return Inertia::render(
-            'league/admin/LeagueAdmins',
-            $leagueOperations->adminLeagueAdminsPageProps($league, (int) $userId),
-        );
+        return Inertia::render('league/admin/LeagueAdmins', [
+            ...$leagueOperations->adminLeagueAdminsPageProps($league, (int) $userId),
+            'attentionItems' => Inertia::defer(fn (): array => $leagueHealth->attentionItems($league)),
+        ]);
     }
 
     public function updateDraftConfig(UpdateDraftConfigRequest $request, int $league, LeagueOperations $leagueOperations): RedirectResponse

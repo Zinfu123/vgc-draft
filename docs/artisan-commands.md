@@ -11,6 +11,8 @@ Custom commands live in `app/Console/Commands/` and auto-register in Laravel 12 
 | `league:pokemon-template-from-league` | Snapshot a league’s pool into a reusable template |
 | `usage-stats:rebuild` | Recompute global Pokémon usage aggregates |
 | `matches:flag-overdue` | Flag regular-season matches past deadline + grace period and send admins a Discord digest (scheduled nightly) |
+| `pokemon:setup-regulation` | One-step setup for a new regulation/game version: upsert its `version_groups` row and ingest its Showdown data |
+| `league:health` | List what active leagues need from their admins (same checks as the Commissioner overview panel) |
 | `leagues:wrap-up-seasons` | Finalize or start playoffs for leagues whose regular-season matches are all reported (scheduled every 15 minutes) |
 
 For built-in Laravel commands, run `php artisan list`. A small demo command `inspire` is defined in `routes/console.php`.
@@ -45,6 +47,46 @@ npm run showdown:generate
 php artisan pokemon:ingest-showdown --all
 php artisan pokemon:ingest-showdown scarlet-violet --skip-metadata
 php artisan pokemon:ingest-showdown --metadata-only
+```
+
+---
+
+## `pokemon:setup-regulation`
+
+**Description:** Replaces the hand-written version-group migration + ingest steps when a new regulation or game version comes out.
+
+**Signature:**
+
+```text
+pokemon:setup-regulation
+    {slug : Version group slug, as listed in config(pokemon.version_group_sources)}
+    {--name= : Display name (defaults to the matching PokemonGame label)}
+    {--sort-order= : New rows default to 100 above the current highest}
+    {--mechanic=* : none, tera, mega, dynamax}
+    {--format-key= : Showdown/Smogon format key for the usage-stats sync}
+    {--ladder-rating= : Smogon ladder rating cutoff}
+    {--generate : Run `npm run showdown:generate <slug>` first}
+    {--skip-metadata : Skip reloading global moves/abilities/items}
+    {--dry-run : Show the planned version group changes only}
+```
+
+**New regulation checklist:**
+
+1. Add the slug to `config/pokemon.php` (`version_group_sources`) and to `VERSION_GROUPS` in `scripts/showdown/generate.mjs`.
+2. Add a `PokemonGame` case so leagues can select it (the command warns if it is missing).
+3. Run, for example: `php artisan pokemon:setup-regulation champions-reg-mb --mechanic=mega --format-key=gen9championsvgc2026regmb --generate`.
+
+Re-running is safe: options you pass overwrite, everything else keeps its current value.
+
+---
+
+## `league:health`
+
+**Description:** Prints the same "needs attention" checks shown on **Commissioner → Overview** for every active league (or one league): overdue matches, playoffs ready to close, blocked or missing season start, missing match config, paused or stalled drafts, missing Discord webhook, stale schedule requests and trades, and an upcoming trade deadline.
+
+```bash
+php artisan league:health          # every active league
+php artisan league:health 12 --strict   # exit 1 when league 12 has a warning
 ```
 
 ---

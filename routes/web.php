@@ -13,6 +13,7 @@ use App\Modules\Stats\Controllers\PokemonUsageStatsController;
 use App\Modules\V2\Draft\Http\Controllers\DraftController;
 use App\Modules\V2\League\Http\Controllers\LeagueController;
 use App\Modules\V2\League\Http\Controllers\OverdueMatchController;
+use App\Modules\V2\League\Http\Controllers\PoolTemplateAdminController;
 use App\Modules\V2\Matches\Http\Controllers\MatchMessageController;
 use App\Modules\V2\Matches\Http\Controllers\MatchScheduleRequestController;
 use App\Modules\V2\Matches\Http\Controllers\PoolController;
@@ -60,6 +61,10 @@ Route::get('pokedex/items/{id}', [PokedexItemController::class, 'show'])
     ->name('pokedex.items.show');
 Route::get('pokedex/{pokedex}', [PokedexController::class, 'show'])->middleware(['auth', 'verified'])->name('pokedex.show');
 
+Route::get('pool-templates/manage', [PoolTemplateAdminController::class, 'show'])->middleware(['auth', 'verified'])->name('pool-templates.manage');
+Route::post('pool-templates/manage/import', [PoolTemplateAdminController::class, 'import'])->middleware(['auth', 'verified'])->name('pool-templates.manage.import');
+Route::post('pool-templates/manage/from-league', [PoolTemplateAdminController::class, 'copyFromLeague'])->middleware(['auth', 'verified'])->name('pool-templates.manage.from-league');
+Route::patch('pool-templates/manage/{template}/published', [PoolTemplateAdminController::class, 'updatePublished'])->whereNumber('template')->middleware(['auth', 'verified'])->name('pool-templates.manage.published');
 Route::get('pool-templates', [PoolTemplateCatalogController::class, 'index'])->middleware(['auth', 'verified'])->name('pool-templates.index');
 Route::get('pool-templates/{slug}/preview', [PoolTemplateCatalogController::class, 'preview'])
     ->middleware(['auth', 'verified'])
