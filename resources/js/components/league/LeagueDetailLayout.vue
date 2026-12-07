@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommissionerSubNav from '@/components/league/CommissionerSubNav.vue';
 import LeagueSectionNav, { type LeagueSection } from '@/components/league/LeagueSectionNav.vue';
 import TeamForm from '@/components/team/TeamForm.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -167,7 +168,13 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
                 :is-admin="isAdmin"
                 :draft-completed="draftCompleted"
             />
-            <div class="min-h-[200px] w-full pt-6">
+            <div v-if="props.section === 'commissioner'" class="grid min-h-[200px] w-full gap-6 pt-6 md:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8">
+                <CommissionerSubNav :league="props.league" class="md:sticky md:top-4 md:self-start" />
+                <div class="min-w-0">
+                    <slot />
+                </div>
+            </div>
+            <div v-else class="min-h-[200px] w-full pt-6">
                 <slot />
             </div>
         </div>

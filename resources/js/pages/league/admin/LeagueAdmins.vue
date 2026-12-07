@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import AdminAttentionPanel, { type AttentionItem } from '@/components/league/AdminAttentionPanel.vue';
-import CommissionerSubNav from '@/components/league/CommissionerSubNav.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -143,8 +142,6 @@ const roleBadgeClass = (team: Team): string => {
         <Head :title="`Commissioner · ${league.name}`" />
 
         <div class="flex flex-col gap-8">
-            <CommissionerSubNav :league="league" />
-
             <AdminAttentionPanel :items="attentionItems" />
 
             <!-- Flash -->

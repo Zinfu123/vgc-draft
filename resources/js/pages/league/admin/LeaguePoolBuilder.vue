@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CommissionerSubNav from '@/components/league/CommissionerSubNav.vue';
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
@@ -586,8 +585,6 @@ function displayName(name: string): string {
         <Head :title="`Pool Builder · ${league.name}`" />
 
         <div class="flex flex-col gap-6 pb-24">
-            <CommissionerSubNav :league="league" />
-
             <div class="border-b border-border pb-3">
                 <h2 class="text-xl font-semibold">Pool Builder</h2>
                 <p class="mt-0.5 text-sm text-muted-foreground">

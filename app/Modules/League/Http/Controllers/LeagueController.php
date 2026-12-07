@@ -79,11 +79,15 @@ class LeagueController extends Controller
 
     public function createEditShow(Request $request, LeagueOperations $leagueOperations): Response
     {
+        $this->authorizeEditingExistingLeague($request, $leagueOperations);
+
         return Inertia::render('league/LeagueCreateEdit', $leagueOperations->createEditPageProps($request));
     }
 
     public function create(Request $request, LeagueOperations $leagueOperations): RedirectResponse
     {
+        $this->authorizeEditingExistingLeague($request, $leagueOperations);
+
         $leagueId = $leagueOperations->createOrEditLeague($request);
 
         return redirect()->route('leagues.dashboard', ['league' => $leagueId]);
@@ -303,5 +307,23 @@ class LeagueController extends Controller
         }
 
         return back()->with('success', $result['success'] ?? 'League finalized.');
+    }
+
+    /**
+     * The create-edit page and POST /leagues also edit an existing league when given a league_id,
+     * which only that league's admins may do.
+     */
+    private function authorizeEditingExistingLeague(Request $request, LeagueOperations $leagueOperations): void
+    {
+        $leagueId = $request->integer('league_id');
+
+        if ($leagueId <= 0) {
+            return;
+        }
+
+        $userId = Auth::id();
+        abort_if($userId === null, 403);
+
+        $leagueOperations->assertAdmin($leagueId, $userId);
     }
 }

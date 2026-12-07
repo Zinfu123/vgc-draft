@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
-import CommissionerSubNav from '@/components/league/CommissionerSubNav.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -98,8 +97,6 @@ const handleStartRegularSeason = (): void => {
         <Head :title="`Match Config · ${league.name}`" />
 
         <div class="flex flex-col gap-8">
-            <CommissionerSubNav :league="league" />
-
             <section class="flex flex-col gap-6">
                 <div class="border-b border-border pb-3">
                     <h2 class="text-xl font-semibold">Match Configuration</h2>

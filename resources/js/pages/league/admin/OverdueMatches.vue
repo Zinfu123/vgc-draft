@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CommissionerSubNav from '@/components/league/CommissionerSubNav.vue';
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
@@ -115,8 +114,6 @@ function extendDeadline(set: LateSet): void {
         <Head :title="`Overdue Matches · ${league.name}`" />
 
         <div class="flex flex-col gap-8">
-            <CommissionerSubNav :league="league" />
-
             <section class="flex flex-col gap-6">
                 <div class="border-b border-border pb-3">
                     <h2 class="text-xl font-semibold">Overdue Matches</h2>
