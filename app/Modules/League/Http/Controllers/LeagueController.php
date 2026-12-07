@@ -10,11 +10,9 @@ use App\Http\Requests\League\UpdateTeamAdminRequest;
 use App\Http\Requests\Match\ReopenMatchSetRequest;
 use App\Kernel\Contracts\LeagueHealthOperations;
 use App\Kernel\Contracts\LeagueOperations;
-use App\Modules\League\Models\League;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -81,14 +79,14 @@ class LeagueController extends Controller
 
     public function createEditShow(Request $request, LeagueOperations $leagueOperations): Response
     {
-        $this->authorizeEditingExistingLeague($request);
+        $this->authorizeEditingExistingLeague($request, $leagueOperations);
 
         return Inertia::render('league/LeagueCreateEdit', $leagueOperations->createEditPageProps($request));
     }
 
     public function create(Request $request, LeagueOperations $leagueOperations): RedirectResponse
     {
-        $this->authorizeEditingExistingLeague($request);
+        $this->authorizeEditingExistingLeague($request, $leagueOperations);
 
         $leagueId = $leagueOperations->createOrEditLeague($request);
 
@@ -315,7 +313,7 @@ class LeagueController extends Controller
      * The create-edit page and POST /leagues also edit an existing league when given a league_id,
      * which only that league's admins may do.
      */
-    private function authorizeEditingExistingLeague(Request $request): void
+    private function authorizeEditingExistingLeague(Request $request, LeagueOperations $leagueOperations): void
     {
         $leagueId = $request->integer('league_id');
 
@@ -323,6 +321,9 @@ class LeagueController extends Controller
             return;
         }
 
-        Gate::authorize('admin', League::query()->findOrFail($leagueId));
+        $userId = Auth::id();
+        abort_if($userId === null, 403);
+
+        $leagueOperations->assertAdmin($leagueId, $userId);
     }
 }
