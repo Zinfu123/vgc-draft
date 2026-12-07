@@ -3,7 +3,7 @@ import UserInfo from '@/components/UserInfo.vue';
 import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import type { User } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
-import { LayoutList, LogOut, Settings } from 'lucide-vue-next';
+import { LayoutList, LogOut, MessageSquarePlus, Settings } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 interface Props {
@@ -17,6 +17,7 @@ const handleLogout = () => {
 defineProps<Props>();
 
 const page = usePage();
+const feedbackUrl = computed(() => (page.props as { feedbackUrl?: string | null }).feedbackUrl ?? null);
 const isSiteAdmin = computed(() => Boolean((page.props.auth as { isSiteAdmin?: boolean } | undefined)?.isSiteAdmin));
 </script>
 
@@ -33,6 +34,12 @@ const isSiteAdmin = computed(() => Boolean((page.props.auth as { isSiteAdmin?: b
                 <Settings class="mr-2 h-4 w-4" />
                 Settings
             </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="feedbackUrl" :as-child="true">
+            <a class="block w-full" :href="feedbackUrl" target="_blank" rel="noopener noreferrer">
+                <MessageSquarePlus class="mr-2 h-4 w-4" />
+                Send feedback
+            </a>
         </DropdownMenuItem>
     </DropdownMenuGroup>
     <template v-if="isSiteAdmin">

@@ -117,6 +117,7 @@ interface PendingScheduleRequest {
 
 interface Props {
     set: Set;
+    league?: { id: number; name: string } | null;
     currentUserTeam: CurrentUserTeam | null;
     matchPokepaste: MatchPokepastePayload | null;
     adminMatchPokepastes?: AdminMatchPokepastes | null;
@@ -517,8 +518,10 @@ function handleReopenMatch(): void {
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'League', href: `/leagues/${props.set.league_id}` },
-    { title: 'Match', href: `/match/set/${props.set.id}` },
+    { title: 'Leagues', href: '/leagues' },
+    { title: props.league?.name ?? 'League', href: `/leagues/${props.set.league_id}` },
+    { title: 'Schedule', href: `/leagues/${props.set.league_id}/schedule` },
+    { title: `Round ${props.set.round}`, href: `/match/set/${props.set.id}` },
 ];
 </script>
 

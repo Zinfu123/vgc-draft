@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import AppSidebarLayout from '@/layouts/app/AppSidebarLayout.vue';
+import type { BreadcrumbItem } from '@/types';
 
-defineProps<{
-    // Accepted for backward compatibility — breadcrumbs are no longer rendered in the top nav
-    breadcrumbs?: { title: string; href?: string }[];
-}>();
+withDefaults(defineProps<{ breadcrumbs?: BreadcrumbItem[] }>(), {
+    breadcrumbs: () => [],
+});
 </script>
 
 <template>
-    <AppSidebarLayout>
+    <AppSidebarLayout :breadcrumbs="breadcrumbs">
         <template v-if="$slots.nav" #nav>
             <slot name="nav" />
         </template>
