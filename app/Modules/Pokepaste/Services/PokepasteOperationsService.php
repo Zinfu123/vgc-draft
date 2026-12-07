@@ -1,11 +1,9 @@
 <?php
 
-namespace App\Modules\Pokepaste\Controllers;
+namespace App\Modules\Pokepaste\Services;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\Pokepaste\ParseShowdownPasteRequest;
-use App\Http\Requests\Pokepaste\UpdatePokepasteDetailsVisibleRequest;
-use App\Http\Requests\Pokepaste\UpdateTeamPokepasteRequest;
+use App\Kernel\Contracts\PokepasteOperations;
+use App\Models\User;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Playoffs\Models\PlayoffMatch;
 use App\Modules\Pokepaste\Actions\BuildPokepasteViewCardsAction;
@@ -14,26 +12,25 @@ use App\Modules\Pokepaste\Actions\ReadPokepastePageAction;
 use App\Modules\Pokepaste\Actions\UpdatePokepasteDetailsVisibleAction;
 use App\Modules\Pokepaste\Actions\UpdateSetTeamPokepasteAction;
 use App\Modules\Pokepaste\Models\SetTeamPokepaste;
-use App\Modules\Pokepaste\Services\AuthorizePokepasteEditor;
-use App\Modules\Pokepaste\Services\EnsureSetTeamPokepasteSlotRows;
 use App\Modules\Pokepaste\Support\PokepasteSlotDefaults;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Http\RedirectResponse;
 
-class PokepasteController extends Controller
+class PokepasteOperationsService implements PokepasteOperations
 {
     public function __construct(
         private EnsureSetTeamPokepasteSlotRows $ensureSlotRows,
+        private AuthorizePokepasteEditor $authorizePokepasteEditor,
+        private ReadPokepastePageAction $readPokepastePageAction,
+        private BuildPokepasteViewCardsAction $buildPokepasteViewCardsAction,
+        private UpdateSetTeamPokepasteAction $updateSetTeamPokepasteAction,
+        private UpdatePokepasteDetailsVisibleAction $updatePokepasteDetailsVisibleAction,
+        private ParseShowdownPasteAction $parseShowdownPasteAction,
     ) {}
 
-    public function show(
-        Request $request,
-        SetTeamPokepaste $pokepaste,
-        ReadPokepastePageAction $readPokepastePageAction,
-        BuildPokepasteViewCardsAction $buildPokepasteViewCardsAction,
-    ): Response {
+    public function showPageProps(string $publicId, ?int $userId, bool $forceView, bool $forceEdit): array
+    {
+        $pokepaste = $this->findPokepaste($publicId);
         $pokepaste->loadMissing(['team', 'matchable']);
         abort_if(
             $pokepaste->team === null
@@ -41,9 +38,10 @@ class PokepasteController extends Controller
             404
         );
 
+        $user = $userId !== null ? User::query()->find($userId) : null;
+
         $playoffMatch = $pokepaste->playoffMatch();
         if ($playoffMatch instanceof PlayoffMatch && ! $playoffMatch->isComplete()) {
-            $user = $request->user();
             abort_unless(
                 $user !== null
                     && (int) $pokepaste->team->user_id === (int) $user->id,
@@ -59,31 +57,29 @@ class PokepasteController extends Controller
             );
         }
 
-        $user = $request->user();
         $isOwner = $user !== null
             && (int) $pokepaste->team->user_id === (int) $user->id;
         $canEdit = $user !== null
-            && app(AuthorizePokepasteEditor::class)->userMayEdit($pokepaste, $user);
+            && $this->authorizePokepasteEditor->userMayEdit($pokepaste, $user);
 
         $hasData = $this->pokepasteHasSlotData($pokepaste);
 
+        $editMode = false;
         if ($canEdit) {
-            if ($request->boolean('view')) {
+            if ($forceView) {
                 $editMode = false;
-            } elseif ($request->boolean('edit')) {
+            } elseif ($forceEdit) {
                 $editMode = true;
             } else {
                 $editMode = ! $hasData;
             }
-        } else {
-            $editMode = false;
         }
 
-        $pageData = $readPokepastePageAction($pokepaste);
+        $pageData = ($this->readPokepastePageAction)($pokepaste);
         $detailsVisible = (bool) $pokepaste->details_visible;
 
         if (! $editMode && ! $detailsVisible) {
-            $pageData['view_cards'] = $buildPokepasteViewCardsAction
+            $pageData['view_cards'] = $this->buildPokepasteViewCardsAction
                 ->redactForLimitedPublicView($pageData['view_cards']);
             $pageData['showdown_export'] = '';
         }
@@ -104,7 +100,7 @@ class PokepasteController extends Controller
             ];
         }
 
-        return Inertia::render('pokepaste/PokepasteShow', array_merge($pageData, [
+        return array_merge($pageData, [
             'pokepaste_public_id' => (string) $pokepaste->public_id,
             'is_owner' => $isOwner,
             'can_edit' => $canEdit,
@@ -112,42 +108,31 @@ class PokepasteController extends Controller
             'paste_has_data' => $hasData,
             'details_visible' => $detailsVisible,
             'show_limited_public_view' => ! $editMode && ! $detailsVisible,
-        ]));
+        ]);
     }
 
-    public function update(
-        UpdateTeamPokepasteRequest $request,
-        SetTeamPokepaste $pokepaste,
-        UpdateSetTeamPokepasteAction $updateSetTeamPokepasteAction,
-    ) {
+    public function updatePaste(string $publicId, array $slots, bool $detailsVisible): RedirectResponse
+    {
+        $pokepaste = $this->findPokepaste($publicId);
         $league = $pokepaste->resolveLeague();
         abort_if($league === null, 404);
 
-        return $updateSetTeamPokepasteAction(
-            $pokepaste,
-            $league,
-            $request->validated('slots'),
-            $request->boolean('details_visible'),
-        );
+        return ($this->updateSetTeamPokepasteAction)($pokepaste, $league, $slots, $detailsVisible);
     }
 
-    public function updateDetailsVisible(
-        UpdatePokepasteDetailsVisibleRequest $request,
-        SetTeamPokepaste $pokepaste,
-        UpdatePokepasteDetailsVisibleAction $updatePokepasteDetailsVisibleAction,
-    ) {
-        return $updatePokepasteDetailsVisibleAction(
-            $pokepaste,
-            $request->boolean('details_visible'),
-        );
+    public function updateDetailsVisible(string $publicId, bool $detailsVisible): RedirectResponse
+    {
+        return ($this->updatePokepasteDetailsVisibleAction)($this->findPokepaste($publicId), $detailsVisible);
     }
 
-    public function parse(
-        ParseShowdownPasteRequest $request,
-        SetTeamPokepaste $pokepaste,
-        ParseShowdownPasteAction $parseShowdownPasteAction,
-    ): JsonResponse {
-        return $parseShowdownPasteAction($pokepaste, $request->validated('paste'));
+    public function parsePaste(string $publicId, string $paste): JsonResponse
+    {
+        return ($this->parseShowdownPasteAction)($this->findPokepaste($publicId), $paste);
+    }
+
+    private function findPokepaste(string $publicId): SetTeamPokepaste
+    {
+        return SetTeamPokepaste::query()->where('public_id', $publicId)->firstOrFail();
     }
 
     private function pokepasteHasSlotData(SetTeamPokepaste $pokepaste): bool

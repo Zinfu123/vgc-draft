@@ -22,6 +22,7 @@ return [
             'Trade',
             'Playoffs',
             'League',
+            'Pokepaste',
         ],
 
         'providers' => [
@@ -33,6 +34,7 @@ return [
             App\Modules\V2\Trade\Providers\TradeServiceProvider::class,
             App\Modules\V2\Playoffs\Providers\PlayoffsServiceProvider::class,
             App\Modules\V2\League\Providers\LeagueServiceProvider::class,
+            App\Modules\V2\Pokepaste\Providers\PokepasteServiceProvider::class,
         ],
 
         'preview_nav' => env('V2_PREVIEW_NAV', null),
@@ -46,7 +48,6 @@ return [
             'Trade' => '/leagues/1/trades',
             'Playoffs' => '/leagues/1/admin/playoffs',
             'League' => '/leagues/1',
-            'Pokepaste' => '/v2/pokepaste',
             'MatchPrep' => '/v2/match-prep',
             'Dashboard' => '/v2/dashboard',
             'Calendar' => '/v2/calendar',
