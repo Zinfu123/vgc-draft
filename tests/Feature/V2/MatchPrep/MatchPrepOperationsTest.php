@@ -2,8 +2,8 @@
 
 use App\Kernel\Contracts\MatchPrepOperations;
 use App\Models\User;
+use App\Modules\MatchPrep\Http\Controllers\MatchPrepController;
 use App\Modules\MatchPrep\Services\MatchPrepOperationsService;
-use App\Modules\V2\MatchPrep\Http\Controllers\MatchPrepController;
 use Illuminate\Support\Facades\Route;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);

@@ -10,20 +10,27 @@ deptrac:
         - type: className
           value: App\\Kernel\\.*
 
-    - name: ModulesV2
+    # Module HTTP edge: controllers, providers and auditors (formerly app/Modules/V2).
+    - name: ModuleHttp
       collectors:
         - type: className
-          value: App\\Modules\\V2\\.*
+          value: App\\Modules\\[A-Za-z]+\\(Http|Providers|Audit)\\.*
 
-    - name: ModulesV1
+    # Module domain: models, services, actions, enums and support classes.
+    - name: ModuleDomain
       collectors:
-        - type: className
-          value: App\\Modules\\(Calendar|Dashboard|Draft|League|MatchPrep|Matches|Playoffs|Pokedex|Pokepaste|Shared|Stats|TeamCoverage|Teams|Trade)\\.*
+        - type: bool
+          must:
+            - type: className
+              value: App\\Modules\\(Calendar|Dashboard|Draft|League|MatchPrep|Matches|Playoffs|Pokedex|Pokepaste|Shared|Stats|TeamCoverage|Teams|Trade)\\.*
+          must_not:
+            - type: className
+              value: App\\Modules\\[A-Za-z]+\\(Http|Providers|Audit)\\.*
 
   ruleset:
-    ModulesV2:
+    ModuleHttp:
       - Kernel
 
-    ModulesV1:
+    ModuleDomain:
       - Kernel
-      - ModulesV1
+      - ModuleDomain

@@ -18,10 +18,13 @@ it('resolves module audit registry from container', function () {
     expect(app(ModuleAuditRegistry::class))->toBeInstanceOf(ModuleAuditRegistry::class);
 });
 
-it('loads the v2 module providers from config', function () {
-    expect(config('modules.v2.providers'))->toBeArray()->not->toBeEmpty()
-        ->and(config('modules.v2.enabled'))->toBeNull()
-        ->and(config('modules.v2.preview_routes'))->toBeNull();
+it('loads the module providers from config', function () {
+    expect(config('modules.providers'))->toBeArray()->not->toBeEmpty()
+        ->and(config('modules.v2'))->toBeNull();
+});
+
+it('has no v2 module folder left', function () {
+    expect(is_dir(app_path('Modules/V2')))->toBeFalse();
 });
 
 it('no longer shares v2 preview nav props', function () {

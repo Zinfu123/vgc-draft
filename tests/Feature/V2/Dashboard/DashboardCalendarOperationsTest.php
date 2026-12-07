@@ -3,10 +3,10 @@
 use App\Kernel\Contracts\CalendarOperations;
 use App\Kernel\Contracts\DashboardOperations;
 use App\Models\User;
+use App\Modules\Calendar\Http\Controllers\CalendarController;
 use App\Modules\Calendar\Services\CalendarOperationsService;
+use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\Dashboard\Services\DashboardOperationsService;
-use App\Modules\V2\Calendar\Http\Controllers\CalendarController;
-use App\Modules\V2\Dashboard\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
