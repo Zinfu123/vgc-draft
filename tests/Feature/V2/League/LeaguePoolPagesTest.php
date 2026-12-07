@@ -40,3 +40,40 @@ it('returns not found when parsing a paste for an unknown league', function () {
         ->postJson('/leagues/999999/admin/pool-builder/parse', ['text' => 'mew, 1'])
         ->assertNotFound();
 });
+
+it('serves the commissioner pool page routes from the v2 controller', function (string $routeName) {
+    expect(Route::getRoutes()->getByName($routeName)?->getControllerClass())
+        ->toBe(\App\Modules\V2\League\Http\Controllers\LeaguePokemonAdminController::class);
+})->with([
+    'leagues.admin.pokemon-pool',
+    'leagues.admin.pokemon-templates.index',
+    'leagues.admin.pokemon-templates.preview',
+    'leagues.admin.pokemon-templates.apply',
+    'leagues.admin.pokemon-pool.update',
+    'leagues.admin.pokemon-pool.destroy',
+    'leagues.admin.pokemon-pool.store',
+    'leagues.admin.pokemon-pool.import-csv',
+    'leagues.admin.pokedex-search',
+]);
+
+it('returns not found when the owner edits a pool entry that does not exist', function () {
+    $owner = User::factory()->create();
+    $league = \App\Modules\League\Models\League::create([
+        'name' => 'Pool League',
+        'status' => \App\Modules\League\Enums\LeagueStatus::Registration->value,
+        'draft_points' => 100,
+        'league_owner' => $owner->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->patch("/leagues/{$league->id}/admin/pokemon-pool/999999", ['cost' => 5])
+        ->assertNotFound();
+
+    $this->actingAs($owner)
+        ->delete("/leagues/{$league->id}/admin/pokemon-pool/999999")
+        ->assertNotFound();
+});
+
+it('has no v1 http controllers left', function () {
+    expect(glob(app_path('Modules/*/Controllers/*.php')))->toBe([]);
+});

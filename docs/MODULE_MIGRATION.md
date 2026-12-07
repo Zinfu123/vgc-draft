@@ -8,7 +8,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 **Next PR:** League pool controllers cutover, then remove `/v2` scaffolding
 
-**Remaining v1 controllers:** `LeaguePokemonAdminController` (commissioner pool page).
+**Remaining v1 controllers:** none. Next: remove `/v2` preview scaffolding.
 
 **Blocked:** none
 
@@ -61,7 +61,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 21 | `v2/match-prep` | merged | #41 | Add + cutover: `MatchPrepOperations` contract, production `/match-prep*` serves v2 |
 | 22 | `v2/dashboard-calendar` | merged | #42 | Add + cutover: `DashboardOperations` + `CalendarOperations` contracts, `/dashboard` and `/calendar` serve v2 |
 | 23 | `v2/stats` | merged | #43 | Add + cutover: `UsageStatsPages` contract, `/usage-stats*` serves v2 |
-| 24 | `v2/league-pool-pages` | open | — | `LeaguePoolPages` contract: league Pokémon page, pool template catalog and pool builder serve v2 |
+| 24 | `v2/league-pool-pages` | merged | #46 | `LeaguePoolPages` contract: league Pokémon page, pool template catalog and pool builder serve v2 |
+| 25 | `v2/league-pool-admin` | open | — | `LeaguePoolAdminOperations` contract: commissioner pool page serves v2; last v1 controller removed |
 
 ## Module status
 
@@ -75,7 +76,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | Matches | 3 | #24 | #25 | ☐ | yes | `/match` |
 | Trade | 3 | #26 | #27 | ☐ | yes | `/leagues/{id}/trades` |
 | Playoffs | 3 | #28 | #29 | ☐ | yes | `/leagues/{id}/admin/playoffs` |
-| League | 3 | #30 | merged | ☐ | partial (pool controllers remain) | `/leagues/{id}` |
+| League | 3 | #30 | merged | ☐ | yes | `/leagues/{id}` |
 | Pokepaste | 4 | open | open | ☐ | yes | `/pokepaste/{id}` |
 | MatchPrep | 4 | open | open | ☐ | yes | `/match-prep` |
 | Dashboard | 4 | open | open | n/a (no own tables) | yes | `/dashboard` |
