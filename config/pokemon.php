@@ -53,6 +53,9 @@ return [
     'version_group_sources' => [
         'scarlet-violet' => ['mod' => null, 'gen' => 9],
         'champions-reg-ma' => ['mod' => 'champions', 'gen' => 9],
+        'champions-reg-mb' => ['mod' => 'champions', 'gen' => 9],
+        'champions-reg-mc' => ['mod' => 'champions', 'gen' => 9],
+        'champions-reg-md' => ['mod' => 'champions', 'gen' => 9],
     ],
 
 ];
