@@ -4,44 +4,44 @@ use App\Models\User;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('redirects v2 leagues index to production route', function () {
+it('no longer serves the v2 leagues index preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/leagues')
-        ->assertRedirect('/leagues');
+        ->assertNotFound();
 })->group('v2');
 
-it('redirects v2 league dashboard to production route', function () {
+it('no longer serves the v2 league dashboard preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/leagues/42/dashboard')
-        ->assertRedirect('/leagues/42/dashboard');
+        ->assertNotFound();
 });
 
-it('redirects v2 league create to production route', function () {
+it('no longer serves the v2 league create preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/leagues', ['league_name' => 'Test League'])
-        ->assertRedirect('/leagues');
+        ->assertNotFound();
 });
 
-it('redirects v2 league admin draft config update to production route', function () {
+it('no longer serves the v2 league admin draft config update preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->patch('/v2/leagues/42/admin/draft-config', ['draft_points' => 80])
-        ->assertRedirect('/leagues/42/admin/draft-config');
+        ->assertNotFound();
 });
 
-it('redirects v2 league cancel to production route', function () {
+it('no longer serves the v2 league cancel preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/leagues/42/cancel')
-        ->assertRedirect('/leagues/42/cancel');
+        ->assertNotFound();
 });
 
 it('registers league module auditor', function () {
@@ -50,6 +50,6 @@ it('registers league module auditor', function () {
         ->assertSuccessful();
 });
 
-it('requires auth for v2 league routes', function () {
-    $this->get('/v2/leagues')->assertRedirect(route('login'));
+it('requires auth for production league routes', function () {
+    $this->get('/leagues')->assertRedirect(route('login'));
 });

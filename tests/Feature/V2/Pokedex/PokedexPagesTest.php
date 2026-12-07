@@ -4,34 +4,34 @@ use App\Models\User;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('redirects v2 pokedex index to production pokedex', function () {
+it('no longer serves the v2 pokedex index preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/pokedex?ability=overgrow')
-        ->assertRedirect('/pokedex?ability=overgrow');
+        ->assertNotFound();
 });
 
-it('redirects v2 pokedex show to production pokedex', function () {
+it('no longer serves the v2 pokedex show preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/pokedex/25?game=scarlet-violet')
-        ->assertRedirect('/pokedex/25?game=scarlet-violet');
+        ->assertNotFound();
 });
 
-it('redirects v2 pokedex ability show to production route', function () {
+it('no longer serves the v2 pokedex ability show preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/pokedex/abilities/65')
-        ->assertRedirect('/pokedex/abilities/65');
+        ->assertNotFound();
 });
 
-it('redirects v2 pokedex item show to production route', function () {
+it('no longer serves the v2 pokedex item show preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/pokedex/items/211')
-        ->assertRedirect('/pokedex/items/211');
+        ->assertNotFound();
 });

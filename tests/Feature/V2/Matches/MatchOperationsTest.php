@@ -4,36 +4,36 @@ use App\Models\User;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('redirects v2 match set detail to production route', function () {
+it('no longer serves the v2 match set detail preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/match/set/42')
-        ->assertRedirect('/match/set/42');
+        ->assertNotFound();
 });
 
-it('redirects v2 match message store to production route', function () {
+it('no longer serves the v2 match message store preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/match/set/42/messages', ['body' => 'Hello'])
-        ->assertRedirect('/match/set/42/messages');
+        ->assertNotFound();
 });
 
-it('redirects v2 match update to production route', function () {
+it('no longer serves the v2 match update preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->put('/v2/match', ['set_id' => 1])
-        ->assertRedirect('/match');
+        ->assertNotFound();
 });
 
-it('redirects v2 pools create to production route', function () {
+it('no longer serves the v2 pools create preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/pools/create', ['league_id' => 1])
-        ->assertRedirect('/pools/create');
+        ->assertNotFound();
 });
 
 it('registers matches module auditor', function () {
@@ -42,6 +42,6 @@ it('registers matches module auditor', function () {
         ->assertSuccessful();
 });
 
-it('requires auth for v2 match routes', function () {
-    $this->get('/v2/match/set/1')->assertRedirect(route('login'));
+it('requires auth for production match routes', function () {
+    $this->get('/match/set/1')->assertRedirect(route('login'));
 });

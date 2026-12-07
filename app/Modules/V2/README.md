@@ -5,6 +5,6 @@ Each module lives in `app/Modules/V2/{Name}/` with:
 - `Http/` — controllers, form requests, resources
 - `Domain/` — models, actions, services (internal)
 - `Providers/` — service provider
-- `routes.php` — loaded by `routes/v2.php` when enabled in `config/modules.php`
+- `Audit/` — module auditor for `php artisan module:audit`
 
-Register the module name in `config('modules.v2.enabled')` to expose `/v2/*` preview routes.
+Routes live in `routes/web.php`. Register a module's provider in `config('modules.v2.providers')`. Controllers depend only on `App\Kernel` contracts and `App\Http` form requests (enforced by deptrac).

@@ -4,36 +4,36 @@ use App\Models\User;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('redirects v2 draft detail to production route', function () {
+it('no longer serves the v2 draft detail preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/draft/42')
-        ->assertRedirect('/draft/42');
+        ->assertNotFound();
 });
 
-it('redirects v2 draft wishlist toggle to production route', function () {
+it('no longer serves the v2 draft wishlist toggle preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/draft/wishlist/toggle', ['league_id' => 1, 'league_pokemon_id' => 1])
-        ->assertRedirect('/draft/wishlist/toggle');
+        ->assertNotFound();
 });
 
-it('redirects v2 draft create to production route', function () {
+it('no longer serves the v2 draft create preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/draft/create', ['league_id' => 1])
-        ->assertRedirect('/draft/create');
+        ->assertNotFound();
 });
 
-it('redirects v2 draft pick to production route', function () {
+it('no longer serves the v2 draft pick preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/draft', ['league_id' => 1])
-        ->assertRedirect('/draft');
+        ->assertNotFound();
 });
 
 it('registers draft module auditor', function () {
@@ -42,6 +42,6 @@ it('registers draft module auditor', function () {
         ->assertSuccessful();
 });
 
-it('requires auth for v2 draft routes', function () {
-    $this->get('/v2/draft/1')->assertRedirect(route('login'));
+it('requires auth for production draft routes', function () {
+    $this->get('/draft/1')->assertRedirect(route('login'));
 });

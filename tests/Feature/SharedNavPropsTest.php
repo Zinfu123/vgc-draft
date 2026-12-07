@@ -8,11 +8,10 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(function () {
     config([
         'app.site_admin_emails' => ['site-admin@example.test'],
-        'modules.v2.preview_nav' => true,
     ]);
 });
 
-it('flags site admins in the shared auth props and shows them the v2 preview bar', function () {
+it('flags site admins in the shared auth props', function () {
     $admin = User::factory()->create(['email' => 'Site-Admin@example.test']);
 
     $this->actingAs($admin)
@@ -20,11 +19,10 @@ it('flags site admins in the shared auth props and shows them the v2 preview bar
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('auth.isSiteAdmin', true)
-            ->where('v2Preview.visible', true)
         );
 });
 
-it('hides the v2 preview bar and site admin flag from regular players', function () {
+it('does not flag regular players as site admins', function () {
     $player = User::factory()->create(['email' => 'player@example.test']);
 
     $this->actingAs($player)
@@ -32,7 +30,6 @@ it('hides the v2 preview bar and site admin flag from regular players', function
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('auth.isSiteAdmin', false)
-            ->where('v2Preview.visible', false)
         );
 });
 
