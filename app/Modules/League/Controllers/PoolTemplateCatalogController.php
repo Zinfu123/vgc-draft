@@ -41,6 +41,7 @@ class PoolTemplateCatalogController extends Controller
         return Inertia::render('pool-templates/Index', [
             'templatesByGeneration' => $byGeneration,
             'versionGroups' => VersionGroup::query()->orderByDesc('sort_order')->get(['id', 'name', 'slug', 'generation']),
+            'canManageTemplates' => $request->user()?->can('manage-pool-templates') ?? false,
         ]);
     }
 

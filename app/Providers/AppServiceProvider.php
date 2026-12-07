@@ -11,6 +11,7 @@ use App\Kernel\Contracts\OverdueMatchOperations;
 use App\Kernel\Contracts\PlayoffsOperations;
 use App\Kernel\Contracts\PokedexPages;
 use App\Kernel\Contracts\PoolOperations;
+use App\Kernel\Contracts\PoolTemplateOperations;
 use App\Kernel\Contracts\SeasonWrapUpOperations;
 use App\Kernel\Contracts\ShowdownFormatter;
 use App\Kernel\Contracts\TeamCoveragePlanner;
@@ -18,10 +19,12 @@ use App\Kernel\Contracts\TeamOperations;
 use App\Kernel\Contracts\TradeOperations;
 use App\Kernel\Support\ShowdownFormatterService;
 use App\Listeners\SuppressNotificationsInDev;
+use App\Models\User;
 use App\Modules\Draft\Services\DraftOperationsService;
 use App\Modules\League\Models\League;
 use App\Modules\League\Services\LeagueHealthService;
 use App\Modules\League\Services\LeagueOperationsService;
+use App\Modules\League\Services\PoolTemplateOperationsService;
 use App\Modules\League\Services\SeasonWrapUpService;
 use App\Modules\Matches\Services\MatchSetOperationsService;
 use App\Modules\Matches\Services\OverdueMatchService;
@@ -61,6 +64,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(OverdueMatchOperations::class, OverdueMatchService::class);
         $this->app->singleton(SeasonWrapUpOperations::class, SeasonWrapUpService::class);
         $this->app->singleton(LeagueHealthOperations::class, LeagueHealthService::class);
+        $this->app->singleton(PoolTemplateOperations::class, PoolTemplateOperationsService::class);
 
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
@@ -81,6 +85,9 @@ class AppServiceProvider extends ServiceProvider
         Model::automaticallyEagerLoadRelationships();
 
         Gate::policy(League::class, LeaguePolicy::class);
+
+        Gate::define('manage-pool-templates', fn (User $user): bool => in_array(strtolower((string) $user->email), array_map('strtolower', config('app.site_admin_emails', [])), true)
+            || ($user->discord_id !== null && in_array((string) $user->discord_id, config('app.site_admin_discord_ids', []), true)));
 
         Event::listen(SocialiteWasCalled::class, \SocialiteProviders\Discord\DiscordExtendSocialite::class);
 
