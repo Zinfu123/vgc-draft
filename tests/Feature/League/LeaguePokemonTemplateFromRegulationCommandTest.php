@@ -157,3 +157,71 @@ it('fails for a regulation with no ingested Pokémon', function () {
         ->expectsOutputToContain('No Pokémon data is ingested')
         ->assertFailed();
 });
+
+it('uses the regulation draft board when one exists, keeping Megas as their own picks', function () {
+    $boardDir = 'storage/framework/testing/boards';
+    config(['pokemon.regulation_template_boards_path' => $boardDir]);
+    \Illuminate\Support\Facades\File::ensureDirectoryExists(base_path($boardDir));
+    \Illuminate\Support\Facades\File::put(base_path("{$boardDir}/test-champs-a.csv"), "pokemon,cost\nzzboard,6\nzzboard-mega,21\nzzappliance-wash,15\nzzappliance,4\nnot-a-mon,3\n");
+
+    $base = legalIn($this->versionGroup, 'zzboard', 90060, [50, 50, 50, 50, 50, 50]);
+    $mega = Pokedex::query()->create(['nationaldex_id' => 90060.001, 'name' => 'zzboard-mega', 'type1' => 'Normal', 'type2' => null, 'sprite_url' => null]);
+    Pokedex::query()->create(['nationaldex_id' => 90061, 'name' => 'zzappliance', 'type1' => 'Normal', 'type2' => null, 'sprite_url' => null]);
+
+    try {
+        $this->artisan('league:pokemon-template-from-regulation', ['slug' => ['test-champs-a']])
+            ->expectsOutputToContain('costs from the draft board')
+            ->expectsOutputToContain('not in the pokedex, skipped: zzappliance-wash, not-a-mon')
+            ->assertSuccessful();
+    } finally {
+        \Illuminate\Support\Facades\File::deleteDirectory(base_path($boardDir));
+    }
+
+    $template = LeaguePokemonTemplate::query()->where('slug', 'test-champs-a-legal-pool')->firstOrFail();
+    expect($template->name)->toBe('Test Champions Reg A — Drafteon board')
+        ->and(templateCosts('test-champs-a-legal-pool'))->toBe([
+            'zzboard' => 6,
+            'zzboard-mega' => 21,
+            'zzappliance' => 4,
+        ])
+        ->and($template->rows()->where('pokedex_id', $mega->id)->exists())->toBeTrue()
+        ->and($template->rows()->where('pokedex_id', $base->id)->exists())->toBeTrue();
+});
+
+it('merges board forms the app drafts as one species and keeps the higher cost', function () {
+    $boardDir = 'storage/framework/testing/boards';
+    config(['pokemon.regulation_template_boards_path' => $boardDir]);
+    \Illuminate\Support\Facades\File::ensureDirectoryExists(base_path($boardDir));
+    \Illuminate\Support\Facades\File::put(base_path("{$boardDir}/test-champs-a.csv"), "pokemon,cost\nrotom,4\nrotom-wash,15\nrotom-fan,6\n");
+
+    Pokedex::query()->firstOrCreate(['name' => 'rotom'], ['nationaldex_id' => 479, 'type1' => 'Electric', 'type2' => 'Ghost', 'sprite_url' => null]);
+
+    try {
+        $this->artisan('league:pokemon-template-from-regulation', ['slug' => ['test-champs-a']])
+            ->expectsOutputToContain('merged rotom-wash → rotom')
+            ->assertSuccessful();
+    } finally {
+        \Illuminate\Support\Facades\File::deleteDirectory(base_path($boardDir));
+    }
+
+    expect(templateCosts('test-champs-a-legal-pool'))->toBe(['rotom' => 15]);
+});
+
+it('ships a well-formed Drafteon board for every Champions regulation', function (string $slug) {
+    $path = base_path("database/data/pool-templates/drafteon/{$slug}.csv");
+    expect(is_file($path))->toBeTrue();
+
+    $lines = array_values(array_filter(array_map('trim', file($path))));
+    expect($lines[0])->toBe('pokemon,cost');
+
+    $names = [];
+    foreach (array_slice($lines, 1) as $line) {
+        [$name, $cost] = explode(',', $line);
+        expect($name)->toMatch('/^[a-z0-9-]+$/')
+            ->and((int) $cost)->toBeGreaterThan(0)->toBeLessThanOrEqual(30);
+        $names[] = $name;
+    }
+
+    expect($names)->toHaveCount(count(array_unique($names)))
+        ->and(count($names))->toBeGreaterThan(250);
+})->with(['champions-reg-ma', 'champions-reg-mb', 'champions-reg-mc', 'champions-reg-md']);

@@ -9,7 +9,7 @@ Custom commands live in `app/Console/Commands/` and auto-register in Laravel 12 
 | `league:import-draft-csv` | Bulk import draft/match CSV exports with preserved IDs |
 | `league:pokemon-template-import` | Create or update a league Pokémon pool template from CSV |
 | `league:pokemon-template-from-league` | Snapshot a league’s pool into a reusable template |
-| `league:pokemon-template-from-regulation` | Build a “full legal pool” template for a regulation, with starting costs from ladder usage and base stat totals |
+| `league:pokemon-template-from-regulation` | Build a regulation’s pool template from its Drafteon board, or from every legal Pokémon with usage/stat-based starting costs |
 | `usage-stats:rebuild` | Recompute global Pokémon usage aggregates |
 | `matches:flag-overdue` | Flag regular-season matches past deadline + grace period and send admins a Discord digest (scheduled nightly) |
 | `pokemon:setup-regulation` | One-step setup for a new regulation/game version: upsert its `version_groups` row and ingest its Showdown data |
@@ -184,7 +184,9 @@ php artisan league:pokemon-template-from-league 12 "Spring 2026 mirror" --slug=s
 
 ## `league:pokemon-template-from-regulation`
 
-**Description:** Build a template named “<version group> — full legal pool” (slug `<version-group-slug>-legal-pool`) with every Pokémon legal in a regulation. Megas and battle-only forms fold into their base species. Starting costs use the highest tier the species reaches in `config('pokemon.regulation_template_costs')`: Showdown ladder usage % for the version group’s `showdown_format_key` (newest imported period), or base stat total of its strongest form. League creators adjust costs after applying the template.
+**Description:** Build the pool template for a regulation (slug `<version-group-slug>-legal-pool`). When `database/data/pool-templates/drafteon/<version-group-slug>.csv` exists (`pokemon,cost`, pokedex names), the template is that draft board as-is, named “<version group> — Drafteon board”; Megas are separate picks, and forms the app drafts as one species (Rotom appliances, Meowstic-F) merge at the higher cost. Boards ship for Champions Reg M-A to M-D, copied from Drafteon’s public boards (110-point budget). Without a board, the template lists every Pokémon ingested for the regulation once (Megas folded into the base) with starting costs from `config('pokemon.regulation_template_costs')`: Showdown ladder usage % for the version group’s `showdown_format_key`, or base stat total of its strongest form. League creators adjust costs after applying the template.
+
+To refresh a board, replace its CSV and run the command with `--refresh`.
 
 **Signature:**
 

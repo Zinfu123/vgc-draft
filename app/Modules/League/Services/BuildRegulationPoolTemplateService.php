@@ -14,8 +14,10 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Builds a pool template holding every Pokémon legal in a regulation (version group),
- * one row per draftable species, with starting costs tiered from ladder usage and
+ * Builds a pool template for a regulation (version group). When a draft board CSV
+ * (`pokemon,cost`) exists for the regulation in config('pokemon.regulation_template_boards_path'),
+ * its Pokémon and costs are used as-is (Megas are their own picks). Otherwise every Pokémon
+ * legal in the regulation is listed once, with starting costs tiered from ladder usage and
  * base stat totals. League creators adjust the costs after applying it.
  */
 class BuildRegulationPoolTemplateService
@@ -53,8 +55,13 @@ class BuildRegulationPoolTemplateService
         return "{$versionGroup->slug}-legal-pool";
     }
 
+    public static function boardPathFor(VersionGroup $versionGroup): string
+    {
+        return base_path(rtrim((string) config('pokemon.regulation_template_boards_path'), '/')."/{$versionGroup->slug}.csv");
+    }
+
     /**
-     * @return array{template: LeaguePokemonTemplate|null, created: bool, rows: list<array{pokedex_id: int, name: string, cost: int, usage_percent: float|null, base_stat_total: int}>, priced_from_usage: int, usage_period: string|null}
+     * @return array{template: LeaguePokemonTemplate|null, created: bool, source: 'board'|'tiers', rows: list<array{pokedex_id: int, name: string, cost: int, usage_percent: float|null, base_stat_total: int|null}>, priced_from_usage: int, usage_period: string|null, merged: list<string>, unknown: list<string>}
      */
     public function build(VersionGroup $versionGroup, bool $refresh = false, bool $isPublished = true, bool $dryRun = false): array
     {
@@ -63,6 +70,10 @@ class BuildRegulationPoolTemplateService
 
         if ($existing !== null && ! $refresh && ! $dryRun) {
             throw new InvalidArgumentException("Template [{$slug}] already exists. Pass --refresh to rebuild its rows (this overwrites cost edits).");
+        }
+
+        if (is_file(self::boardPathFor($versionGroup))) {
+            return $this->save($versionGroup, $slug, $existing, $isPublished, $dryRun, $this->boardResult($versionGroup, $existing));
         }
 
         $species = $this->draftableSpecies($versionGroup);
@@ -94,21 +105,43 @@ class BuildRegulationPoolTemplateService
         $result = [
             'template' => $existing,
             'created' => false,
+            'source' => 'tiers',
             'rows' => $rows,
             'priced_from_usage' => $pricedFromUsage,
             'usage_period' => $usagePeriod,
+            'merged' => [],
+            'unknown' => [],
         ];
 
+        return $this->save($versionGroup, $slug, $existing, $isPublished, $dryRun, $result);
+    }
+
+    /**
+     * @param  array{template: LeaguePokemonTemplate|null, created: bool, source: 'board'|'tiers', rows: list<array{pokedex_id: int, name: string, cost: int, usage_percent: float|null, base_stat_total: int|null}>, priced_from_usage: int, usage_period: string|null, merged: list<string>, unknown: list<string>}  $result
+     * @return array{template: LeaguePokemonTemplate|null, created: bool, source: 'board'|'tiers', rows: list<array{pokedex_id: int, name: string, cost: int, usage_percent: float|null, base_stat_total: int|null}>, priced_from_usage: int, usage_period: string|null, merged: list<string>, unknown: list<string>}
+     */
+    private function save(VersionGroup $versionGroup, string $slug, ?LeaguePokemonTemplate $existing, bool $isPublished, bool $dryRun, array $result): array
+    {
         if ($dryRun) {
             return $result;
         }
 
+        $rows = $result['rows'];
+        $usagePeriod = $result['usage_period'];
+
         return DB::transaction(function () use ($versionGroup, $slug, $existing, $rows, $isPublished, $usagePeriod, $result): array {
-            $attributes = [
-                'name' => "{$versionGroup->name} — full legal pool",
-                'description' => 'Every Pokémon legal in this regulation. Starting costs are tiered from '
-                    .($usagePeriod !== null ? "Showdown ladder usage ({$usagePeriod}) and " : '')
-                    .'base stat totals; adjust them for your league.',
+            $attributes = $result['source'] === 'board'
+                ? [
+                    'name' => "{$versionGroup->name} — Drafteon board",
+                    'description' => 'Drafteon\'s public draft board for this regulation (built for a 110-point budget). Megas are separate picks; adjust costs for your league.',
+                ]
+                : [
+                    'name' => "{$versionGroup->name} — full legal pool",
+                    'description' => 'Every Pokémon legal in this regulation. Starting costs are tiered from '
+                        .($usagePeriod !== null ? "Showdown ladder usage ({$usagePeriod}) and " : '')
+                        .'base stat totals; adjust them for your league.',
+                ];
+            $attributes += [
                 'version_group_id' => $versionGroup->id,
                 'is_published' => $isPublished,
             ];
@@ -132,6 +165,74 @@ class BuildRegulationPoolTemplateService
 
             return [...$result, 'template' => $template->fresh(), 'created' => $existing === null];
         });
+    }
+
+    /**
+     * Rows from the regulation's draft board CSV. Names resolve through the draft-pool
+     * resolver, so forms the app drafts as one species (e.g. Rotom appliances) merge and
+     * keep the highest cost.
+     *
+     * @return array{template: LeaguePokemonTemplate|null, created: bool, source: 'board'|'tiers', rows: list<array{pokedex_id: int, name: string, cost: int, usage_percent: float|null, base_stat_total: int|null}>, priced_from_usage: int, usage_period: string|null, merged: list<string>, unknown: list<string>}
+     */
+    private function boardResult(VersionGroup $versionGroup, ?LeaguePokemonTemplate $existing): array
+    {
+        $handle = fopen(self::boardPathFor($versionGroup), 'r');
+        if ($handle === false) {
+            throw new InvalidArgumentException("Could not read the draft board for [{$versionGroup->slug}].");
+        }
+
+        $byPokedexId = [];
+        $merged = [];
+        $unknown = [];
+        while (($line = fgetcsv($handle, 0, ',', '"', '\\')) !== false) {
+            $name = strtolower(trim((string) ($line[0] ?? '')));
+            $cost = trim((string) ($line[1] ?? ''));
+            if ($name === '' || $name === 'pokemon' || ! is_numeric($cost)) {
+                continue;
+            }
+
+            $pokemon = $this->pokedexResolver->resolveByName($name);
+            if ($pokemon === null) {
+                $unknown[] = $name;
+
+                continue;
+            }
+
+            $pokedexId = (int) $pokemon->id;
+            if (isset($byPokedexId[$pokedexId])) {
+                $merged[] = "{$name} → {$pokemon->name}";
+                if ((int) $cost <= $byPokedexId[$pokedexId]['cost']) {
+                    continue;
+                }
+            }
+
+            $byPokedexId[$pokedexId] = [
+                'pokedex_id' => $pokedexId,
+                'name' => (string) $pokemon->name,
+                'cost' => (int) $cost,
+                'usage_percent' => null,
+                'base_stat_total' => null,
+            ];
+        }
+        fclose($handle);
+
+        $rows = array_values($byPokedexId);
+        if ($rows === []) {
+            throw new InvalidArgumentException("The draft board for [{$versionGroup->slug}] has no Pokémon this app knows. Check ".self::boardPathFor($versionGroup).'.');
+        }
+
+        usort($rows, fn (array $a, array $b): int => [$b['cost'], $a['name']] <=> [$a['cost'], $b['name']]);
+
+        return [
+            'template' => $existing,
+            'created' => false,
+            'source' => 'board',
+            'rows' => $rows,
+            'priced_from_usage' => 0,
+            'usage_period' => null,
+            'merged' => $merged,
+            'unknown' => $unknown,
+        ];
     }
 
     /**

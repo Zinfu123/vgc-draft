@@ -15,6 +15,14 @@ return [
     | stat total (its strongest form, Megas included). Everything else costs
     | `minimum_cost`. Tiers are [threshold, cost] pairs, highest threshold first.
     */
+    /*
+    | Directory (relative to the project root) of draft boards used for regulation
+    | templates instead of the tiers below: one `<version-group-slug>.csv` with a
+    | `pokemon,cost` row per draftable Pokémon (pokedex names, Megas included).
+    | Currently Drafteon's public Champions boards.
+    */
+    'regulation_template_boards_path' => 'database/data/pool-templates/drafteon',
+
     'regulation_template_costs' => [
         'usage_percent_tiers' => [
             [20.0, 18],

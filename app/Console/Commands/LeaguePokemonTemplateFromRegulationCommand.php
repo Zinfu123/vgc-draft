@@ -16,7 +16,7 @@ class LeaguePokemonTemplateFromRegulationCommand extends Command
                             {--no-publish : Create or update the templates as unpublished}
                             {--dry-run : Show the costs that would be written without saving}';
 
-    protected $description = 'Build a pool template of every legal Pokémon in a regulation, with starting costs tiered from ladder usage and base stat totals.';
+    protected $description = 'Build a regulation pool template from its draft board CSV, or from every legal Pokémon with costs tiered from ladder usage and base stat totals.';
 
     public function handle(BuildRegulationPoolTemplateService $service): int
     {
@@ -58,15 +58,23 @@ class LeaguePokemonTemplateFromRegulationCommand extends Command
             }
 
             $count = count($result['rows']);
-            $usageNote = $result['usage_period'] !== null
-                ? "{$result['priced_from_usage']} priced from {$result['usage_period']} ladder usage"
-                : 'no ladder usage imported yet, priced by base stat total';
+            $usageNote = match (true) {
+                $result['source'] === 'board' => 'costs from the draft board',
+                $result['usage_period'] !== null => "{$result['priced_from_usage']} priced from {$result['usage_period']} ladder usage",
+                default => 'no ladder usage imported yet, priced by base stat total',
+            };
+            foreach ($result['merged'] as $merge) {
+                $this->line("  merged {$merge} (drafted as one species; kept the higher cost)");
+            }
+            if ($result['unknown'] !== []) {
+                $this->warn('  not in the pokedex, skipped: '.implode(', ', $result['unknown']));
+            }
 
             if ($this->option('dry-run')) {
                 $this->info("[{$slug}] would write {$count} Pokémon ({$usageNote}).");
                 $this->table(
                     ['Pokémon', 'Cost', 'Usage %', 'BST'],
-                    array_map(fn (array $row): array => [$row['name'], $row['cost'], $row['usage_percent'] ?? '—', $row['base_stat_total']], $result['rows'])
+                    array_map(fn (array $row): array => [$row['name'], $row['cost'], $row['usage_percent'] ?? '—', $row['base_stat_total'] ?? '—'], $result['rows'])
                 );
 
                 continue;
