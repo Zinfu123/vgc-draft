@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Ban, Search } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
+import { onPokemonSpriteError, pokemonSpriteUrl } from '@/lib/pokemonSprite';
 
 interface DraftPick {
     id: number;
@@ -115,9 +116,6 @@ const counts = computed(() => ({
     all: allPicks.value.length + allBanEntries.value.length,
 }));
 
-const spriteUrl = (name: string) =>
-    `https://raw.githubusercontent.com/Autumnchi/coloured-home-sprites/main/${name}.png`;
-
 const modes: { value: FilterMode; label: string }[] = [
     { value: 'all', label: 'All' },
     { value: 'drafted', label: 'Drafted' },
@@ -173,7 +171,8 @@ const modes: { value: FilterMode; label: string }[] = [
                 >
                     <div class="relative shrink-0">
                         <img
-                            :src="spriteUrl(entry.name)"
+                            :src="pokemonSpriteUrl(entry.name)"
+                            @error="onPokemonSpriteError($event, entry.name)"
                             :alt="entry.name"
                             class="size-11 object-contain"
                             :class="entry.kind === 'ban' ? 'opacity-50 grayscale' : ''"

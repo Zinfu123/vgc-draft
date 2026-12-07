@@ -2,6 +2,7 @@
 import { Button } from '@/components/ui/button';
 import { GripVertical, Heart, LoaderCircle, X } from 'lucide-vue-next';
 import { ref } from 'vue';
+import { onPokemonSpriteError, pokemonSpriteUrl } from '@/lib/pokemonSprite';
 
 export interface WishlistRowPokemon {
     id: number;
@@ -34,9 +35,6 @@ const onRowActivate = (row: WishlistRowPokemon) => {
     }
     emit('select', row);
 };
-
-const spriteSrc = (name: string) =>
-    `https://raw.githubusercontent.com/Autumnchi/coloured-home-sprites/main/${name}.png`;
 
 const onHandleDragStart = (event: DragEvent, row: WishlistRowPokemon) => {
     if (props.wishlistReorderBusy || props.removingLeaguePokemonId !== null || props.rows.length < 2) {
@@ -135,7 +133,8 @@ const onHandleDragEnd = () => {
                         <GripVertical class="size-5" aria-hidden="true" />
                     </div>
                     <img
-                        :src="spriteSrc(row.name)"
+                        :src="pokemonSpriteUrl(row.name)"
+                        @error="onPokemonSpriteError($event, row.name)"
                         :alt="row.name"
                         class="size-10 shrink-0 rounded-md bg-gray-100 object-contain dark:bg-gray-700"
                         loading="lazy"
