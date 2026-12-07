@@ -24,7 +24,7 @@ class BuildRegulationPoolTemplateService
 {
     /**
      * Forms that only exist in battle (or are cosmetic) and draft as their base species.
-     * Forms already aliased in ShowdownFormatHelper (Rotom, Aegislash, Tatsugiri…) are not repeated.
+     * Forms already aliased in ShowdownFormatHelper (Aegislash, Tatsugiri…) are not repeated.
      *
      * @var array<string, string>
      */
@@ -169,7 +169,7 @@ class BuildRegulationPoolTemplateService
 
     /**
      * Rows from the regulation's draft board CSV. Names resolve through the draft-pool
-     * resolver, so forms the app drafts as one species (e.g. Rotom appliances) merge and
+     * resolver, so forms the app drafts as one species (e.g. Meowstic-F) merge and
      * keep the highest cost.
      *
      * @return array{template: LeaguePokemonTemplate|null, created: bool, source: 'board'|'tiers', rows: list<array{pokedex_id: int, name: string, cost: int, usage_percent: float|null, base_stat_total: int|null}>, priced_from_usage: int, usage_period: string|null, merged: list<string>, unknown: list<string>}

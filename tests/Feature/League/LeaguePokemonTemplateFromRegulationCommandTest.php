@@ -188,23 +188,28 @@ it('uses the regulation draft board when one exists, keeping Megas as their own 
         ->and($template->rows()->where('pokedex_id', $base->id)->exists())->toBeTrue();
 });
 
-it('merges board forms the app drafts as one species and keeps the higher cost', function () {
+it('merges board forms the app drafts as one species and keeps every Rotom form separate', function () {
     $boardDir = 'storage/framework/testing/boards';
     config(['pokemon.regulation_template_boards_path' => $boardDir]);
     \Illuminate\Support\Facades\File::ensureDirectoryExists(base_path($boardDir));
-    \Illuminate\Support\Facades\File::put(base_path("{$boardDir}/test-champs-a.csv"), "pokemon,cost\nrotom,4\nrotom-wash,15\nrotom-fan,6\n");
+    \Illuminate\Support\Facades\File::put(base_path("{$boardDir}/test-champs-a.csv"), "pokemon,cost\nmeowstic,13\nmeowstic-f,2\nrotom,4\nrotom-wash,15\n");
 
-    Pokedex::query()->firstOrCreate(['name' => 'rotom'], ['nationaldex_id' => 479, 'type1' => 'Electric', 'type2' => 'Ghost', 'sprite_url' => null]);
+    foreach (['meowstic' => 678, 'meowstic-f' => 678.002, 'rotom' => 479, 'rotom-wash' => 479.002] as $name => $dex) {
+        Pokedex::query()->firstOrCreate(['name' => $name], ['nationaldex_id' => $dex, 'type1' => 'Normal', 'type2' => null, 'sprite_url' => null]);
+    }
 
     try {
         $this->artisan('league:pokemon-template-from-regulation', ['slug' => ['test-champs-a']])
-            ->expectsOutputToContain('merged rotom-wash → rotom')
+            ->expectsOutputToContain('merged meowstic-f → meowstic')
+            ->doesntExpectOutputToContain('merged rotom-wash')
             ->assertSuccessful();
     } finally {
         \Illuminate\Support\Facades\File::deleteDirectory(base_path($boardDir));
     }
 
-    expect(templateCosts('test-champs-a-legal-pool'))->toBe(['rotom' => 15]);
+    $costs = templateCosts('test-champs-a-legal-pool');
+    ksort($costs);
+    expect($costs)->toBe(['meowstic' => 13, 'rotom' => 4, 'rotom-wash' => 15]);
 });
 
 it('ships a well-formed Drafteon board for every Champions regulation', function (string $slug) {

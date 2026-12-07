@@ -137,16 +137,20 @@ class ParseShowdownPasteAction
      */
     private function matchSpeciesToRoster(string $speciesRaw, Collection $roster): array
     {
-        $key = ShowdownFormatHelper::speciesToMatchKey($speciesRaw);
         $matches = [];
 
-        foreach ($roster as $lp) {
-            $candidates = array_filter([$lp->pokemon?->name, $lp->name]);
-            foreach ($candidates as $name) {
-                if (ShowdownFormatHelper::speciesToMatchKey((string) $name) === $key) {
-                    $matches[$lp->id] = $lp;
-                    break;
+        foreach (ShowdownFormatHelper::speciesRosterMatchKeys($speciesRaw) as $key) {
+            foreach ($roster as $lp) {
+                $candidates = array_filter([$lp->pokemon?->name, $lp->name]);
+                foreach ($candidates as $name) {
+                    if (ShowdownFormatHelper::speciesToMatchKey((string) $name) === $key) {
+                        $matches[$lp->id] = $lp;
+                        break;
+                    }
                 }
+            }
+            if ($matches !== []) {
+                break;
             }
         }
 
