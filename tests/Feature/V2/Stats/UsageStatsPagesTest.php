@@ -2,8 +2,8 @@
 
 use App\Kernel\Contracts\UsageStatsPages;
 use App\Models\User;
+use App\Modules\Stats\Http\Controllers\PokemonUsageStatsController;
 use App\Modules\Stats\Services\UsageStatsPagesService;
-use App\Modules\V2\Stats\Http\Controllers\PokemonUsageStatsController;
 use Illuminate\Support\Facades\Route;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);

@@ -6,9 +6,9 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 **Integration branch:** `Dev` (Laravel Cloud dev environment)
 
-**Next PR:** lock the boundary (no HTTP controllers outside `app/Modules/V2`), then flatten V2 `Http/` into `app/Modules/{Name}/Http`
+**Next PR:** none. The migration is complete.
 
-**Remaining v1 controllers:** none. `/v2` preview routes, the preview nav and `V2_PREVIEW_NAV` are removed.
+**Remaining v1 controllers:** none. `/v2` preview routes, the preview nav and `V2_PREVIEW_NAV` are removed, and the V2 folders are merged into `app/Modules/{Name}` (see `app/Modules/README.md`).
 
 **Blocked:** none
 
@@ -62,6 +62,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 24 | `v2/league-pool-pages` | merged | #46 | `LeaguePoolPages` contract: league Pokémon page, pool template catalog and pool builder serve v2 |
 | 25 | `v2/league-pool-admin` | merged | #48 | `LeaguePoolAdminOperations` contract: commissioner pool page serves v2; last v1 controller removed |
 | 26 | `v2/remove-preview-scaffolding` | open | — | Removed `/v2/*` redirect routes, `routes/v2.php`, preview nav (config, shared prop, banner), `V2_PREVIEW_NAV` |
+| 27 | `v2/flatten-modules` | open | — | Moved `app/Modules/V2/{Name}/{Http,Providers,Audit}` into `app/Modules/{Name}/`; deptrac layers are now `ModuleHttp` → `Kernel` and `ModuleDomain` → `Kernel` + `ModuleDomain` |
 
 ## Module status
 
@@ -84,4 +85,4 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 ## Module providers
 
-V2 module service providers are listed in `config('modules.v2.providers')` and registered by `ModuleServiceProvider`. Each one registers its module auditor for `module:audit`. There are no `/v2/*` routes any more.
+Module service providers are listed in `config('modules.providers')` and registered by `ModuleServiceProvider`. Each one registers its module auditor for `module:audit`. There are no `/v2/*` routes any more.

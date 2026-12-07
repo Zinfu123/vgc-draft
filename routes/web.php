@@ -1,31 +1,31 @@
 <?php
 
 /* Define Controllers */
-use App\Modules\V2\Calendar\Http\Controllers\CalendarController;
-use App\Modules\V2\Dashboard\Http\Controllers\DashboardController;
-use App\Modules\V2\Draft\Http\Controllers\DraftController;
-use App\Modules\V2\League\Http\Controllers\LeagueController;
-use App\Modules\V2\League\Http\Controllers\LeaguePokemonAdminController;
-use App\Modules\V2\League\Http\Controllers\LeaguePokemonController;
-use App\Modules\V2\League\Http\Controllers\LeaguePoolBuilderController;
-use App\Modules\V2\League\Http\Controllers\OverdueMatchController;
-use App\Modules\V2\League\Http\Controllers\PoolTemplateAdminController;
-use App\Modules\V2\League\Http\Controllers\PoolTemplateCatalogController;
-use App\Modules\V2\Matches\Http\Controllers\MatchConfigController;
-use App\Modules\V2\Matches\Http\Controllers\MatchMessageController;
-use App\Modules\V2\Matches\Http\Controllers\MatchScheduleRequestController;
-use App\Modules\V2\Matches\Http\Controllers\PoolController;
-use App\Modules\V2\Matches\Http\Controllers\SetController;
-use App\Modules\V2\MatchPrep\Http\Controllers\MatchPrepController;
-use App\Modules\V2\Playoffs\Http\Controllers\PlayoffController;
-use App\Modules\V2\Pokedex\Http\Controllers\PokedexAbilityController;
-use App\Modules\V2\Pokedex\Http\Controllers\PokedexController;
-use App\Modules\V2\Pokedex\Http\Controllers\PokedexItemController;
-use App\Modules\V2\Pokepaste\Http\Controllers\PokepasteController;
-use App\Modules\V2\Stats\Http\Controllers\PokemonUsageStatsController;
-use App\Modules\V2\TeamCoverage\Http\Controllers\TeamCoveragePlannerController;
-use App\Modules\V2\Teams\Http\Controllers\TeamController;
-use App\Modules\V2\Trade\Http\Controllers\TradeController;
+use App\Modules\Calendar\Http\Controllers\CalendarController;
+use App\Modules\Dashboard\Http\Controllers\DashboardController;
+use App\Modules\Draft\Http\Controllers\DraftController;
+use App\Modules\League\Http\Controllers\LeagueController;
+use App\Modules\League\Http\Controllers\LeaguePokemonAdminController;
+use App\Modules\League\Http\Controllers\LeaguePokemonController;
+use App\Modules\League\Http\Controllers\LeaguePoolBuilderController;
+use App\Modules\League\Http\Controllers\OverdueMatchController;
+use App\Modules\League\Http\Controllers\PoolTemplateAdminController;
+use App\Modules\League\Http\Controllers\PoolTemplateCatalogController;
+use App\Modules\Matches\Http\Controllers\MatchConfigController;
+use App\Modules\Matches\Http\Controllers\MatchMessageController;
+use App\Modules\Matches\Http\Controllers\MatchScheduleRequestController;
+use App\Modules\Matches\Http\Controllers\PoolController;
+use App\Modules\Matches\Http\Controllers\SetController;
+use App\Modules\MatchPrep\Http\Controllers\MatchPrepController;
+use App\Modules\Playoffs\Http\Controllers\PlayoffController;
+use App\Modules\Pokedex\Http\Controllers\PokedexAbilityController;
+use App\Modules\Pokedex\Http\Controllers\PokedexController;
+use App\Modules\Pokedex\Http\Controllers\PokedexItemController;
+use App\Modules\Pokepaste\Http\Controllers\PokepasteController;
+use App\Modules\Stats\Http\Controllers\PokemonUsageStatsController;
+use App\Modules\TeamCoverage\Http\Controllers\TeamCoveragePlannerController;
+use App\Modules\Teams\Http\Controllers\TeamController;
+use App\Modules\Trade\Http\Controllers\TradeController;
 /* End Define Controllers */
 
 /* Dependencies */

@@ -2,10 +2,10 @@
 
 use App\Kernel\Contracts\LeaguePoolPages;
 use App\Models\User;
+use App\Modules\League\Http\Controllers\LeaguePokemonController;
+use App\Modules\League\Http\Controllers\LeaguePoolBuilderController;
+use App\Modules\League\Http\Controllers\PoolTemplateCatalogController;
 use App\Modules\League\Services\LeaguePoolPagesService;
-use App\Modules\V2\League\Http\Controllers\LeaguePokemonController;
-use App\Modules\V2\League\Http\Controllers\LeaguePoolBuilderController;
-use App\Modules\V2\League\Http\Controllers\PoolTemplateCatalogController;
 use Illuminate\Support\Facades\Route;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -43,7 +43,7 @@ it('returns not found when parsing a paste for an unknown league', function () {
 
 it('serves the commissioner pool page routes from the v2 controller', function (string $routeName) {
     expect(Route::getRoutes()->getByName($routeName)?->getControllerClass())
-        ->toBe(\App\Modules\V2\League\Http\Controllers\LeaguePokemonAdminController::class);
+        ->toBe(\App\Modules\League\Http\Controllers\LeaguePokemonAdminController::class);
 })->with([
     'leagues.admin.pokemon-pool',
     'leagues.admin.pokemon-templates.index',

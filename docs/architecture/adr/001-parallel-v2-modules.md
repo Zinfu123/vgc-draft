@@ -23,3 +23,10 @@ The application uses folder-based modules under `app/Modules/` with direct impor
 - Cutover PRs switch production routes and delete v1 code
 - Parity tests compare v1 vs v2 behavior before cutover
 - `module:audit-{name}` commands verify data integrity
+
+## Update (2026-12): migration complete
+
+All production routes are served by module controllers. The `/v2/*` preview routes are gone, and the
+`app/Modules/V2/{Module}/` folders were merged into `app/Modules/{Module}/` (`Http/`, `Providers/`, `Audit/`
+next to the domain code). The boundary is kept by deptrac: `ModuleHttp` may depend on `Kernel` only.
+Domain models and services were deliberately left in place rather than moved.
