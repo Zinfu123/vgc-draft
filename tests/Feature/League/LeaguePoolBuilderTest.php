@@ -64,8 +64,8 @@ it('shows the pool builder with legal pokemon, the current pool and copy sources
     $owner = User::factory()->create();
     $league = poolBuilderLeague($owner);
     $hands = poolBuilderDex('iron-hands', 992);
-    poolBuilderDex('rotom', 479);
-    poolBuilderDex('rotom-wash', 479.1);
+    poolBuilderDex('tatsugiri', 978);
+    poolBuilderDex('tatsugiri-curly', 978.1);
     $outsider = poolBuilderDex('mewtwo', 150, inGame: false);
     poolBuilderRow($league, $hands, 15, ['is_drafted' => true]);
     poolBuilderRow($league, $outsider, 30);
@@ -83,8 +83,9 @@ it('shows the pool builder with legal pokemon, the current pool and copy sources
             ->has('catalog', 3)
             ->where('catalog.0.name', 'mewtwo')
             ->where('catalog.0.legal', false)
-            ->where('catalog.1.name', 'rotom')
-            ->where('catalog.1.generation', 4)
+            ->where('catalog.1.name', 'tatsugiri')
+            ->where('catalog.1.generation', 9)
+            ->where('catalog.2.name', 'iron-hands')
             ->where('catalog.2.bst', 350)
             ->has('pool', 2)
             ->has('copyableLeagues', 1)
@@ -174,7 +175,7 @@ it('parses pasted spreadsheet rows by name, showdown id and dex number', functio
     $hands = poolBuilderDex('iron-hands', 992);
     $urshifu = poolBuilderDex('urshifu-rapid-strike', 892.1, 'urshifurapidstrike');
     $rotom = poolBuilderDex('rotom', 479);
-    poolBuilderDex('rotom-wash', 479.1);
+    $wash = poolBuilderDex('rotom-wash', 479.1);
 
     $text = "Pokemon,Cost\nIron Hands, 15\n12\tUrshifu-Rapid-Strike\nIronHands - 9\nRotom-Wash: 7\n479,3\nMissingno, 4\nJust a name";
 
@@ -187,7 +188,7 @@ it('parses pasted spreadsheet rows by name, showdown id and dex number', functio
             [$hands->id, 15],
             [$urshifu->id, 12],
             [$hands->id, 9],
-            [$rotom->id, 7],
+            [$wash->id, 7],
             [$rotom->id, 3],
         ])
         ->and(collect($response->json('unmatched'))->pluck('line')->all())->toBe([7, 8]);
@@ -196,8 +197,8 @@ it('parses pasted spreadsheet rows by name, showdown id and dex number', functio
 it('loads a published template and another league pool as starting points', function () {
     $owner = User::factory()->create();
     $league = poolBuilderLeague($owner);
-    $rotom = poolBuilderDex('rotom', 479);
-    $wash = poolBuilderDex('rotom-wash', 479.1);
+    $rotom = poolBuilderDex('tatsugiri', 978);
+    $wash = poolBuilderDex('tatsugiri-curly', 978.1);
 
     $template = LeaguePokemonTemplate::query()->create(['name' => 'Starter', 'slug' => 'starter']);
     LeaguePokemonTemplateRow::query()->create(['league_pokemon_template_id' => $template->id, 'pokedex_id' => $rotom->id, 'cost' => 5]);
@@ -249,29 +250,31 @@ it('imports the filled-in spreadsheet template by its columns and skips blank co
         ->and(collect($response->json('unmatched'))->pluck('line')->all())->toBe([5, 6]);
 });
 
-it('folds mega forms into their base species in the catalog, pastes and templates', function () {
+it('keeps mega forms as their own picks in the catalog, pastes and templates', function () {
     $owner = User::factory()->create();
     $league = poolBuilderLeague($owner);
     $charizard = poolBuilderDex('charizard', 6);
-    $megaX = poolBuilderDex('charizard-mega-x', 6.1);
-    poolBuilderDex('kyogre-primal', 382.1);
+    $megaY = poolBuilderDex('charizard-mega-y', 6.2);
 
     $this->actingAs($owner)
         ->get(route('leagues.admin.pool-builder', ['league' => $league->id]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('catalog', 1)
-            ->where('catalog.0.id', $charizard->id));
+            ->has('catalog', 2)
+            ->where('catalog.0.id', $charizard->id)
+            ->where('catalog.1.id', $megaY->id));
 
     $this->actingAs($owner)
-        ->postJson(route('leagues.admin.pool-builder.parse', ['league' => $league->id]), ['text' => 'Charizard-Mega-X, 14'])
-        ->assertJsonPath('matched.0.pokedex_id', $charizard->id);
+        ->postJson(route('leagues.admin.pool-builder.parse', ['league' => $league->id]), ['text' => "Charizard, 6\nCharizard-Mega-Y, 20"])
+        ->assertJsonPath('matched.0.pokedex_id', $charizard->id)
+        ->assertJsonPath('matched.1.pokedex_id', $megaY->id);
 
     $template = LeaguePokemonTemplate::query()->create(['name' => 'Megas', 'slug' => 'megas']);
-    LeaguePokemonTemplateRow::query()->create(['league_pokemon_template_id' => $template->id, 'pokedex_id' => $megaX->id, 'cost' => 16]);
+    LeaguePokemonTemplateRow::query()->create(['league_pokemon_template_id' => $template->id, 'pokedex_id' => $charizard->id, 'cost' => 6]);
+    LeaguePokemonTemplateRow::query()->create(['league_pokemon_template_id' => $template->id, 'pokedex_id' => $megaY->id, 'cost' => 20]);
 
     $this->actingAs($owner)
         ->getJson(route('leagues.admin.pool-builder.template-source', ['league' => $league->id, 'template' => $template->id]))
-        ->assertExactJson(['rows' => [['pokedex_id' => $charizard->id, 'cost' => 16]]]);
+        ->assertExactJson(['rows' => [['pokedex_id' => $charizard->id, 'cost' => 6], ['pokedex_id' => $megaY->id, 'cost' => 20]]]);
 });
 
 it('filters the catalog by another regulation when asked', function () {

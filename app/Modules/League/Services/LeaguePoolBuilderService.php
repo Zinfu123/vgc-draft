@@ -176,7 +176,6 @@ class LeaguePoolBuilderService
             if ($pokemon === null) {
                 continue;
             }
-            $pokemon = $this->foldToDraftSpecies($pokemon);
 
             $id = (int) $pokemon->id;
             $costByPokedexId[$id] = max($costByPokedexId[$id] ?? 0, (int) $row->cost);
@@ -462,7 +461,7 @@ class LeaguePoolBuilderService
     {
         $pokemon = $this->pokedexResolver->resolveByName($name);
         if ($pokemon !== null) {
-            return $this->foldToDraftSpecies($pokemon);
+            return $pokemon;
         }
 
         $showdownId = preg_replace('/[^a-z0-9]/', '', Str::lower(Str::ascii($name))) ?? '';
@@ -472,30 +471,16 @@ class LeaguePoolBuilderService
 
         $versionRow = PokemonVersionData::query()->where('showdown_species_id', $showdownId)->with('pokedex')->first();
 
-        $resolved = $versionRow?->pokedex === null ? null : $this->pokedexResolver->resolvePokedex($versionRow->pokedex);
-
-        return $resolved === null ? null : $this->foldToDraftSpecies($resolved);
+        return $versionRow?->pokedex === null ? null : $this->pokedexResolver->resolvePokedex($versionRow->pokedex);
     }
 
     /**
-     * Draft pools list a species once: Mega and Primal forms are drafted as their base species,
-     * on top of the forms the resolver already folds (e.g. Rotom appliances).
+     * The key a Pokémon is listed under in a draft pool. Mega forms stay separate picks (they have
+     * their own costs on community boards); cosmetic and battle-only forms fold as the resolver decides.
      */
     public function draftKey(string $pokedexName): string
     {
-        $key = $this->pokedexResolver->canonicalName($pokedexName);
-
-        return preg_replace('/-(mega(-[xyz])?|primal)$/', '', $key) ?? $key;
-    }
-
-    private function foldToDraftSpecies(Pokedex $pokemon): Pokedex
-    {
-        $key = $this->draftKey((string) $pokemon->name);
-        if ($key === strtolower((string) $pokemon->name)) {
-            return $pokemon;
-        }
-
-        return $this->canonicalRowsForKeys([$key])->first() ?? $pokemon;
+        return $this->pokedexResolver->canonicalName($pokedexName);
     }
 
     /**
