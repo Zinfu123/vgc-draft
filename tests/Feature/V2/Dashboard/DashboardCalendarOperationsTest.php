@@ -51,7 +51,7 @@ it('evaluates only usersActiveLeagues when the dashboard reloads that prop', fun
     $this->actingAs($user)
         ->get('/dashboard', [
             'X-Inertia' => 'true',
-            'X-Inertia-Version' => \Inertia\Inertia::getVersion(),
+            'X-Inertia-Version' => app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
             'X-Inertia-Partial-Component' => 'Dashboard',
             'X-Inertia-Partial-Data' => 'usersActiveLeagues',
         ])
