@@ -10,6 +10,8 @@ Custom commands live in `app/Console/Commands/` and auto-register in Laravel 12 
 | `league:pokemon-template-import` | Create or update a league Pokémon pool template from CSV |
 | `league:pokemon-template-from-league` | Snapshot a league’s pool into a reusable template |
 | `usage-stats:rebuild` | Recompute global Pokémon usage aggregates |
+| `matches:flag-overdue` | Flag regular-season matches past deadline + grace period and send admins a Discord digest (scheduled nightly) |
+| `leagues:wrap-up-seasons` | Finalize or start playoffs for leagues whose regular-season matches are all reported (scheduled every 15 minutes) |
 
 For built-in Laravel commands, run `php artisan list`. A small demo command `inspire` is defined in `routes/console.php`.
 
@@ -159,6 +161,34 @@ php artisan usage-stats:rebuild
 ```
 
 **Production scheduling:** Laravel’s scheduler (e.g. Laravel Cloud with Scheduler enabled) dispatches `App\Jobs\RebuildPokemonUsageStatsJob` daily at **05:00** (app timezone). The job runs the same service as the command. Ensure **queue workers** are running so the job is executed after dispatch.
+
+---
+
+## `matches:flag-overdue`
+
+**Description:** Flags unplayed, non-bye sets in Regular Season leagues once they are past their deadline plus the league's grace period (`match_configs.overdue_grace_days`, default 2), and sends one Discord digest per league that mentions the league admins and links to **Commissioner → Overdue Matches**.
+
+**Behavior:**
+
+- A set's deadline is `sets.deadline_at` when an admin extended it; otherwise the round calendar (round ends the day before the next round starts, America/New_York). The final round, or every round for "all at once" leagues, uses `set_end_date` when it is set.
+- Already flagged sets are not sent again. Extending a deadline clears the flag.
+- Admins resolve flagged sets from the admin page: award a 2-0 forfeit (stored in `sets.forfeit_team_id`, undone by Reopen Match) or extend the deadline.
+
+**Scheduling:** daily at 00:30 America/New_York.
+
+---
+
+## `leagues:wrap-up-seasons`
+
+**Description:** Closes out Regular Season leagues once every non-bye set is reported.
+
+**Behavior:**
+
+- Playoffs disabled: sets the winner to the top team (victory points, then set wins, then fewest set losses), marks the league Completed, and announces the champion on Discord.
+- Playoffs enabled: seeds from the same standings order, keeps the configured bracket size when enough active teams qualify (otherwise the largest supported size that fits), generates the bracket, moves the league to Playoffs, and posts the seeds on Discord. Admins can still reset and regenerate from the Playoffs admin page.
+- Leagues whose playoff bracket already exists are skipped.
+
+**Scheduling:** every 15 minutes.
 
 ---
 

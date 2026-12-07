@@ -26,9 +26,8 @@ const items = computed(() => {
         { label: 'Pokémon Pool', href: route('leagues.admin.pokemon-pool', { league: props.league.id }) },
         { label: 'Draft', href: route('leagues.admin.draft', { league: props.league.id }) },
         { label: 'Trade Slots', href: route('leagues.admin.trades', { league: props.league.id }) },
-        ...(props.league.playoffs_enabled
-            ? [{ label: 'Playoffs', href: route('leagues.admin.playoffs', { league: props.league.id }) }]
-            : []),
+        ...(props.league.playoffs_enabled ? [{ label: 'Playoffs', href: route('leagues.admin.playoffs', { league: props.league.id }) }] : []),
+        { label: 'Overdue Matches', href: route('leagues.admin.overdue-matches', { league: props.league.id }) },
         { label: 'Reopen Match', href: route('leagues.admin.reopen-match', { league: props.league.id }) },
         { label: 'Discord', href: route('leagues.admin.discord', { league: props.league.id }) },
         { label: 'Finalize', href: route('leagues.admin.winner', { league: props.league.id }) },

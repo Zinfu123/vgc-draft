@@ -9,10 +9,6 @@ interface Pokemon {
     cost: number;
 }
 
-interface Cost {
-    cost: number;
-}
-
 interface props {
     pokemon: Pokemon;
     cost?: number;

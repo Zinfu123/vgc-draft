@@ -6,9 +6,11 @@ use App\Kernel\Audit\ModuleAuditRegistry;
 use App\Kernel\Contracts\DraftOperations;
 use App\Kernel\Contracts\LeagueOperations;
 use App\Kernel\Contracts\MatchSetOperations;
+use App\Kernel\Contracts\OverdueMatchOperations;
 use App\Kernel\Contracts\PlayoffsOperations;
 use App\Kernel\Contracts\PokedexPages;
 use App\Kernel\Contracts\PoolOperations;
+use App\Kernel\Contracts\SeasonWrapUpOperations;
 use App\Kernel\Contracts\ShowdownFormatter;
 use App\Kernel\Contracts\TeamCoveragePlanner;
 use App\Kernel\Contracts\TeamOperations;
@@ -18,7 +20,9 @@ use App\Listeners\SuppressNotificationsInDev;
 use App\Modules\Draft\Services\DraftOperationsService;
 use App\Modules\League\Models\League;
 use App\Modules\League\Services\LeagueOperationsService;
+use App\Modules\League\Services\SeasonWrapUpService;
 use App\Modules\Matches\Services\MatchSetOperationsService;
+use App\Modules\Matches\Services\OverdueMatchService;
 use App\Modules\Matches\Services\PoolOperationsService;
 use App\Modules\Playoffs\Services\PlayoffsOperationsService;
 use App\Modules\Pokedex\Services\PokedexPagesService;
@@ -52,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(TeamCoveragePlanner::class, TeamCoveragePlannerService::class);
         $this->app->singleton(TeamOperations::class, TeamOperationsService::class);
         $this->app->singleton(TradeOperations::class, TradeOperationsService::class);
+        $this->app->singleton(OverdueMatchOperations::class, OverdueMatchService::class);
+        $this->app->singleton(SeasonWrapUpOperations::class, SeasonWrapUpService::class);
 
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
