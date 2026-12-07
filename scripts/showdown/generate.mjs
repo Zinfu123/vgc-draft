@@ -27,35 +27,45 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const POKEDEX_CSV = path.join(ROOT, 'database/data/pokedex.csv');
 const OUT_DIR = path.join(ROOT, 'database/data/showdown');
 
-const CHAMPIONS_MECHANICS = { tera_capable: false, mega: true, z_move: false, dynamax: false, gmax: false };
+const REGULATIONS_JSON = path.join(ROOT, 'config/regulations.json');
 
 /**
- * Load the champions mod from the installed @pkmn/mods, or from an extracted
+ * Load a @pkmn/mods mod from the installed package, or from an extracted
  * @pkmn/mods package directory when regenerating a frozen regulation.
  */
-async function loadChampions(modPath) {
+async function loadMod(modName, modPath) {
   const mod = modPath
-    ? await import(pathToFileURL(path.resolve(modPath, 'build/champions/index.mjs')).href)
-    : await import('@pkmn/mods/champions');
+    ? await import(pathToFileURL(path.resolve(modPath, `build/${modName}/index.mjs`)).href)
+    : await import(`@pkmn/mods/${modName}`);
 
-  return Dex.mod('champions', mod.default ?? mod);
+  return Dex.mod(modName, mod.default ?? mod);
 }
 
 /**
- * Version group sources. `mechanics` mirrors the old per-version defaults.
+ * Build the mechanics JSON stored per Pokemon from a regulation's mechanics list.
  */
-const VERSION_GROUPS = [
-  {
-    slug: 'scarlet-violet',
-    gen: 9,
-    loadDex: async () => Dex,
-    mechanics: { tera_capable: true, mega: false, z_move: false, dynamax: false, gmax: false },
-  },
-  { slug: 'champions-reg-ma', gen: 9, frozen: true, modVersion: '0.10.10', loadDex: loadChampions, mechanics: CHAMPIONS_MECHANICS },
-  { slug: 'champions-reg-mb', gen: 9, frozen: true, modVersion: '0.10.11', loadDex: loadChampions, mechanics: CHAMPIONS_MECHANICS },
-  { slug: 'champions-reg-mc', gen: 9, frozen: true, modVersion: '0.11.0', loadDex: loadChampions, mechanics: CHAMPIONS_MECHANICS },
-  { slug: 'champions-reg-md', gen: 9, loadDex: loadChampions, mechanics: CHAMPIONS_MECHANICS },
-];
+function mechanicsFor(names = []) {
+  return {
+    tera_capable: names.includes('tera'),
+    mega: names.includes('mega'),
+    z_move: names.includes('z_move'),
+    dynamax: names.includes('dynamax'),
+    gmax: names.includes('dynamax'),
+  };
+}
+
+/**
+ * Version group sources, read from config/regulations.json (the same list the
+ * Laravel app uses), so a new regulation is a single JSON entry.
+ */
+const VERSION_GROUPS = JSON.parse(fs.readFileSync(REGULATIONS_JSON, 'utf8')).map((regulation) => ({
+  slug: regulation.slug,
+  gen: regulation.generation,
+  frozen: Boolean(regulation.frozen),
+  modVersion: regulation.modVersion ?? null,
+  loadDex: regulation.mod ? (modPath) => loadMod(regulation.mod, modPath) : async () => Dex.forGen(regulation.generation),
+  mechanics: mechanicsFor(regulation.mechanics),
+}));
 
 /**
  * Our pokedex.name -> Showdown species id overrides (where toID() is insufficient).
@@ -73,6 +83,28 @@ function toID(s) {
 
 function showdownSpeciesId(pokedexName) {
   return SPECIES_ID_OVERRIDES[pokedexName] ?? toID(pokedexName);
+}
+
+/**
+ * Legal Showdown formes that are intentionally merged into an existing pokedex
+ * row (cosmetic or gender variants) and must never become new pokedex rows.
+ */
+const MERGED_FORMES = new Set(['meowsticfmega', 'tatsugiridroopymega', 'tatsugiristretchymega']);
+
+/**
+ * True for a legal Mega/Primal forme that has no pokedex row yet but whose
+ * base form does. These are emitted as `new:<name>` rows so the ingester can
+ * create the pokedex row itself (no hand-written pokedex migration needed).
+ */
+function isNewBattleForme(species, matchedIds) {
+  if (matchedIds.has(species.id) || MERGED_FORMES.has(species.id)) return false;
+  if (!/(^|-)(Mega(-[XYZ])?|Primal)$/.test(species.forme ?? '')) return false;
+  const base = toID(species.changesFrom ?? species.battleOnly ?? species.baseSpecies ?? '');
+  return base !== '' && matchedIds.has(base);
+}
+
+function pokedexNameFor(species) {
+  return species.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 function parseCsv(text) {
@@ -258,15 +290,31 @@ async function generateVersionGroup(config, pokedex, modPath) {
   let matched = 0;
   let skipped = 0;
 
+  const candidates = [];
+  const matchedIds = new Set();
   for (const row of pokedex) {
-    const sid = showdownSpeciesId(row.name);
-    const species = dex.species.get(sid);
+    const species = dex.species.get(showdownSpeciesId(row.name));
 
     if (!species || !species.exists || species.isNonstandard != null) {
       skipped++;
       continue;
     }
     matched++;
+    matchedIds.add(species.id);
+    candidates.push({ id: row.id, name: row.name, species });
+  }
+
+  const newSpeciesRows = [];
+  for (const species of dex.species.all()) {
+    if (!species.exists || species.isNonstandard != null || !isNewBattleForme(species, matchedIds)) continue;
+    const name = pokedexNameFor(species);
+    const types = species.types ?? [];
+    newSpeciesRows.push([name, species.id, species.num, types[0] ?? 'Normal', types[1] ?? '-']);
+    candidates.push({ id: `new:${name}`, name, species });
+  }
+
+  for (const { id, name, species } of candidates) {
+    const row = { id, name };
 
     const bs = species.baseStats;
     const types = species.types ?? [];
@@ -311,8 +359,14 @@ async function generateVersionGroup(config, pokedex, modPath) {
   writeCsv(path.join(dir, 'movesets.csv'), ['pokedex_id', 'move_slug'], movesetRows);
   writeCsv(path.join(dir, 'abilities.csv'), ['pokedex_id', 'ability_slug', 'ability_name', 'slot', 'is_hidden'], abilityRows);
   writeCsv(path.join(dir, 'items.csv'), ['item_slug', 'name', 'display_name_en', 'cost', 'sprite_url'], itemRows);
+  const newSpeciesFile = path.join(dir, 'new-species.csv');
+  if (newSpeciesRows.length > 0) {
+    writeCsv(newSpeciesFile, ['pokedex_name', 'showdown_species_id', 'nationaldex_number', 'type1', 'type2'], newSpeciesRows);
+  } else if (fs.existsSync(newSpeciesFile)) {
+    fs.unlinkSync(newSpeciesFile);
+  }
 
-  console.log(`[${config.slug}] species matched=${matched} skipped=${skipped} | moveset rows=${movesetRows.length} | items=${itemRows.length}`);
+  console.log(`[${config.slug}] species matched=${matched} new=${newSpeciesRows.length} skipped=${skipped} | moveset rows=${movesetRows.length} | items=${itemRows.length}`);
 }
 
 function packageVersion(modPath) {

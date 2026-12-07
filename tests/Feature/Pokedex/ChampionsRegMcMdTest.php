@@ -3,6 +3,7 @@
 use App\Enums\PokemonGame;
 use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokedex\Models\VersionGroup;
+use App\Modules\Pokedex\Services\RegulationRegistry;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -43,9 +44,7 @@ it('adds pokedex rows for formes introduced in reg mc and md', function (string 
     'tatsugiri-curly-mega',
 ]);
 
-it('resolves the reg mc and md games to existing version groups', function (PokemonGame $game) {
-    expect(VersionGroup::query()->where('slug', $game->versionGroupSlug())->exists())->toBeTrue();
-})->with([
-    'reg mc' => [PokemonGame::ChampionsRegMc],
-    'reg md' => [PokemonGame::ChampionsRegMd],
-]);
+it('lists reg mc and md as selectable regulations', function (string $slug) {
+    expect(app(RegulationRegistry::class)->isSelectable($slug, 9))->toBeTrue()
+        ->and(app(RegulationRegistry::class)->gameFor($slug))->toBe(PokemonGame::Champions);
+})->with(['champions-reg-mc', 'champions-reg-md']);

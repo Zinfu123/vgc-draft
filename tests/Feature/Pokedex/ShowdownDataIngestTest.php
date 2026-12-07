@@ -70,3 +70,31 @@ it('reports csv rows whose pokedex_id is not in the database as unmatched', func
     expect($result['pokemon'])->toBe(0)
         ->and($result['unmatched'])->toContain('clefable-mega');
 });
+
+it('creates pokedex rows for new formes listed by the generator', function () {
+    Pokedex::query()->create(['nationaldex_id' => 485, 'name' => 'heatran-test', 'type1' => 'Fire', 'type2' => 'Steel', 'sprite_url' => null]);
+    Pokedex::query()->create(['nationaldex_id' => 485.004, 'name' => 'heatran-test-form', 'type1' => 'Fire', 'type2' => 'Steel', 'sprite_url' => null]);
+
+    $dir = $this->dataDir.'/scarlet-violet';
+    File::put($dir.'/new-species.csv', "pokedex_name,showdown_species_id,nationaldex_number,type1,type2\nheatran-test-mega,heatrantestmega,485,Fire,Steel\n");
+    File::put($dir.'/pokemon.csv', "pokedex_id,pokedex_name,showdown_species_id,hp,atk,def,spa,spd,spe,type1,type2,ability_primary_slug,ability_secondary_slug,ability_hidden_slug,mechanics\nnew:heatran-test-mega,heatran-test-mega,heatrantestmega,91,120,106,175,141,67,Fire,Steel,flashfire,,,{}\n");
+    File::put($dir.'/movesets.csv', "pokedex_id,move_slug\nnew:heatran-test-mega,magmastorm\n");
+    File::put($dir.'/abilities.csv', "pokedex_id,ability_slug,ability_name,slot,is_hidden\nnew:heatran-test-mega,flashfire,flashfire,1,0\n");
+    File::put($dir.'/items.csv', "item_slug,name,display_name_en,cost,sprite_url\n");
+
+    $service = app(ShowdownDataIngestService::class);
+    $result = $service->ingestVersionGroup('scarlet-violet');
+
+    $mega = Pokedex::query()->where('name', 'heatran-test-mega')->first();
+
+    expect($result['created'])->toBe(['heatran-test-mega'])
+        ->and($result['pokemon'])->toBe(1)
+        ->and($result['unmatched'])->toBe([])
+        ->and($mega)->not->toBeNull()
+        ->and((float) $mega->nationaldex_id)->toBe(485.005)
+        ->and(DB::table('pokemon_version_moves')->where('pokedex_id', $mega->id)->value('move_slug'))->toBe('magmastorm');
+
+    // Re-ingesting does not create a duplicate row.
+    expect($service->ingestVersionGroup('scarlet-violet')['created'])->toBe([])
+        ->and(Pokedex::query()->where('name', 'heatran-test-mega')->count())->toBe(1);
+});

@@ -2,7 +2,6 @@
 
 namespace App\Modules\League\Services;
 
-use App\Enums\PokemonGame;
 use App\Models\User;
 use App\Modules\League\Enums\LeagueStagingStatus;
 use App\Modules\League\Enums\LeagueStatus;
@@ -13,6 +12,7 @@ use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokedex\Models\PokemonVersionData;
 use App\Modules\Pokedex\Models\VersionGroup;
 use App\Modules\Pokedex\Services\DraftPoolPokedexResolver;
+use App\Modules\Pokedex\Services\RegulationRegistry;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -505,10 +505,7 @@ class LeaguePoolBuilderService
      */
     public function regulationOptions(): array
     {
-        $labels = [];
-        foreach (PokemonGame::cases() as $game) {
-            $labels[$game->versionGroupSlug()] = $game->label();
-        }
+        $regulations = app(RegulationRegistry::class);
 
         return VersionGroup::query()
             ->whereIn('id', PokemonVersionData::query()->select('version_group_id')->distinct())
@@ -518,7 +515,7 @@ class LeaguePoolBuilderService
             ->map(fn (VersionGroup $group): array => [
                 'id' => (int) $group->id,
                 'slug' => (string) $group->slug,
-                'name' => $labels[$group->slug] ?? (string) $group->name,
+                'name' => $regulations->find((string) $group->slug)['name'] ?? (string) $group->name,
             ])
             ->values()
             ->all();

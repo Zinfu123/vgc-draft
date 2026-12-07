@@ -3,6 +3,7 @@
 use App\Enums\PokemonGame;
 use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokedex\Models\VersionGroup;
+use App\Modules\Pokedex\Services\RegulationRegistry;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -38,10 +39,11 @@ it('adds pokedex rows for mega evolutions introduced in reg mb', function (strin
     'falinks-mega',
 ]);
 
-it('resolves the champions reg mb game to an existing version group', function () {
-    $slug = PokemonGame::ChampionsRegMb->versionGroupSlug();
-
-    expect(VersionGroup::query()->where('slug', $slug)->exists())->toBeTrue();
+it('backs every regulation in config/regulations.json with a version group row', function () {
+    foreach (array_keys(app(RegulationRegistry::class)->all()) as $slug) {
+        expect(VersionGroup::query()->where('slug', $slug)->exists())
+            ->toBeTrue("Missing version_groups row for regulation [{$slug}]");
+    }
 });
 
 it('backs every configured showdown source slug with a version group row', function () {
@@ -51,7 +53,7 @@ it('backs every configured showdown source slug with a version group row', funct
     }
 });
 
-it('maps every game version group slug to a configured showdown source', function () {
+it('maps every game family fallback slug to a configured showdown source', function () {
     $sources = array_keys(config('pokemon.version_group_sources'));
 
     foreach (PokemonGame::cases() as $game) {

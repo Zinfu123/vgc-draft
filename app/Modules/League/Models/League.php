@@ -38,6 +38,7 @@ class League extends Model
         'league_owner',
         'pokemon_generation',
         'pokemon_game',
+        'regulation',
         'created_at',
         'updated_at',
     ];
@@ -186,8 +187,16 @@ class League extends Model
         return $this->belongsTo(\App\Models\User::class, 'winner');
     }
 
+    /**
+     * The league's regulation (version group slug), falling back to its game family for older rows.
+     */
+    public function regulationSlug(): string
+    {
+        return $this->regulation ?? ($this->pokemon_game ?? PokemonGame::ScarletViolet)->versionGroupSlug();
+    }
+
     public function versionGroup(): ?VersionGroup
     {
-        return VersionGroup::query()->where('slug', $this->pokemon_game->versionGroupSlug())->first();
+        return VersionGroup::query()->where('slug', $this->regulationSlug())->first();
     }
 }
