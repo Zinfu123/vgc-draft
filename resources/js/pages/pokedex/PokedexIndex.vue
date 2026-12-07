@@ -276,7 +276,7 @@ function pokemonShowHref(id: number): string {
 
             <p v-if="pokemon.total > 0" class="text-sm text-muted-foreground">Showing {{ pokemon.data.length }} of {{ pokemon.total }} Pokémon</p>
 
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
                 <Link v-for="row in pokemon.data" :key="row.id" :href="pokemonShowHref(row.id)" class="transition-opacity hover:opacity-90">
                     <PokemonCard :pokemon="row" />
                 </Link>
