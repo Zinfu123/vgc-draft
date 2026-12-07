@@ -60,13 +60,13 @@ const accentStyle = computed(() => {
     >
         <div class="h-1 w-full shrink-0" :style="accentStyle" aria-hidden="true" />
 
-        <div class="flex items-start justify-between gap-1 px-2 pt-1.5 @[9rem]:px-3 @[9rem]:pt-2">
-            <p class="min-w-0 truncate text-[11px] leading-tight font-semibold capitalize @[9rem]:text-sm">
+        <div class="flex items-start justify-between gap-1 px-2 pt-1.5 @[9rem]:px-3 @[9rem]:pt-2 @[13rem]:px-4 @[13rem]:pt-3">
+            <p class="min-w-0 truncate text-[11px] leading-tight font-semibold capitalize @[9rem]:text-sm @[13rem]:text-base">
                 {{ props.pokemon.name }}
             </p>
             <span
                 v-if="displayCost !== undefined && displayCost !== null"
-                class="shrink-0 rounded-full bg-primary px-1.5 py-px text-[10px] leading-tight font-bold text-primary-foreground tabular-nums @[9rem]:px-2 @[9rem]:text-xs"
+                class="shrink-0 rounded-full bg-primary px-1.5 py-px text-[10px] leading-tight font-bold text-primary-foreground tabular-nums @[9rem]:px-2 @[9rem]:text-xs @[13rem]:text-sm"
                 :title="`Cost ${displayCost}`"
             >
                 {{ displayCost }}
@@ -77,17 +77,17 @@ const accentStyle = computed(() => {
             <img
                 :src="pokemonSpriteUrl(props.pokemon.name)"
                 :alt="props.pokemon.name"
-                class="max-h-full w-[72%] object-contain drop-shadow-[0_4px_6px_rgb(0_0_0/0.35)] transition-transform duration-200 group-hover/pokemon:scale-105"
+                class="max-h-full w-[78%] object-contain drop-shadow-[0_4px_6px_rgb(0_0_0/0.35)] transition-transform duration-200 group-hover/pokemon:scale-105"
                 loading="lazy"
                 @error="onPokemonSpriteError($event, props.pokemon.name)"
             />
         </div>
 
-        <div class="flex flex-wrap justify-center gap-1 px-1.5 pb-1.5 @[9rem]:pb-2">
+        <div class="flex flex-wrap justify-center gap-1 px-1.5 pb-1.5 @[9rem]:pb-2 @[13rem]:pb-3">
             <span
                 v-for="type in types"
                 :key="type"
-                class="rounded-full px-1.5 py-px text-[9px] leading-tight font-semibold tracking-wide text-white uppercase shadow-sm [text-shadow:0_1px_1px_rgb(0_0_0/0.5)] @[9rem]:px-2 @[9rem]:text-[10px]"
+                class="rounded-full px-1.5 py-px text-[9px] leading-tight font-semibold tracking-wide text-white uppercase shadow-sm [text-shadow:0_1px_1px_rgb(0_0_0/0.5)] @[9rem]:px-2 @[9rem]:text-[10px] @[13rem]:px-2.5 @[13rem]:text-xs"
                 :style="{ backgroundColor: `var(--${type}type)` }"
             >
                 {{ type }}
