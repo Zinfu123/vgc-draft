@@ -36,7 +36,11 @@ class ShowdownDataIngestService
     /**
      * Ingest all per-version-group data for a single version group from its CSVs.
      *
-     * @return array{pokemon: int, moves: int, abilities: int, items: int, unmatched: list<string>}
+     * Legal formes the generator found with no pokedex row (new Megas, etc.) are
+     * listed in `new-species.csv` and referenced as `new:<name>`; their pokedex
+     * rows are created here so a new regulation needs no pokedex migration.
+     *
+     * @return array{pokemon: int, moves: int, abilities: int, items: int, unmatched: list<string>, created: list<string>}
      */
     public function ingestVersionGroup(string $slug): array
     {
@@ -51,13 +55,15 @@ class ShowdownDataIngestService
         }
 
         $versionGroupId = (int) $versionGroup->id;
+        $created = $this->createNewSpecies("{$dir}/new-species.csv");
         $validPokedexIds = $this->pokedexIds();
+        $newSpeciesIds = $this->pokedexIdsByName();
         $unmatched = [];
 
         $now = now();
         $pokemonRows = [];
         foreach ($this->readCsv("{$dir}/pokemon.csv") as $row) {
-            $pokedexId = (int) $row['pokedex_id'];
+            $pokedexId = $this->resolvePokedexId($row['pokedex_id'], $newSpeciesIds);
             if (! isset($validPokedexIds[$pokedexId])) {
                 $unmatched[$row['pokedex_name'] ?? (string) $pokedexId] = true;
 
@@ -87,7 +93,7 @@ class ShowdownDataIngestService
 
         $moveRows = [];
         foreach ($this->readCsv("{$dir}/movesets.csv") as $row) {
-            $pokedexId = (int) $row['pokedex_id'];
+            $pokedexId = $this->resolvePokedexId($row['pokedex_id'], $newSpeciesIds);
             if (! isset($validPokedexIds[$pokedexId])) {
                 continue;
             }
@@ -100,7 +106,7 @@ class ShowdownDataIngestService
 
         $abilityRows = [];
         foreach ($this->readCsv("{$dir}/abilities.csv") as $row) {
-            $pokedexId = (int) $row['pokedex_id'];
+            $pokedexId = $this->resolvePokedexId($row['pokedex_id'], $newSpeciesIds);
             if (! isset($validPokedexIds[$pokedexId])) {
                 continue;
             }
@@ -161,6 +167,7 @@ class ShowdownDataIngestService
             'abilities' => count($abilityRows),
             'items' => count($itemRows),
             'unmatched' => array_keys($unmatched),
+            'created' => $created,
         ];
     }
 
@@ -194,6 +201,72 @@ class ShowdownDataIngestService
         }
 
         return count($rows);
+    }
+
+    /**
+     * Create pokedex rows for new formes listed by the generator. The
+     * nationaldex_id follows the {dex_number}.{form_index} convention, taking
+     * the next free form index for that dex number.
+     *
+     * @return list<string> Names of the pokedex rows created.
+     */
+    private function createNewSpecies(string $path): array
+    {
+        if (! is_readable($path)) {
+            return [];
+        }
+
+        $created = [];
+        $now = now();
+
+        foreach ($this->readCsv($path) as $row) {
+            $name = $row['pokedex_name'];
+            if ($name === '' || DB::table('pokedex')->where('name', $name)->exists()) {
+                continue;
+            }
+
+            $dexNumber = (int) $row['nationaldex_number'];
+            $highestFormId = (float) (DB::table('pokedex')
+                ->where('nationaldex_id', '>=', $dexNumber)
+                ->where('nationaldex_id', '<', $dexNumber + 1)
+                ->max('nationaldex_id') ?? $dexNumber);
+            $formIndex = (int) round(($highestFormId - $dexNumber) * 1000) + 1;
+
+            DB::table('pokedex')->insert([
+                'nationaldex_id' => round($dexNumber + $formIndex / 1000, 3),
+                'name' => $name,
+                'type1' => $row['type1'],
+                'type2' => $row['type2'] !== '' ? $row['type2'] : '-',
+                'sprite_url' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $created[] = $name;
+        }
+
+        return $created;
+    }
+
+    /**
+     * Resolve a CSV pokedex_id: a numeric id, or `new:<name>` for a forme created from new-species.csv.
+     *
+     * @param  array<string, int>  $idsByName
+     */
+    private function resolvePokedexId(string $value, array $idsByName): int
+    {
+        if (str_starts_with($value, 'new:')) {
+            return $idsByName[substr($value, 4)] ?? 0;
+        }
+
+        return (int) $value;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function pokedexIdsByName(): array
+    {
+        return DB::table('pokedex')->pluck('id', 'name')->map(fn ($id): int => (int) $id)->all();
     }
 
     /**

@@ -49,6 +49,10 @@ class IngestShowdownDataCommand extends Command
 
             $this->line("  pokemon={$result['pokemon']} moves={$result['moves']} abilities={$result['abilities']} items={$result['items']}");
 
+            if ($result['created'] !== []) {
+                $this->info('  Added new pokedex rows: '.implode(', ', $result['created']).'.');
+            }
+
             if ($result['unmatched'] !== []) {
                 $count = count($result['unmatched']);
                 $this->warn("  {$count} CSV species had no matching pokedex row (e.g. ".implode(', ', array_slice($result['unmatched'], 0, 5)).').');

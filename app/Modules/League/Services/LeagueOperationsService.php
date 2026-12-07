@@ -4,7 +4,6 @@ namespace App\Modules\League\Services;
 
 use App\Enums\Playoffs\PlayoffFormat;
 use App\Enums\Playoffs\PlayoffStatus;
-use App\Enums\PokemonGame;
 use App\Jobs\EnforceTradeDeadlineJob;
 use App\Kernel\Contracts\LeagueOperations;
 use App\Kernel\Contracts\PlayoffsOperations;
@@ -28,6 +27,7 @@ use App\Modules\Matches\Models\MatchScheduleRequest;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Playoffs\Services\PlayoffBracketLayoutService;
 use App\Modules\Playoffs\Services\PlayoffBracketService;
+use App\Modules\Pokedex\Services\RegulationRegistry;
 use App\Modules\Shared\Actions\LogoToUrlAction;
 use App\Modules\Teams\Actions\ReadTeamAction;
 use App\Modules\Teams\Models\Team;
@@ -93,18 +93,18 @@ class LeagueOperationsService implements LeagueOperations
             'minimum_cost_to_ban' => $draftConfig?->minimum_cost_to_ban ?? null,
             'logo' => $league?->logo ?? null,
             'pokemon_generation' => $league?->pokemon_generation ?? (int) config('pokemon.default_league_generation'),
-            'pokemon_game' => $league?->pokemon_game instanceof PokemonGame
-                ? $league->pokemon_game->value
-                : (string) config('pokemon.default_league_game'),
-            'pokemon_game_options' => collect(PokemonGame::cases())
-                ->filter(fn (PokemonGame $game) => $game->isAvailable())
-                ->map(fn (PokemonGame $game) => [
-                    'value' => $game->value,
-                    'label' => $game->label(),
-                    'generation' => $game->generation(),
+            'regulation' => $league?->regulationSlug() ?? (string) config('pokemon.default_league_regulation'),
+            'regulation_options' => collect(app(RegulationRegistry::class)->selectable())
+                ->map(fn (array $regulation): array => [
+                    'value' => $regulation['slug'],
+                    'label' => $regulation['name'],
+                    'generation' => (int) $regulation['generation'],
                 ])->values()->all(),
-            'pokemon_generation_options' => collect(range(1, 9))
-                ->filter(fn (int $generation) => count(PokemonGame::forGeneration($generation)) > 0)
+            'pokemon_generation_options' => collect(app(RegulationRegistry::class)->selectable())
+                ->pluck('generation')
+                ->map(fn ($generation): int => (int) $generation)
+                ->unique()
+                ->sort()
                 ->values()
                 ->all(),
             'discord_webhook_url' => $league?->discord_webhook_url ?? '',
@@ -128,7 +128,7 @@ class LeagueOperationsService implements LeagueOperations
 
     public function createOrEditLeague(Request $request): int
     {
-        $action = new CreateEditLeagueAction;
+        $action = app(CreateEditLeagueAction::class);
         $isEditingExistingLeague = $request->integer('league_id') > 0;
         $league = $isEditingExistingLeague ? $action->edit($request) : $action->create($request);
 

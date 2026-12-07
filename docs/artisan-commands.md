@@ -74,9 +74,10 @@ pokemon:setup-regulation
 
 **New regulation checklist:**
 
-1. Add the slug to `config/pokemon.php` (`version_group_sources`) and to `VERSION_GROUPS` in `scripts/showdown/generate.mjs`.
-2. Add a `PokemonGame` case so leagues can select it (the command warns if it is missing).
-3. Run, for example: `php artisan pokemon:setup-regulation champions-reg-mb --mechanic=mega --format-key=gen9championsvgc2026regmb --generate`.
+1. In `config/regulations.json`, mark the outgoing regulation `"frozen": true` with its last `modVersion`, then add one entry for the new one (slug, name, game, generation, mod, mechanics, sortOrder, `"selectable": true`). The Laravel app and `scripts/showdown/generate.mjs` both read this file; leagues pick from the selectable entries. No enum case or migration is needed.
+2. Bump `@pkmn/mods` if Showdown shipped the regulation in a new release.
+3. Run `php artisan pokemon:setup-regulation <slug> --generate`. Name, mechanics, sort order and format key come from the JSON entry unless you pass options. New Megas or other new battle formes found in the Showdown data are added to the pokedex automatically during ingest.
+4. Optionally drop a Drafteon board at `database/data/pool-templates/drafteon/<slug>.csv` and run `league:pokemon-template-from-regulation <slug> --refresh`.
 
 Re-running is safe: options you pass overwrite, everything else keeps its current value. After ingesting, it runs `league:pokemon-template-from-regulation` for the slug, which leaves an existing template untouched.
 

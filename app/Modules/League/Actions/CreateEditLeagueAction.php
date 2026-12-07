@@ -4,7 +4,6 @@ namespace App\Modules\League\Actions;
 
 use App\Enums\Playoffs\PlayoffFormat;
 use App\Enums\Playoffs\PlayoffStatus;
-use App\Enums\PokemonGame;
 use App\Jobs\EnforceTradeDeadlineJob;
 use App\Models\User;
 use App\Modules\Draft\Models\DraftConfig;
@@ -13,6 +12,7 @@ use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Pool;
 use App\Modules\Playoffs\Models\Playoff;
 use App\Modules\Playoffs\Services\PlayoffBracketService;
+use App\Modules\Pokedex\Services\RegulationRegistry;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,6 +24,8 @@ use Illuminate\Validation\ValidationException;
 
 class CreateEditLeagueAction
 {
+    public function __construct(private RegulationRegistry $regulations = new RegulationRegistry) {}
+
     private function normalizeOptionalWebhookUrl(mixed $value): ?string
     {
         if (! is_string($value)) {
@@ -48,7 +50,7 @@ class CreateEditLeagueAction
     {
         $request->mergeIfMissing([
             'pokemon_generation' => (int) config('pokemon.default_league_generation'),
-            'pokemon_game' => (string) config('pokemon.default_league_game'),
+            'regulation' => (string) config('pokemon.default_league_regulation'),
         ]);
 
         $request->merge([
@@ -71,7 +73,7 @@ class CreateEditLeagueAction
             'bans_per_user' => 'nullable|integer|min:1',
             'minimum_cost_to_ban' => 'nullable|integer|min:0',
             'pokemon_generation' => ['required', 'integer', 'min:1', 'max:99'],
-            'pokemon_game' => ['required', Rule::enum(PokemonGame::class)],
+            'regulation' => ['required', 'string', 'max:64'],
             'discord_webhook_url' => ['nullable', 'string', 'url', 'max:500'],
             'discord_replay_webhook_url' => ['nullable', 'string', 'url', 'max:500'],
             'playoff_format' => ['required', Rule::enum(PlayoffFormat::class)],
@@ -82,7 +84,7 @@ class CreateEditLeagueAction
             'require_showdown_username' => 'boolean',
         ]);
 
-        $this->assertPokemonGameMatchesGeneration($request);
+        $this->assertRegulationMatchesGeneration($request);
         if ($request->hasFile('logo')) {
             $logo = (new LeagueLogoUploadAction)->upload($request);
         } else {
@@ -97,7 +99,8 @@ class CreateEditLeagueAction
             'discord_replay_webhook_url' => $request->input('discord_replay_webhook_url'),
             'league_owner' => Auth::user()->id,
             'pokemon_generation' => $request->integer('pokemon_generation'),
-            'pokemon_game' => $request->string('pokemon_game')->toString(),
+            'pokemon_game' => $this->regulations->gameFor($request->string('regulation')->toString()),
+            'regulation' => $request->string('regulation')->toString(),
             'require_showdown_username' => $request->boolean('require_showdown_username'),
             'playoffs_enabled' => $request->boolean('playoffs_enabled', true),
             'free_trade_window_hours' => $request->integer('free_trade_window_hours', 24),
@@ -176,7 +179,7 @@ class CreateEditLeagueAction
             'bans_per_user' => 'nullable|integer|min:1',
             'minimum_cost_to_ban' => 'nullable|integer|min:0',
             'pokemon_generation' => ['required', 'integer', 'min:1', 'max:99'],
-            'pokemon_game' => ['required', Rule::enum(PokemonGame::class)],
+            'regulation' => ['required', 'string', 'max:64'],
             'discord_webhook_url' => ['nullable', 'string', 'url', 'max:500'],
             'discord_replay_webhook_url' => ['nullable', 'string', 'url', 'max:500'],
             'playoff_format' => ['required', Rule::enum(PlayoffFormat::class)],
@@ -187,7 +190,7 @@ class CreateEditLeagueAction
             'require_showdown_username' => 'boolean',
         ]);
 
-        $this->assertPokemonGameMatchesGeneration($request);
+        $this->assertRegulationMatchesGeneration($request);
         $league = League::query()->where('id', $request->integer('league_id'))->firstOrFail();
         if ($request->hasFile('logo')) {
             $oldlogo = $league->logo;
@@ -201,7 +204,8 @@ class CreateEditLeagueAction
         $league->set_frequency = $request->set_frequency;
         $league->logo = $logo ?? $league->logo;
         $league->pokemon_generation = $request->integer('pokemon_generation');
-        $league->pokemon_game = $request->string('pokemon_game')->toString();
+        $league->pokemon_game = $this->regulations->gameFor($request->string('regulation')->toString());
+        $league->regulation = $request->string('regulation')->toString();
         $league->discord_webhook_url = $request->input('discord_webhook_url');
         $league->discord_replay_webhook_url = $request->input('discord_replay_webhook_url');
         $league->require_showdown_username = $request->boolean('require_showdown_username');
@@ -283,18 +287,18 @@ class CreateEditLeagueAction
         return $base.$suffix;
     }
 
-    private function assertPokemonGameMatchesGeneration(Request $request): void
+    private function assertRegulationMatchesGeneration(Request $request): void
     {
-        $game = PokemonGame::tryFrom($request->string('pokemon_game')->toString());
-        if ($game === null || $game->generation() !== $request->integer('pokemon_generation')) {
+        $slug = $request->string('regulation')->toString();
+        if (! $this->regulations->isSelectable($slug)) {
             throw ValidationException::withMessages([
-                'pokemon_game' => ['The selected game must match the generation.'],
+                'regulation' => ['This regulation is not available for league creation.'],
             ]);
         }
 
-        if (! $game->isAvailable()) {
+        if (! $this->regulations->isSelectable($slug, $request->integer('pokemon_generation'))) {
             throw ValidationException::withMessages([
-                'pokemon_game' => ['This game is not yet available for league creation.'],
+                'regulation' => ['The selected regulation must match the generation.'],
             ]);
         }
     }

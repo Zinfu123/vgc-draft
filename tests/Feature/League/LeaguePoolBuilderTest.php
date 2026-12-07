@@ -288,7 +288,7 @@ it('filters the catalog by another regulation when asked', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('regulation', 'champions-reg-ma')
             ->where('leagueRegulation', 'scarlet-violet')
-            ->where('gameName', 'Pokémon Champions')
+            ->where('gameName', 'Pokémon Champions (Reg MA)')
             ->has('regulations', 2)
             ->has('catalog', 1)
             ->where('catalog.0.id', $champions->id));

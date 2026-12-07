@@ -6,38 +6,66 @@
  * pokedex.name so the PHP ingester can resolve them to pokedex.id.
  *
  * Usage:
- *   node scripts/showdown/generate.mjs            # all configured version groups
+ *   node scripts/showdown/generate.mjs                       # all non-frozen version groups
  *   node scripts/showdown/generate.mjs scarlet-violet
+ *   node scripts/showdown/generate.mjs champions-reg-mc --mod-path=<extracted @pkmn/mods package dir>
+ *
+ * NOTE: `@pkmn/mods` ships a single `champions` dataset per release and it tracks
+ * the *current* regulation (0.10.10 = Reg MA, 0.10.11 = Reg MB, 0.11.0 = Reg MC,
+ * 0.11.2 = Reg MD). Each past regulation is frozen at the last release in which it
+ * was current (`modVersion`). Frozen groups are skipped on a full run and can only
+ * be regenerated from that pinned release, e.g.:
+ *   npm pack @pkmn/mods@0.11.0 && tar -xzf pkmn-mods-0.11.0.tgz
+ *   node scripts/showdown/generate.mjs champions-reg-mc --mod-path=package
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Dex } from '@pkmn/dex';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const POKEDEX_CSV = path.join(ROOT, 'database/data/pokedex.csv');
 const OUT_DIR = path.join(ROOT, 'database/data/showdown');
 
+const REGULATIONS_JSON = path.join(ROOT, 'config/regulations.json');
+
 /**
- * Version group sources. `mechanics` mirrors the old per-version defaults.
+ * Load a @pkmn/mods mod from the installed package, or from an extracted
+ * @pkmn/mods package directory when regenerating a frozen regulation.
  */
-const VERSION_GROUPS = [
-  {
-    slug: 'scarlet-violet',
-    gen: 9,
-    loadDex: async () => Dex,
-    mechanics: { tera_capable: true, mega: false, z_move: false, dynamax: false, gmax: false },
-  },
-  {
-    slug: 'champions-reg-ma',
-    gen: 9,
-    loadDex: async () => {
-      const mod = await import('@pkmn/mods/champions');
-      return Dex.mod('champions', mod.default ?? mod);
-    },
-    mechanics: { tera_capable: false, mega: true, z_move: false, dynamax: false, gmax: false },
-  },
-];
+async function loadMod(modName, modPath) {
+  const mod = modPath
+    ? await import(pathToFileURL(path.resolve(modPath, `build/${modName}/index.mjs`)).href)
+    : await import(`@pkmn/mods/${modName}`);
+
+  return Dex.mod(modName, mod.default ?? mod);
+}
+
+/**
+ * Build the mechanics JSON stored per Pokemon from a regulation's mechanics list.
+ */
+function mechanicsFor(names = []) {
+  return {
+    tera_capable: names.includes('tera'),
+    mega: names.includes('mega'),
+    z_move: names.includes('z_move'),
+    dynamax: names.includes('dynamax'),
+    gmax: names.includes('dynamax'),
+  };
+}
+
+/**
+ * Version group sources, read from config/regulations.json (the same list the
+ * Laravel app uses), so a new regulation is a single JSON entry.
+ */
+const VERSION_GROUPS = JSON.parse(fs.readFileSync(REGULATIONS_JSON, 'utf8')).map((regulation) => ({
+  slug: regulation.slug,
+  gen: regulation.generation,
+  frozen: Boolean(regulation.frozen),
+  modVersion: regulation.modVersion ?? null,
+  loadDex: regulation.mod ? (modPath) => loadMod(regulation.mod, modPath) : async () => Dex.forGen(regulation.generation),
+  mechanics: mechanicsFor(regulation.mechanics),
+}));
 
 /**
  * Our pokedex.name -> Showdown species id overrides (where toID() is insufficient).
@@ -55,6 +83,28 @@ function toID(s) {
 
 function showdownSpeciesId(pokedexName) {
   return SPECIES_ID_OVERRIDES[pokedexName] ?? toID(pokedexName);
+}
+
+/**
+ * Legal Showdown formes that are intentionally merged into an existing pokedex
+ * row (cosmetic or gender variants) and must never become new pokedex rows.
+ */
+const MERGED_FORMES = new Set(['meowsticfmega', 'tatsugiridroopymega', 'tatsugiristretchymega']);
+
+/**
+ * True for a legal Mega/Primal forme that has no pokedex row yet but whose
+ * base form does. These are emitted as `new:<name>` rows so the ingester can
+ * create the pokedex row itself (no hand-written pokedex migration needed).
+ */
+function isNewBattleForme(species, matchedIds) {
+  if (matchedIds.has(species.id) || MERGED_FORMES.has(species.id)) return false;
+  if (!/(^|-)(Mega(-[XYZ])?|Primal)$/.test(species.forme ?? '')) return false;
+  const base = toID(species.changesFrom ?? species.battleOnly ?? species.baseSpecies ?? '');
+  return base !== '' && matchedIds.has(base);
+}
+
+function pokedexNameFor(species) {
+  return species.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 function parseCsv(text) {
@@ -165,6 +215,21 @@ const moveMeta = new Map();
 const abilityMeta = new Map();
 const itemMeta = new Map();
 
+/**
+ * Seed a global-metadata Map from an existing committed CSV so a partial run
+ * (e.g. only regenerating SV + the current regulation) never drops rows that
+ * were contributed by a frozen regulation's prior run.
+ */
+function seedMetaFromCsv(target, file) {
+  if (!fs.existsSync(file)) return;
+  const rows = parseCsv(fs.readFileSync(file, 'utf8'));
+  rows.shift(); // header
+  for (const row of rows) {
+    if (row.length === 0 || row[0] === '') continue;
+    target.set(row[0], row);
+  }
+}
+
 function recordMoveMeta(dex, moveId) {
   const m = dex.moves.get(moveId);
   if (!m || !m.exists) return;
@@ -214,8 +279,8 @@ function collectItems(dex) {
   return list;
 }
 
-async function generateVersionGroup(config, pokedex) {
-  const dex = await config.loadDex();
+async function generateVersionGroup(config, pokedex, modPath) {
+  const dex = await config.loadDex(modPath);
   const mechanicsJson = JSON.stringify(config.mechanics);
 
   const pokemonRows = [];
@@ -225,15 +290,31 @@ async function generateVersionGroup(config, pokedex) {
   let matched = 0;
   let skipped = 0;
 
+  const candidates = [];
+  const matchedIds = new Set();
   for (const row of pokedex) {
-    const sid = showdownSpeciesId(row.name);
-    const species = dex.species.get(sid);
+    const species = dex.species.get(showdownSpeciesId(row.name));
 
     if (!species || !species.exists || species.isNonstandard != null) {
       skipped++;
       continue;
     }
     matched++;
+    matchedIds.add(species.id);
+    candidates.push({ id: row.id, name: row.name, species });
+  }
+
+  const newSpeciesRows = [];
+  for (const species of dex.species.all()) {
+    if (!species.exists || species.isNonstandard != null || !isNewBattleForme(species, matchedIds)) continue;
+    const name = pokedexNameFor(species);
+    const types = species.types ?? [];
+    newSpeciesRows.push([name, species.id, species.num, types[0] ?? 'Normal', types[1] ?? '-']);
+    candidates.push({ id: `new:${name}`, name, species });
+  }
+
+  for (const { id, name, species } of candidates) {
+    const row = { id, name };
 
     const bs = species.baseStats;
     const types = species.types ?? [];
@@ -278,23 +359,63 @@ async function generateVersionGroup(config, pokedex) {
   writeCsv(path.join(dir, 'movesets.csv'), ['pokedex_id', 'move_slug'], movesetRows);
   writeCsv(path.join(dir, 'abilities.csv'), ['pokedex_id', 'ability_slug', 'ability_name', 'slot', 'is_hidden'], abilityRows);
   writeCsv(path.join(dir, 'items.csv'), ['item_slug', 'name', 'display_name_en', 'cost', 'sprite_url'], itemRows);
+  const newSpeciesFile = path.join(dir, 'new-species.csv');
+  if (newSpeciesRows.length > 0) {
+    writeCsv(newSpeciesFile, ['pokedex_name', 'showdown_species_id', 'nationaldex_number', 'type1', 'type2'], newSpeciesRows);
+  } else if (fs.existsSync(newSpeciesFile)) {
+    fs.unlinkSync(newSpeciesFile);
+  }
 
-  console.log(`[${config.slug}] species matched=${matched} skipped=${skipped} | moveset rows=${movesetRows.length} | items=${itemRows.length}`);
+  console.log(`[${config.slug}] species matched=${matched} new=${newSpeciesRows.length} skipped=${skipped} | moveset rows=${movesetRows.length} | items=${itemRows.length}`);
+}
+
+function packageVersion(modPath) {
+  const pkg = JSON.parse(fs.readFileSync(path.resolve(modPath, 'package.json'), 'utf8'));
+  return pkg.name === '@pkmn/mods' ? pkg.version : null;
 }
 
 async function main() {
-  const only = process.argv[2];
-  const groups = only ? VERSION_GROUPS.filter((g) => g.slug === only) : VERSION_GROUPS;
-  if (groups.length === 0) {
-    console.error(`Unknown version group: ${only}. Known: ${VERSION_GROUPS.map((g) => g.slug).join(', ')}`);
-    process.exit(1);
+  const args = process.argv.slice(2);
+  const only = args.find((a) => !a.startsWith('--'));
+  const modPath = args.find((a) => a.startsWith('--mod-path='))?.slice('--mod-path='.length) ?? null;
+
+  let groups;
+  if (only) {
+    const target = VERSION_GROUPS.find((g) => g.slug === only);
+    if (!target) {
+      console.error(`Unknown version group: ${only}. Known: ${VERSION_GROUPS.map((g) => g.slug).join(', ')}`);
+      process.exit(1);
+    }
+    if (target.frozen) {
+      const pinned = modPath ? packageVersion(modPath) : null;
+      if (pinned !== target.modVersion) {
+        console.error(
+          `Refusing to regenerate frozen version group [${only}] without its pinned source. `
+          + `Pass --mod-path=<extracted @pkmn/mods@${target.modVersion} package dir>`
+          + (modPath ? ` (got ${pinned ?? 'a non-@pkmn/mods package'}).` : '.'),
+        );
+        process.exit(1);
+      }
+    }
+    groups = [target];
+  } else {
+    groups = VERSION_GROUPS.filter((g) => !g.frozen);
+    const skipped = VERSION_GROUPS.filter((g) => g.frozen).map((g) => g.slug);
+    if (skipped.length > 0) {
+      console.log(`Skipping frozen version groups: ${skipped.join(', ')}`);
+    }
   }
 
   const pokedex = readPokedex();
   console.log(`Loaded ${pokedex.length} pokedex rows.`);
 
+  // Merge into existing global metadata so frozen regulations keep their rows.
+  seedMetaFromCsv(moveMeta, path.join(OUT_DIR, 'moves.csv'));
+  seedMetaFromCsv(abilityMeta, path.join(OUT_DIR, 'abilities.csv'));
+  seedMetaFromCsv(itemMeta, path.join(OUT_DIR, 'items.csv'));
+
   for (const config of groups) {
-    await generateVersionGroup(config, pokedex);
+    await generateVersionGroup(config, pokedex, modPath);
   }
 
   writeCsv(

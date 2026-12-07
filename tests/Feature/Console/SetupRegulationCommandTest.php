@@ -71,7 +71,7 @@ it('creates the version group and ingests its data', function () {
         '--format-key' => 'gen9vgc2027regz',
         '--skip-metadata' => true,
     ])
-        ->expectsOutputToContain('No PokemonGame enum case maps to [test-reg-z]')
+        ->expectsOutputToContain('[test-reg-z] is not marked selectable in config/regulations.json')
         ->expectsOutputToContain('Ingesting version group [test-reg-z]')
         ->expectsOutputToContain('Regulation [test-reg-z] is ready.')
         ->assertSuccessful();
@@ -107,15 +107,18 @@ it('keeps existing values that are not passed when re-run', function () {
         ->and($versionGroup->showdown_ladder_rating)->toBe(1500);
 });
 
-it('names a new version group after its PokemonGame case', function () {
+it('builds a new version group from its config/regulations.json entry', function () {
     VersionGroup::query()->where('slug', 'champions-reg-ma')->delete();
     writeEmptyShowdownCsvs('champions-reg-ma');
 
-    $this->artisan('pokemon:setup-regulation', ['slug' => 'champions-reg-ma', '--skip-metadata' => true])
-        ->doesntExpectOutputToContain('No PokemonGame enum case')
+    $this->artisan('pokemon:setup-regulation', ['slug' => 'champions-reg-ma', '--skip-metadata' => true, '--skip-template' => true])
+        ->doesntExpectOutputToContain('not marked selectable')
         ->assertSuccessful();
 
-    expect(VersionGroup::query()->where('slug', 'champions-reg-ma')->value('name'))->toBe('Pokémon Champions');
+    $versionGroup = VersionGroup::query()->where('slug', 'champions-reg-ma')->firstOrFail();
+    expect($versionGroup->name)->toBe('Pokémon Champions (Reg MA)')
+        ->and($versionGroup->sort_order)->toBe(200)
+        ->and($versionGroup->generational_mechanics)->toBe([GenerationalMechanic::Mega->value]);
 });
 
 it('runs the showdown generator when asked', function () {

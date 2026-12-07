@@ -2,6 +2,11 @@
 
 namespace App\Enums;
 
+/**
+ * Game family a league plays. The specific regulation (version group) lives on
+ * leagues.regulation and comes from config/regulations.json, so new regulations
+ * need no new case here.
+ */
 enum PokemonGame: string
 {
     case ScarletViolet = 'scarlet_violet';
@@ -16,40 +21,13 @@ enum PokemonGame: string
     }
 
     /**
-     * Whether this game is available for league creation.
+     * Version group for leagues saved before leagues.regulation existed.
      */
-    public function isAvailable(): bool
-    {
-        return match ($this) {
-            self::ScarletViolet => true,
-            self::Champions => true,
-        };
-    }
-
     public function versionGroupSlug(): string
     {
         return match ($this) {
             self::ScarletViolet => 'scarlet-violet',
             self::Champions => 'champions-reg-ma',
         };
-    }
-
-    public function generation(): int
-    {
-        return match ($this) {
-            self::ScarletViolet => 9,
-            self::Champions => 9,
-        };
-    }
-
-    /**
-     * @return array<int, self>
-     */
-    public static function forGeneration(int $generation): array
-    {
-        return array_values(array_filter(
-            self::cases(),
-            fn (self $game) => $game->generation() === $generation
-        ));
     }
 }

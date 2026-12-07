@@ -6,15 +6,24 @@ return [
 
     'default_league_generation' => (int) env('POKEMON_DEFAULT_LEAGUE_GENERATION', 9),
 
-    'default_league_game' => env('POKEMON_DEFAULT_LEAGUE_GAME', 'scarlet_violet'),
+    'default_league_regulation' => env('POKEMON_DEFAULT_LEAGUE_REGULATION', 'scarlet-violet'),
 
     /*
-    | Starting costs for generated regulation pool templates
-    | (`league:pokemon-template-from-regulation`). A Pokémon costs the highest
-    | tier it reaches: by Showdown ladder usage % for the regulation, or by base
-    | stat total (its strongest form, Megas included). Everything else costs
-    | `minimum_cost`. Tiers are [threshold, cost] pairs, highest threshold first.
+    | Every game version / regulation the app knows, keyed by version group slug.
+    | Source of truth is config/regulations.json, which scripts/showdown/generate.mjs
+    | also reads. Adding a regulation = one entry there, then
+    | `php artisan pokemon:setup-regulation <slug> --generate`.
+    |
+    | Fields: name, game (PokemonGame family), generation, mod (@pkmn/mods id or
+    | null), modVersion + frozen (past regulations are pinned to the @pkmn/mods
+    | release where they were current), mechanics (tera/mega/dynamax), sortOrder,
+    | showdownFormatKey (usage-stats sync; null leaves the DB value alone) and
+    | selectable (offered when creating a league).
     */
+    'regulations' => collect(json_decode((string) file_get_contents(__DIR__.'/regulations.json'), true, flags: JSON_THROW_ON_ERROR))
+        ->keyBy('slug')
+        ->all(),
+
     /*
     | Directory (relative to the project root) of draft boards used for regulation
     | templates instead of the tiers below: one `<version-group-slug>.csv` with a
@@ -23,6 +32,13 @@ return [
     */
     'regulation_template_boards_path' => 'database/data/pool-templates/drafteon',
 
+    /*
+    | Starting costs for generated regulation pool templates
+    | (`league:pokemon-template-from-regulation`). A Pokémon costs the highest
+    | tier it reaches: by Showdown ladder usage % for the regulation, or by base
+    | stat total (its strongest form, Megas included). Everything else costs
+    | `minimum_cost`. Tiers are [threshold, cost] pairs, highest threshold first.
+    */
     'regulation_template_costs' => [
         'usage_percent_tiers' => [
             [20.0, 18],
@@ -46,13 +62,11 @@ return [
     'showdown_data_path' => 'database/data/showdown',
 
     /*
-    | Maps each version_group slug to its Showdown data source. `mod` is null for
-    | base-generation data (Scarlet/Violet) or a @pkmn/mods mod id (e.g. champions).
+    | Showdown data source per version group slug, derived from the registry above.
     | Slugs listed here are the ones `pokemon:ingest-showdown` knows how to load.
     */
-    'version_group_sources' => [
-        'scarlet-violet' => ['mod' => null, 'gen' => 9],
-        'champions-reg-ma' => ['mod' => 'champions', 'gen' => 9],
-    ],
+    'version_group_sources' => collect(json_decode((string) file_get_contents(__DIR__.'/regulations.json'), true, flags: JSON_THROW_ON_ERROR))
+        ->mapWithKeys(fn (array $regulation): array => [$regulation['slug'] => ['mod' => $regulation['mod'], 'gen' => $regulation['generation']]])
+        ->all(),
 
 ];
