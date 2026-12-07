@@ -53,16 +53,16 @@ const props = defineProps<{
     matchConfig: MatchConfigData | null;
 }>();
 
+const hasMatchConfig = computed(() => Boolean(props.matchConfig?.id));
+
 const matchConfigForm = useForm({
-    league_id: props.matchConfig?.league_id ?? props.league.id,
     number_of_pools: props.matchConfig?.number_of_pools ?? 1,
     frequency_type: props.matchConfig?.frequency_type ?? 2,
-    frequency_value: props.matchConfig?.frequency_value ?? null,
-    command: props.matchConfig?.id ? 'update' : 'create',
+    frequency_value: props.matchConfig?.frequency_value || null,
 });
 
 const handleMatchConfigSubmit = () => {
-    matchConfigForm.post(route('leagues.match-config.create-edit-show', { league: props.league.id }));
+    matchConfigForm.put(route('leagues.admin.match-config.update', { league: props.league.id }), { preserveScroll: true });
 };
 
 const createPools = () => {
@@ -133,7 +133,7 @@ const handleStartRegularSeason = (): void => {
                     </div>
                     <div class="flex pt-2">
                         <Button type="submit" :disabled="matchConfigForm.processing">
-                            {{ matchConfigForm.command === 'create' ? 'Create Match Config' : 'Save Match Config' }}
+                            {{ hasMatchConfig ? 'Save Match Config' : 'Create Match Config' }}
                         </Button>
                     </div>
                 </form>

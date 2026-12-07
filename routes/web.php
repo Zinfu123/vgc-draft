@@ -6,7 +6,6 @@ use App\Modules\Dashboard\Controllers\DashboardController;
 use App\Modules\League\Controllers\LeaguePokemonAdminController;
 use App\Modules\League\Controllers\LeaguePokemonController;
 use App\Modules\League\Controllers\PoolTemplateCatalogController;
-use App\Modules\Matches\Controllers\MatchConfigController;
 use App\Modules\MatchPrep\Controllers\MatchPrepController;
 use App\Modules\Pokepaste\Controllers\PokepasteController;
 use App\Modules\Stats\Controllers\PokemonUsageStatsController;
@@ -14,6 +13,7 @@ use App\Modules\V2\Draft\Http\Controllers\DraftController;
 use App\Modules\V2\League\Http\Controllers\LeagueController;
 use App\Modules\V2\League\Http\Controllers\OverdueMatchController;
 use App\Modules\V2\League\Http\Controllers\PoolTemplateAdminController;
+use App\Modules\V2\Matches\Http\Controllers\MatchConfigController;
 use App\Modules\V2\Matches\Http\Controllers\MatchMessageController;
 use App\Modules\V2\Matches\Http\Controllers\MatchScheduleRequestController;
 use App\Modules\V2\Matches\Http\Controllers\PoolController;
@@ -110,6 +110,7 @@ Route::prefix('leagues')->group(function () {
     Route::post('/{league}/discord-webhook', [LeagueController::class, 'updateDiscordWebhook'])->middleware(['auth', 'verified'])->name('leagues.discord-webhook');
     Route::get('/{league}/admin', [LeagueController::class, 'showAdmin'])->middleware(['auth', 'verified'])->name('leagues.admin');
     Route::get('/{league}/admin/match-config', [LeagueController::class, 'showAdminMatchConfig'])->middleware(['auth', 'verified'])->name('leagues.admin.match-config');
+    Route::put('/{league}/admin/match-config', [MatchConfigController::class, 'update'])->middleware(['auth', 'verified'])->name('leagues.admin.match-config.update');
     Route::get('/{league}/admin/discord', [LeagueController::class, 'showAdminDiscord'])->middleware(['auth', 'verified'])->name('leagues.admin.discord');
     Route::get('/{league}/admin/trades', [LeagueController::class, 'showAdminTrades'])->middleware(['auth', 'verified'])->name('leagues.admin.trades');
     Route::get('/{league}/admin/winner', [LeagueController::class, 'showAdminWinner'])->middleware(['auth', 'verified'])->name('leagues.admin.winner');
@@ -144,8 +145,6 @@ Route::prefix('leagues')->group(function () {
     Route::get('/{league}/pokemon', [LeaguePokemonController::class, 'read'])->middleware(['auth', 'verified'])->name('leagues.pokemon');
     Route::post('/pokemon', [LeaguePokemonController::class, 'create'])->middleware(['auth', 'verified'])->name('leagues.pokemon.create');
     Route::get('/{league}/pools', [PoolController::class, 'index'])->middleware(['auth', 'verified'])->name('leagues.pools');
-    Route::get('/{league}/match-config', [MatchConfigController::class, 'createEditShow'])->middleware(['auth', 'verified'])->name('leagues.match-config.show');
-    Route::post('/{league}/match-config/create-edit-show', [MatchConfigController::class, 'createEditShow'])->middleware(['auth', 'verified'])->name('leagues.match-config.create-edit-show');
 });
 
 // Team Routes

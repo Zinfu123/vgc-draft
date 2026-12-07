@@ -54,4 +54,11 @@ interface MatchSetOperations
      * @return array{set_id: int, flash: array{success: string}}
      */
     public function respondScheduleRequest(int $scheduleRequestId, int $userId, array $validated): array;
+
+    /**
+     * Create or update a league's match config (league admins only).
+     *
+     * @param  array{number_of_pools: int, frequency_type: int, frequency_value?: int|null}  $validated
+     */
+    public function saveMatchConfig(int $leagueId, array $validated): void;
 }
