@@ -1,17 +1,13 @@
 <script setup lang="ts">
+import LeagueSectionNav, { type LeagueSection } from '@/components/league/LeagueSectionNav.vue';
 import TeamForm from '@/components/team/TeamForm.vue';
-import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
-import { useMobileLayout } from '@/composables/useMobileLayout';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import { AlertTriangle } from 'lucide-vue-next';
 import { computed } from 'vue';
 
-const { isMobile } = useMobileLayout();
-
-export type LeagueDetailSection = 'dashboard' | 'draft' | 'rosters' | 'schedule' | 'pokemon' | 'stats' | 'trades' | 'match-prep' | 'commissioner';
+export type LeagueDetailSection = LeagueSection;
 
 // League status constants
 const LEAGUE_STATUS_REGISTRATION = 2;
@@ -83,64 +79,49 @@ const needsShowdownWarning = computed(() => showdownRequired.value && coachexist
 
 const isAdmin = computed(() => props.adminFlag === true || props.adminFlag === 1);
 
-const baseSections: { value: LeagueDetailSection; label: string; route: string }[] = [
-    { value: 'dashboard', label: 'Dashboard', route: 'leagues.dashboard' },
-    { value: 'draft', label: 'Draft', route: 'leagues.draft' },
-    { value: 'rosters', label: 'Rosters', route: 'leagues.rosters' },
-    { value: 'schedule', label: 'Schedule', route: 'leagues.schedule' },
-    { value: 'pokemon', label: 'Pokémon', route: 'leagues.pokemon' },
-    { value: 'stats', label: 'Stats', route: 'leagues.stats' },
-    { value: 'trades', label: 'Trades', route: 'leagues.trades' },
-    { value: 'match-prep', label: 'Match Prep', route: 'match-prep.index' },
-];
+const draftCompleted = computed(() => props.draft !== null && props.draft.status === 0);
 
-const sections = computed(() => {
-    if (isAdmin.value) {
-        return [...baseSections, { value: 'commissioner' as LeagueDetailSection, label: 'Commissioner', route: 'leagues.admin' }];
-    }
+const SECTION_LABELS: Partial<Record<LeagueDetailSection, string>> = {
+    draft: 'Draft',
+    rosters: 'Rosters',
+    schedule: 'Matches',
+    pokemon: 'Pokémon',
+    stats: 'Stats',
+    trades: 'Trades',
+    commissioner: 'Commissioner',
+};
 
-    return baseSections;
-});
+/** Short label and colour for the league's current phase, keyed by LeagueStatus value. */
+const PHASES: Record<number, { label: string; class: string }> = {
+    0: { label: 'Cancelled', class: 'bg-red-500/15 text-red-700 dark:bg-red-500/20 dark:text-red-300' },
+    1: { label: 'Completed', class: 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' },
+    2: { label: 'Registration', class: 'bg-sky-500/15 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200' },
+    3: { label: 'Preseason', class: 'bg-amber-500/15 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200' },
+    4: { label: 'Regular season', class: 'bg-indigo-500/15 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200' },
+    5: { label: 'Playoffs', class: 'bg-violet-500/15 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200' },
+};
 
-const draftHref = computed(() => {
-    if (props.draft !== null && props.draft.status === 0) {
-        return route('leagues.draft', { league: props.league.id });
-    }
-
-    return route('draft.detail', { league_id: props.league.id });
-});
+const phase = computed(() => PHASES[props.league.status] ?? null);
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     const trail: BreadcrumbItem[] = [
         { title: 'Leagues', href: '/leagues' },
         { title: props.league.name, href: `/leagues/${props.league.id}` },
     ];
-    const current = sections.value.find((s) => s.value === props.section);
+    const label = SECTION_LABELS[props.section];
 
-    if (current && current.value !== 'dashboard') {
-        trail.push({ title: current.label, href: sectionHref(current) });
+    if (label) {
+        trail.push({ title: label, href: page.url });
     }
 
     return trail;
 });
-
-function sectionHref(s: { value: LeagueDetailSection; route: string }): string {
-    if (s.value === 'draft') {
-        return draftHref.value;
-    }
-
-    if (s.value === 'match-prep') {
-        return route('match-prep.index', { league_id: props.league.id });
-    }
-
-    return route(s.route, { league: props.league.id });
-}
 </script>
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head :title="props.league.name" />
-        <div class="mx-auto w-full max-w-screen-2xl px-4 pt-4 pb-10 sm:px-6 lg:px-8">
+        <div class="mx-auto w-full max-w-screen-2xl px-4 pt-4 pb-24 sm:px-6 md:pb-10 lg:px-8">
             <!-- Showdown username required notice -->
             <div
                 v-if="needsShowdownWarning"
@@ -156,8 +137,13 @@ function sectionHref(s: { value: LeagueDetailSection; route: string }): string {
                 </div>
             </div>
 
-            <div class="mt-2 flex items-center justify-between gap-4">
-                <h1 class="text-3xl font-bold">{{ props.league.name }}</h1>
+            <div class="flex items-start justify-between gap-4">
+                <div class="flex min-w-0 flex-col gap-1.5">
+                    <h1 class="line-clamp-2 text-2xl font-bold sm:text-3xl">{{ props.league.name }}</h1>
+                    <span v-if="phase" class="w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="phase.class">
+                        {{ phase.label }}
+                    </span>
+                </div>
                 <div class="shrink-0">
                     <TeamForm
                         v-if="!coachexists && props.league.status === LEAGUE_STATUS_REGISTRATION"
@@ -174,30 +160,13 @@ function sectionHref(s: { value: LeagueDetailSection; route: string }): string {
                     />
                 </div>
             </div>
-            <div class="mt-4 w-full max-md:-mx-4 max-md:px-4 md:flex md:justify-center">
-                <div
-                    v-if="isMobile"
-                    class="flex w-full max-w-full snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30"
-                >
-                    <Button
-                        v-for="s in sections"
-                        :key="s.value"
-                        size="sm"
-                        class="shrink-0 touch-manipulation snap-start"
-                        :variant="props.section === s.value ? 'default' : 'outline'"
-                        as-child
-                    >
-                        <Link :href="sectionHref(s)">{{ s.label }}</Link>
-                    </Button>
-                </div>
-                <ButtonGroup v-else class="flex-wrap justify-center">
-                    <template v-for="s in sections" :key="s.value">
-                        <Button size="sm" :variant="props.section === s.value ? 'default' : 'outline'" as-child>
-                            <Link :href="sectionHref(s)">{{ s.label }}</Link>
-                        </Button>
-                    </template>
-                </ButtonGroup>
-            </div>
+            <LeagueSectionNav
+                class="mt-4"
+                :league-id="props.league.id"
+                :section="props.section"
+                :is-admin="isAdmin"
+                :draft-completed="draftCompleted"
+            />
             <div class="min-h-[200px] w-full pt-6">
                 <slot />
             </div>

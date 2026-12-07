@@ -4,6 +4,7 @@ import MatchTeamPanel from '@/components/match/MatchTeamPanel.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import LeagueSectionNav from '@/components/league/LeagueSectionNav.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { isReverbBroadcastClientConfigured } from '@/lib/broadcasting';
 import { type BreadcrumbItem } from '@/types';
@@ -520,7 +521,7 @@ function handleReopenMatch(): void {
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Leagues', href: '/leagues' },
     { title: props.league?.name ?? 'League', href: `/leagues/${props.set.league_id}` },
-    { title: 'Schedule', href: `/leagues/${props.set.league_id}/schedule` },
+    { title: 'Matches', href: `/leagues/${props.set.league_id}/schedule` },
     { title: `Round ${props.set.round}`, href: `/match/set/${props.set.id}` },
 ];
 </script>
@@ -528,6 +529,10 @@ const breadcrumbs: BreadcrumbItem[] = [
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head :title="`${set.team1.name} vs ${set.team2.name}`" />
+
+        <div class="mx-auto w-full max-w-screen-2xl px-4 pt-4 sm:px-6 lg:px-8">
+            <LeagueSectionNav :league-id="set.league_id" section="schedule" :is-admin="isLeagueAdmin" :draft-completed="true" />
+        </div>
 
         <!-- Top bar: chat + schedule (match players only, active matches only) -->
         <template v-if="isUserInSet && !isSetCompleted">
@@ -1061,5 +1066,6 @@ const breadcrumbs: BreadcrumbItem[] = [
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+        <div class="h-20 md:hidden" aria-hidden="true" />
     </AppLayout>
 </template>
