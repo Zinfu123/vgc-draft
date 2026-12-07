@@ -141,3 +141,34 @@ it('stops when the showdown generator fails', function () {
 
     expect(VersionGroup::query()->where('slug', 'test-reg-z')->exists())->toBeFalse();
 });
+
+it('builds the regulation pool template after ingesting', function () {
+    $pokemon = \App\Modules\Pokedex\Models\Pokedex::query()->create([
+        'nationaldex_id' => 90101,
+        'name' => 'zzsetupmon',
+        'type1' => 'Normal',
+        'type2' => null,
+        'sprite_url' => null,
+    ]);
+    writeEmptyShowdownCsvs('test-reg-z');
+    File::append(
+        base_path(TEST_SHOWDOWN_PATH.'/test-reg-z/pokemon.csv'),
+        "{$pokemon->id},zzsetupmon,zzsetupmon,80,80,80,80,80,80,Normal,,,,,\"{}\"\n"
+    );
+
+    $this->artisan('pokemon:setup-regulation', ['slug' => 'test-reg-z', '--name' => 'Regulation Z', '--skip-metadata' => true])
+        ->expectsOutputToContain('Created template')
+        ->assertSuccessful();
+
+    $template = \App\Modules\League\Models\LeaguePokemonTemplate::query()->where('slug', 'test-reg-z-legal-pool')->firstOrFail();
+    expect($template->rows()->pluck('pokedex_id')->all())->toBe([$pokemon->id]);
+});
+
+it('skips the pool template when asked', function () {
+    writeEmptyShowdownCsvs('test-reg-z');
+
+    $this->artisan('pokemon:setup-regulation', ['slug' => 'test-reg-z', '--skip-metadata' => true, '--skip-template' => true])
+        ->assertSuccessful();
+
+    expect(\App\Modules\League\Models\LeaguePokemonTemplate::query()->where('slug', 'test-reg-z-legal-pool')->exists())->toBeFalse();
+});

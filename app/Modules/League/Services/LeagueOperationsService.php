@@ -86,7 +86,7 @@ class LeagueOperationsService implements LeagueOperations
             'set_frequency' => $league?->set_frequency ?? 3,
             'enforce_round_count' => (bool) ($matchConfig?->enforce_round_count ?? false),
             'round_count' => $matchConfig?->round_count ?? null,
-            'draft_points' => $draftConfig?->draft_points ?? 80,
+            'draft_points' => $draftConfig?->draft_points ?? DraftConfig::DEFAULT_DRAFT_POINTS,
             'minimum_drafts' => $draftConfig?->minimum_drafts ?? 1,
             'ban_enabled' => (bool) ($draftConfig?->ban_enabled ?? false),
             'bans_per_user' => $draftConfig?->bans_per_user ?? null,
@@ -579,7 +579,7 @@ class LeagueOperationsService implements LeagueOperations
         DraftConfig::firstOrCreate(
             ['league_id' => $league->id],
             [
-                'draft_points' => 80,
+                'draft_points' => DraftConfig::DEFAULT_DRAFT_POINTS,
                 'minimum_drafts' => 0,
                 'ban_enabled' => false,
                 'bans_per_user' => null,
@@ -629,7 +629,7 @@ class LeagueOperationsService implements LeagueOperations
         $config = DraftConfig::firstOrCreate(
             ['league_id' => $leagueId],
             [
-                'draft_points' => 80,
+                'draft_points' => DraftConfig::DEFAULT_DRAFT_POINTS,
                 'minimum_drafts' => 0,
                 'ban_enabled' => false,
                 'bans_per_user' => null,

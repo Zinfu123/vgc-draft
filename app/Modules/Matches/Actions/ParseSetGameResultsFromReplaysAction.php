@@ -16,6 +16,7 @@ use App\Modules\Pokepaste\Services\ShowdownReplayWinnerParser;
 use App\Modules\Pokepaste\Services\ShowdownUsernameNormalizer;
 use App\Modules\Pokepaste\Services\SuggestP1TeamFromShowdownReplay;
 use App\Modules\Teams\Models\Team;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -146,18 +147,10 @@ class ParseSetGameResultsFromReplaysAction
 
         $result = [];
         foreach ($speciesDamage as $raw => $damage) {
-            $key = ShowdownFormatHelper::speciesToMatchKey((string) $raw);
-            foreach ($roster as $lp) {
-                $candidates = array_filter([$lp->pokemon?->name, $lp->name]);
-                foreach ($candidates as $name) {
-                    if (ShowdownFormatHelper::speciesToMatchKey((string) $name) === $key) {
-                        if ($lp->pokedex_id !== null) {
-                            $dexId = (int) $lp->pokedex_id;
-                            $result[$dexId] = ($result[$dexId] ?? 0) + (int) $damage;
-                        }
-                        break 2;
-                    }
-                }
+            $lp = $this->findRosterEntry((string) $raw, $roster);
+            if ($lp?->pokedex_id !== null) {
+                $dexId = (int) $lp->pokedex_id;
+                $result[$dexId] = ($result[$dexId] ?? 0) + (int) $damage;
             }
         }
 
@@ -181,20 +174,33 @@ class ParseSetGameResultsFromReplaysAction
 
         $dexIds = [];
         foreach ($species as $raw) {
-            $key = ShowdownFormatHelper::speciesToMatchKey($raw);
+            $lp = $this->findRosterEntry($raw, $roster);
+            if ($lp?->pokedex_id !== null) {
+                $dexIds[] = (int) $lp->pokedex_id;
+            }
+        }
+
+        return $dexIds;
+    }
+
+    /**
+     * First roster entry whose species matches, trying the exact form before its base
+     * species (so Rotom-Wash matches a roster that lists only Rotom).
+     *
+     * @param  Collection<int, LeaguePokemon>  $roster
+     */
+    private function findRosterEntry(string $species, Collection $roster): ?LeaguePokemon
+    {
+        foreach (ShowdownFormatHelper::speciesRosterMatchKeys($species) as $key) {
             foreach ($roster as $lp) {
-                $candidates = array_filter([$lp->pokemon?->name, $lp->name]);
-                foreach ($candidates as $name) {
+                foreach (array_filter([$lp->pokemon?->name, $lp->name]) as $name) {
                     if (ShowdownFormatHelper::speciesToMatchKey((string) $name) === $key) {
-                        if ($lp->pokedex_id !== null) {
-                            $dexIds[] = (int) $lp->pokedex_id;
-                        }
-                        break 2;
+                        return $lp;
                     }
                 }
             }
         }
 
-        return $dexIds;
+        return null;
     }
 }

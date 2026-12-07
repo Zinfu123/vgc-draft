@@ -19,6 +19,7 @@ class SetupRegulationCommand extends Command
                             {--ladder-rating= : Smogon ladder rating cutoff for the usage-stats sync}
                             {--generate : Run `npm run showdown:generate <slug>` before ingesting}
                             {--skip-metadata : Skip reloading the global moves/abilities/items tables}
+                            {--skip-template : Do not build the full legal pool template for this regulation}
                             {--dry-run : Show what would change without writing anything}';
 
     protected $description = 'Set up a new regulation or game version: create/update its version group row and ingest its Showdown data in one step.';
@@ -57,7 +58,7 @@ class SetupRegulationCommand extends Command
         ])->values()->all());
 
         if ($this->option('dry-run')) {
-            $this->info(($existing === null ? 'Would create' : 'Would update')." version group [{$slug}], then ingest its Showdown data.");
+            $this->info(($existing === null ? 'Would create' : 'Would update')." version group [{$slug}], then ingest its Showdown data and build its pool template.");
 
             return self::SUCCESS;
         }
@@ -90,6 +91,10 @@ class SetupRegulationCommand extends Command
 
         if ($ingestExitCode !== self::SUCCESS) {
             return self::FAILURE;
+        }
+
+        if (! $this->option('skip-template')) {
+            $this->call('league:pokemon-template-from-regulation', ['slug' => [$slug]]);
         }
 
         $this->newLine();

@@ -1113,3 +1113,20 @@ it('accepts champions league slots without a tera_type', function () {
     expect($saved)->not->toBeNull();
     expect($saved->tera_type)->toBeNull();
 });
+
+it('matches a rotom form in a paste to a roster that lists base rotom', function () {
+    $data = createLeagueTeamWithSixDraftedPokemonAndMatch();
+    $data['leaguePokemon'][0]->pokemon->update(['name' => 'rotom']);
+    $data['leaguePokemon'][0]->update(['name' => 'rotom']);
+    $slots = buildValidSlots($data['leaguePokemon'], $data['heldItems']);
+    $paste = (new ShowdownTeamExporter)->export($slots, $data['versionGroup']);
+    $paste = preg_replace('/^Rotom\b/mi', 'Rotom-Wash', $paste, 1);
+    expect($paste)->toContain('Rotom-Wash');
+    $pokepaste = coachPokepasteRecord($data);
+
+    $response = $this->actingAs($data['coach'])
+        ->postJson(route('pokepaste.parse', ['pokepaste' => $pokepaste->public_id]), ['paste' => $paste]);
+
+    $response->assertOk();
+    expect($response->json('ok'))->toBeTrue();
+});

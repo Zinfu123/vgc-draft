@@ -59,7 +59,7 @@ const props = withDefaults(defineProps<Props>(), {
     set_frequency: 1,
     enforce_round_count: false,
     round_count: null,
-    draft_points: 80,
+    draft_points: 110,
     minimum_drafts: 10,
     ban_enabled: false,
     bans_per_user: null,
