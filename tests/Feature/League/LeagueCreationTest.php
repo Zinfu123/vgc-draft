@@ -272,3 +272,64 @@ it('includes the league status in the leagues index page data', function () {
             )
         );
 });
+
+function createLeagueOwnedBy(User $owner): \App\Modules\League\Models\League
+{
+    test()->actingAs($owner)->post('/leagues', baseLeagueCreatePayload([
+        'name' => 'Owned League',
+        'pokemon_generation' => 9,
+        'regulation' => 'scarlet-violet',
+    ]))->assertRedirect();
+
+    return \App\Modules\League\Models\League::query()->where('name', 'Owned League')->firstOrFail();
+}
+
+it('lets the league owner open the league settings page', function () {
+    $owner = User::factory()->create();
+    $league = createLeagueOwnedBy($owner);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.create-edit', ['command' => 'edit', 'league_id' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('league/LeagueCreateEdit')
+            ->where('league_name', 'Owned League'));
+});
+
+it('forbids other users from opening another league\'s settings page', function () {
+    $league = createLeagueOwnedBy(User::factory()->create());
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('leagues.create-edit', ['command' => 'edit', 'league_id' => $league->id]))
+        ->assertForbidden();
+});
+
+it('lets the league owner save league settings', function () {
+    $owner = User::factory()->create();
+    $league = createLeagueOwnedBy($owner);
+
+    $this->actingAs($owner)->post('/leagues', baseLeagueCreatePayload([
+        'command' => 'edit',
+        'league_id' => $league->id,
+        'name' => 'Renamed League',
+        'pokemon_generation' => 9,
+        'regulation' => 'scarlet-violet',
+        'playoff_bracket_size' => 4,
+    ]))->assertRedirect(route('leagues.dashboard', ['league' => $league->id]));
+
+    expect($league->fresh()->name)->toBe('Renamed League');
+});
+
+it('forbids other users from saving another league\'s settings', function () {
+    $league = createLeagueOwnedBy(User::factory()->create());
+
+    $this->actingAs(User::factory()->create())->post('/leagues', baseLeagueCreatePayload([
+        'command' => 'edit',
+        'league_id' => $league->id,
+        'name' => 'Hijacked League',
+        'pokemon_generation' => 9,
+        'regulation' => 'scarlet-violet',
+    ]))->assertForbidden();
+
+    expect($league->fresh()->name)->toBe('Owned League');
+});
