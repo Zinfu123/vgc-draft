@@ -25,7 +25,7 @@ interface TemplateCard {
     } | null;
 }
 
-const props = defineProps<{
+defineProps<{
     templatesByGeneration: Record<string, Record<string, TemplateCard[]>>;
     versionGroups: VersionGroupRef[];
 }>();
