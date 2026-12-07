@@ -28,5 +28,5 @@ it('redirects to the league dashboard when visiting a team detail page', functio
 
     $response = $this->actingAs($user)->get(route('teams.detail', ['team_id' => $team->id]));
 
-    $response->assertRedirect(route('leagues.dashboard', ['league' => $league->id, 'team' => $team->id]));
+    $response->assertRedirect(route('leagues.team', ['league' => $league->id, 'team' => $team->id]));
 });

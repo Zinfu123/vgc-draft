@@ -34,6 +34,7 @@ use App\Modules\Teams\Models\Team;
 use App\Modules\Trade\Actions\ReadTradesAction;
 use App\Modules\Trade\Models\Trade;
 use Closure;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -181,6 +182,57 @@ class LeagueOperationsService implements LeagueOperations
 
         $isLeagueActive = $league->status->isActive();
 
+        $nextSetData = $this->nextSetData($leagueId, $selectedTeamId, $userTradesTeam?->id, $userId, $isLeagueActive);
+
+        return [
+            ...$data,
+            'section' => 'team',
+            'selected_team' => $selectedTeam,
+            'selected_team_id' => $selectedTeamId,
+            'userTradesTeam' => $userTradesTeam,
+            'leagueTeamsForTrades' => $leagueTeamsForTrades,
+            'trades' => $userTrades,
+            'freeAgencyPool' => $freeAgencyPool,
+            'freeTradeWindowEndsAt' => $league->freeTradeWindowEndsAt()?->toIso8601String(),
+            'nextSet' => $nextSetData,
+            'isLeagueActive' => $isLeagueActive,
+            'team_sets_by_round' => $selectedTeamId !== null
+                ? ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'team_by_round', 'team_id' => $selectedTeamId])
+                : [],
+        ];
+    }
+
+    /**
+     * League Overview: phase, standings snapshot, the viewer's next match and recent league activity.
+     *
+     * @return array<string, mixed>
+     */
+    public function overviewPageProps(int $leagueId, int $userId): array
+    {
+        $league = League::query()->findOrFail($leagueId);
+        $data = ($this->leagueDetailLayoutDataAction)($league);
+        $userTeamId = $data['teams']->first(fn ($t) => $t->user_id === $userId)?->id;
+        $isLeagueActive = $league->status->isActive();
+
+        return [
+            ...$data,
+            'section' => 'dashboard',
+            'userTeamId' => $userTeamId,
+            'isLeagueActive' => $isLeagueActive,
+            'freeTradeWindowEndsAt' => $league->freeTradeWindowEndsAt()?->toIso8601String(),
+            'nextSet' => $this->nextSetData($leagueId, $userTeamId, $userTeamId, $userId, $isLeagueActive),
+            'standings' => ($this->readTeamAction)(['league_id' => $leagueId, 'command' => 'standings']),
+            'leagueTransactions' => $this->recentLeagueTransactions($leagueId),
+        ];
+    }
+
+    /**
+     * The next unplayed set for a team, with unread messages and schedule requests when the viewer plays in it.
+     *
+     * @return array{id: int, round: int, scheduled_at: string|null, opponent_name: string, unread_message_count: int, pending_schedule_request: array{id: int, proposed_at: string|null, is_mine: bool}|null}|null
+     */
+    private function nextSetData(int $leagueId, ?int $selectedTeamId, ?int $userTeamId, int $userId, bool $isLeagueActive): ?array
+    {
         $nextSet = $selectedTeamId !== null && $isLeagueActive
             ? Set::query()
                 ->where('league_id', $leagueId)
@@ -198,8 +250,8 @@ class LeagueOperationsService implements LeagueOperations
             : null;
 
         $isUserInNextSet = $nextSet !== null
-            && $userTradesTeam !== null
-            && ($nextSet->team1_id === $userTradesTeam->id || $nextSet->team2_id === $userTradesTeam->id);
+            && $userTeamId !== null
+            && ($nextSet->team1_id === $userTeamId || $nextSet->team2_id === $userTeamId);
 
         $nextSetPendingScheduleRequest = ($nextSet && $isUserInNextSet)
             ? MatchScheduleRequest::query()
@@ -209,7 +261,7 @@ class LeagueOperationsService implements LeagueOperations
                 ->first()
             : null;
 
-        $nextSetData = $nextSet ? [
+        return $nextSet ? [
             'id' => $nextSet->id,
             'round' => $nextSet->round,
             'scheduled_at' => $nextSet->scheduled_at?->toIso8601String(),
@@ -229,8 +281,16 @@ class LeagueOperationsService implements LeagueOperations
                 'is_mine' => $nextSetPendingScheduleRequest->proposed_by_user_id === $userId,
             ] : null,
         ] : null;
+    }
 
-        $leagueTransactions = Trade::query()
+    /**
+     * Latest accepted trades and free-agency moves in the league, newest first.
+     *
+     * @return EloquentCollection<int, Trade>
+     */
+    private function recentLeagueTransactions(int $leagueId): EloquentCollection
+    {
+        return Trade::query()
             ->where('league_id', $leagueId)
             ->where('status', 'accepted')
             ->with([
@@ -242,24 +302,6 @@ class LeagueOperationsService implements LeagueOperations
             ->latest()
             ->take(80)
             ->get();
-
-        return [
-            ...$data,
-            'section' => 'dashboard',
-            'selected_team' => $selectedTeam,
-            'selected_team_id' => $selectedTeamId,
-            'userTradesTeam' => $userTradesTeam,
-            'leagueTeamsForTrades' => $leagueTeamsForTrades,
-            'trades' => $userTrades,
-            'freeAgencyPool' => $freeAgencyPool,
-            'freeTradeWindowEndsAt' => $league->freeTradeWindowEndsAt()?->toIso8601String(),
-            'nextSet' => $nextSetData,
-            'isLeagueActive' => $isLeagueActive,
-            'leagueTransactions' => $leagueTransactions,
-            'team_sets_by_round' => $selectedTeamId !== null
-                ? ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'team_by_round', 'team_id' => $selectedTeamId])
-                : [],
-        ];
     }
 
     public function teamsPageProps(int $leagueId): array

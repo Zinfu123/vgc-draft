@@ -84,11 +84,11 @@ function makeDashboardFixture(): array
 it('includes unread_message_count of 0 on nextSet when no messages', function () {
     ['user1' => $user1, 'league' => $league] = makeDashboardFixture();
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('nextSet.unread_message_count', 0)
         ->where('nextSet.pending_schedule_request', null)
     );
@@ -102,11 +102,11 @@ it('includes unread_message_count on nextSet from opponent messages', function (
     // Own message — should not be counted
     MatchMessage::create(['set_id' => $set->id, 'user_id' => $user1->id, 'body' => 'Yes!', 'is_read' => false]);
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('nextSet.unread_message_count', 2)
     );
 });
@@ -117,11 +117,11 @@ it('does not count already-read messages in unread_message_count', function () {
     MatchMessage::create(['set_id' => $set->id, 'user_id' => $user2->id, 'body' => 'Read this', 'is_read' => true]);
     MatchMessage::create(['set_id' => $set->id, 'user_id' => $user2->id, 'body' => 'Unread!', 'is_read' => false]);
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('nextSet.unread_message_count', 1)
     );
 });
@@ -136,11 +136,11 @@ it('includes a pending schedule request sent by the opponent on nextSet', functi
         'status' => ScheduleRequestStatus::Pending->value,
     ]);
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('nextSet.pending_schedule_request.is_mine', false)
         ->has('nextSet.pending_schedule_request.proposed_at')
     );
@@ -156,11 +156,11 @@ it('includes a pending schedule request sent by the current user on nextSet', fu
         'status' => ScheduleRequestStatus::Pending->value,
     ]);
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('nextSet.pending_schedule_request.is_mine', true)
     );
 });
@@ -176,11 +176,11 @@ it('returns null for pending_schedule_request when no pending request exists', f
         'status' => ScheduleRequestStatus::Declined->value,
     ]);
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('nextSet.pending_schedule_request', null)
     );
 });
@@ -188,11 +188,11 @@ it('returns null for pending_schedule_request when no pending request exists', f
 it('returns null freeTradeWindowEndsAt when the league is not in the free trade window', function () {
     ['user1' => $user1, 'league' => $league] = makeDashboardFixture();
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('freeTradeWindowEndsAt', null)
     );
 });
@@ -219,11 +219,11 @@ it('includes freeTradeWindowEndsAt when the league is in the post-draft free tra
 
     $expectedEndsAt = $draftEndedAt->copy()->addHours(24)->toIso8601String();
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('freeTradeWindowEndsAt', $expectedEndsAt)
     );
 });
@@ -240,11 +240,11 @@ it('includes team sets grouped by round for the selected team sorted by round', 
         'status' => 1,
     ]);
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user1)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->has('team_sets_by_round.1', 1)
         ->has('team_sets_by_round.2', 1)
         ->where('team_sets_by_round.1.0.id', $set->id)
@@ -266,14 +266,14 @@ it('returns team sets for the team selected via query param', function () {
         'status' => 1,
     ]);
 
-    $response = $this->actingAs($user1)->get(route('leagues.dashboard', [
+    $response = $this->actingAs($user1)->get(route('leagues.team', [
         'league' => $league->id,
         'team' => $team2->id,
     ]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('selected_team_id', $team2->id)
         ->has('team_sets_by_round.1', 1)
         ->has('team_sets_by_round.2', 1)
@@ -292,11 +292,11 @@ it('returns an empty team_sets_by_round when the league has no teams', function 
         'league_owner' => $user->id,
     ]);
 
-    $response = $this->actingAs($user)->get(route('leagues.dashboard', ['league' => $league->id]));
+    $response = $this->actingAs($user)->get(route('leagues.team', ['league' => $league->id]));
 
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
-        ->component('league/LeagueDashboard')
+        ->component('league/LeagueTeam')
         ->where('team_sets_by_round', [])
     );
 });
@@ -305,7 +305,7 @@ it('marks an in-progress league as active on the dashboard', function () {
     ['user1' => $user1, 'league' => $league] = makeDashboardFixture();
 
     $this->actingAs($user1)
-        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->get(route('leagues.team', ['league' => $league->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('isLeagueActive', true)
@@ -318,7 +318,7 @@ it('hides the next match and marks the league inactive once it is finished', fun
     $league->update(['status' => $status->value]);
 
     $this->actingAs($user1)
-        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->get(route('leagues.team', ['league' => $league->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('isLeagueActive', false)
@@ -328,3 +328,62 @@ it('hides the next match and marks the league inactive once it is finished', fun
     'completed' => LeagueStatus::Completed,
     'cancelled' => LeagueStatus::Cancelled,
 ]);
+
+it('renders the league overview with standings, the viewer\'s next match and recent activity', function () {
+    ['user1' => $user1, 'team1' => $team1, 'league' => $league, 'set' => $set] = makeDashboardFixture();
+
+    $this->actingAs($user1)
+        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('league/LeagueOverview')
+            ->where('section', 'dashboard')
+            ->where('userTeamId', $team1->id)
+            ->where('isLeagueActive', true)
+            ->where('nextSet.id', $set->id)
+            ->where('nextSet.opponent_name', 'Team 2')
+            ->has('standings')
+            ->has('leagueTransactions', 0)
+        );
+});
+
+it('shows no next match on the overview for a viewer without a team', function () {
+    ['league' => $league] = makeDashboardFixture();
+    $visitor = User::factory()->create();
+
+    $this->actingAs($visitor)
+        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('league/LeagueOverview')
+            ->where('userTeamId', null)
+            ->where('nextSet', null)
+        );
+});
+
+it('hides the next match on the overview once the league is finished', function () {
+    ['user1' => $user1, 'league' => $league] = makeDashboardFixture();
+    $league->update(['status' => LeagueStatus::Completed->value]);
+
+    $this->actingAs($user1)
+        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('league/LeagueOverview')
+            ->where('isLeagueActive', false)
+            ->where('nextSet', null)
+        );
+});
+
+it('opens the team page on the team section', function () {
+    ['user1' => $user1, 'league' => $league] = makeDashboardFixture();
+
+    $this->actingAs($user1)
+        ->get(route('leagues.team', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('league/LeagueTeam')
+            ->where('section', 'team')
+            ->missing('leagueTransactions')
+        );
+});

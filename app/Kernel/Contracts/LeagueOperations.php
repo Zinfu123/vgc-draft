@@ -20,6 +20,15 @@ interface LeagueOperations
     public function createOrEditLeague(Request $request): int;
 
     /**
+     * League Overview: phase, standings snapshot, the viewer's next match and recent activity.
+     *
+     * @return array<string, mixed>
+     */
+    public function overviewPageProps(int $leagueId, int $userId): array;
+
+    /**
+     * Team page: one team's roster, record, schedule and the viewer's trade tools.
+     *
      * @return array<string, mixed>
      */
     public function dashboardPageProps(int $leagueId, int $userId, ?int $requestedTeamId): array;

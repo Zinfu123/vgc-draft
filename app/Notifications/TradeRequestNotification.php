@@ -49,7 +49,7 @@ class TradeRequestNotification extends Notification
             ? "<@{$this->targetUser->discord_id}>"
             : $this->targetUser->name;
 
-        $dashboardUrl = route('leagues.dashboard', ['league' => $league->id]);
+        $dashboardUrl = route('leagues.team', ['league' => $league->id]);
 
         return [
             'content' => $mention,

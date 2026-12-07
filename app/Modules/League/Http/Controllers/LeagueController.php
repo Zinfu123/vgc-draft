@@ -28,13 +28,21 @@ class LeagueController extends Controller
         return redirect()->route('leagues.dashboard', ['league' => $league]);
     }
 
-    public function showDashboard(Request $request, int $league, LeagueOperations $leagueOperations): Response
+    public function showDashboard(int $league, LeagueOperations $leagueOperations): Response
+    {
+        $userId = Auth::id();
+        abort_if($userId === null, 403);
+
+        return Inertia::render('league/LeagueOverview', $leagueOperations->overviewPageProps($league, (int) $userId));
+    }
+
+    public function showTeam(Request $request, int $league, LeagueOperations $leagueOperations): Response
     {
         $userId = Auth::id();
         abort_if($userId === null, 403);
 
         return Inertia::render(
-            'league/LeagueDashboard',
+            'league/LeagueTeam',
             $leagueOperations->dashboardPageProps(
                 $league,
                 (int) $userId,

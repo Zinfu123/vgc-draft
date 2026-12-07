@@ -83,6 +83,7 @@ const isAdmin = computed(() => props.adminFlag === true || props.adminFlag === 1
 const draftCompleted = computed(() => props.draft !== null && props.draft.status === 0);
 
 const SECTION_LABELS: Partial<Record<LeagueDetailSection, string>> = {
+    team: coachexists ? 'My team' : 'Teams',
     draft: 'Draft',
     rosters: 'Rosters',
     schedule: 'Matches',
@@ -180,6 +181,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
                 :section="props.section"
                 :is-admin="isAdmin"
                 :draft-completed="draftCompleted"
+                :has-team="coachexists"
             />
             <div v-if="props.section === 'commissioner'" class="grid min-h-[200px] w-full gap-6 pt-6 md:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8">
                 <CommissionerSubNav :league="props.league" class="md:sticky md:top-4 md:self-start" />

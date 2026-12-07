@@ -647,6 +647,7 @@ const submitAction = () => {
                 section="draft"
                 :is-admin="props.canManageDraftAsAdmin ?? false"
                 :draft-completed="props.draft !== null && props.draft.status === 0"
+                :has-team="!!props.userTeam"
             />
             <div
                 v-if="isDraftActive && isManuallyPaused"
