@@ -141,3 +141,50 @@ it('no longer serves the legacy match config routes', function () {
 
     expect(MatchConfig::query()->where('league_id', $league->id)->exists())->toBeFalse();
 });
+
+it('forbids non-admins from creating pools, assigning teams or generating sets', function (string $method, string $routeName, bool $routeHasLeague) {
+    $owner = User::factory()->create();
+    $member = User::factory()->create();
+    $league = makeMatchConfigLeague($owner);
+    joinMatchConfigLeague($league, $member);
+
+    $url = $routeHasLeague ? route($routeName, ['league' => $league->id]) : route($routeName);
+
+    $this->actingAs($member)
+        ->{$method}($url, ['league_id' => $league->id])
+        ->assertForbidden();
+
+    expect(\App\Modules\Matches\Models\Pool::query()->where('league_id', $league->id)->exists())->toBeFalse()
+        ->and(\App\Modules\Matches\Models\Set::query()->where('league_id', $league->id)->exists())->toBeFalse();
+})->with([
+    'create pools' => ['post', 'pools.create', false],
+    'assign teams to pools' => ['post', 'pools.assign-teams-to-pools', false],
+    'generate sets' => ['post', 'sets.create', true],
+]);
+
+it('lets the league owner create pools', function () {
+    $owner = User::factory()->create();
+    $league = makeMatchConfigLeague($owner);
+    MatchConfig::create([
+        'league_id' => $league->id,
+        'number_of_pools' => 2,
+        'frequency_type' => 2,
+        'frequency_value' => 1,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(route('pools.create'), ['league_id' => $league->id])
+        ->assertRedirect(route('leagues.detail', ['league' => $league->id]));
+
+    expect(\App\Modules\Matches\Models\Pool::query()->where('league_id', $league->id)->count())->toBe(2);
+});
+
+it('uses the route league when generating sets, ignoring a different league_id in the body', function () {
+    $owner = User::factory()->create();
+    $ownLeague = makeMatchConfigLeague($owner);
+    $otherLeague = makeMatchConfigLeague(User::factory()->create());
+
+    $this->actingAs($owner)
+        ->post(route('sets.create', ['league' => $otherLeague->id]), ['league_id' => $ownLeague->id])
+        ->assertForbidden();
+});
