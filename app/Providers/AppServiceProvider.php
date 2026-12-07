@@ -8,6 +8,7 @@ use App\Kernel\Contracts\DashboardOperations;
 use App\Kernel\Contracts\DraftOperations;
 use App\Kernel\Contracts\LeagueHealthOperations;
 use App\Kernel\Contracts\LeagueOperations;
+use App\Kernel\Contracts\LeaguePoolPages;
 use App\Kernel\Contracts\MatchPrepOperations;
 use App\Kernel\Contracts\MatchSetOperations;
 use App\Kernel\Contracts\OverdueMatchOperations;
@@ -31,6 +32,7 @@ use App\Modules\Draft\Services\DraftOperationsService;
 use App\Modules\League\Models\League;
 use App\Modules\League\Services\LeagueHealthService;
 use App\Modules\League\Services\LeagueOperationsService;
+use App\Modules\League\Services\LeaguePoolPagesService;
 use App\Modules\League\Services\PoolTemplateOperationsService;
 use App\Modules\League\Services\SeasonWrapUpService;
 use App\Modules\Matches\Services\MatchSetOperationsService;
@@ -80,6 +82,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(DashboardOperations::class, DashboardOperationsService::class);
         $this->app->singleton(CalendarOperations::class, CalendarOperationsService::class);
         $this->app->singleton(UsageStatsPages::class, UsageStatsPagesService::class);
+        $this->app->singleton(LeaguePoolPages::class, LeaguePoolPagesService::class);
 
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
