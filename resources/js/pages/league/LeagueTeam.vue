@@ -449,7 +449,7 @@ if (isReverbBroadcastClientConfigured) {
 </script>
 
 <template>
-    <LeagueDetailLayout :league="league" section="dashboard" :teams="teams" :draft="draft" :adminFlag="adminFlag" :matchConfig="matchConfig">
+    <LeagueDetailLayout :league="league" section="team" :teams="teams" :draft="draft" :adminFlag="adminFlag" :matchConfig="matchConfig">
         <Head :title="`Dashboard · ${league.name}`" />
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">

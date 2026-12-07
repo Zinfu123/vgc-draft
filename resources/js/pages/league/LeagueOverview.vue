@@ -125,7 +125,9 @@ const phaseCard = computed<PhaseCard | null>(() => {
             return {
                 icon: CalendarDays,
                 title: 'Regular season',
-                body: props.nextSet ? 'Your next match is on the right.' : 'See the schedule for this week’s matches.',
+                body: props.nextSet
+                    ? `Up next: round ${props.nextSet.round} vs ${props.nextSet.opponent_name}.`
+                    : 'See the schedule for this week’s matches.',
                 action: { label: 'All matches', href: route('leagues.schedule', { league: leagueId }) },
             };
         case STATUS.Playoffs:
@@ -210,13 +212,13 @@ if (isReverbBroadcastClientConfigured) {
                         >
                             {{ poolName }}
                         </p>
-                        <table class="w-full text-sm">
+                        <table class="w-full table-fixed text-sm">
                             <thead>
                                 <tr class="border-b border-border text-left text-xs text-muted-foreground">
-                                    <th class="w-10 px-4 py-2 font-medium">#</th>
+                                    <th class="w-9 px-3 py-2 font-medium sm:w-12 sm:px-4">#</th>
                                     <th class="px-2 py-2 font-medium">Team</th>
-                                    <th class="px-2 py-2 text-right font-medium">W–L</th>
-                                    <th class="px-4 py-2 text-right font-medium">VP</th>
+                                    <th class="w-14 px-2 py-2 text-right font-medium whitespace-nowrap">W–L</th>
+                                    <th class="w-12 px-3 py-2 text-right font-medium sm:w-14 sm:px-4">VP</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -226,7 +228,7 @@ if (isReverbBroadcastClientConfigured) {
                                     class="border-b border-border/60 last:border-0"
                                     :class="team.id === userTeamId ? 'bg-primary/10' : ''"
                                 >
-                                    <td class="px-4 py-2.5 text-muted-foreground tabular-nums">{{ index + 1 }}</td>
+                                    <td class="px-3 py-2.5 text-muted-foreground tabular-nums sm:px-4">{{ index + 1 }}</td>
                                     <td class="px-2 py-2">
                                         <Link
                                             :href="route('leagues.team', { league: league.id, team: team.id })"
@@ -248,7 +250,7 @@ if (isReverbBroadcastClientConfigured) {
                                         </Link>
                                     </td>
                                     <td class="px-2 py-2.5 text-right whitespace-nowrap tabular-nums">{{ team.set_wins }}–{{ team.set_losses }}</td>
-                                    <td class="px-4 py-2.5 text-right font-semibold tabular-nums">{{ team.victory_points }}</td>
+                                    <td class="px-3 py-2.5 text-right font-semibold tabular-nums sm:px-4">{{ team.victory_points }}</td>
                                 </tr>
                             </tbody>
                         </table>
