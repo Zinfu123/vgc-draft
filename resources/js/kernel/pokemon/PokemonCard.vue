@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { onPokemonSpriteError, pokemonSpriteUrl } from '@/lib/pokemonSprite';
+import { computed } from 'vue';
 
 interface Pokemon {
     name: string;
@@ -17,52 +17,81 @@ interface props {
 
 const props = defineProps<props>();
 
-function typeoutput() {
-    const type1 = props.pokemon.type1.toLowerCase();
-    const type2 = props?.pokemon?.type2?.toLowerCase();
-    if (type2 !== '-' && type2 !== undefined && type2 !== null && type2 !== '') {
-        const pokemontypestyle = `background-image: linear-gradient(60deg, var(--${type1}type) 50%, var(--${type2}type) 50%)`;
-        return pokemontypestyle;
-    } else {
-        const pokemontypestyle = `background-color: var(--${type1}type)`;
-        return pokemontypestyle;
-    }
-}
+const primaryType = computed(() => props.pokemon.type1?.toLowerCase() ?? 'normal');
+
+const secondaryType = computed(() => {
+    const type2 = props.pokemon.type2?.toLowerCase();
+
+    return type2 && type2 !== '-' ? type2 : null;
+});
+
+const types = computed(() => (secondaryType.value ? [primaryType.value, secondaryType.value] : [primaryType.value]));
+
+const displayCost = computed(() => props.pokemon.cost ?? props.cost);
+
+/**
+ * Card surface: the card colour with a wash of the Pokémon's type colours,
+ * so dual types read at a glance without a full-bleed fill.
+ */
+const surfaceStyle = computed(() => {
+    const first = `var(--${primaryType.value}type)`;
+    const second = secondaryType.value ? `var(--${secondaryType.value}type)` : first;
+
+    return {
+        backgroundImage: [
+            `radial-gradient(circle at 50% 58%, color-mix(in oklch, ${first} 45%, transparent) 0%, transparent 62%)`,
+            `linear-gradient(135deg, color-mix(in oklch, ${first} 30%, var(--card)) 0%, var(--card) 55%, color-mix(in oklch, ${second} 30%, var(--card)) 100%)`,
+        ].join(', '),
+    };
+});
+
+const accentStyle = computed(() => {
+    const first = `var(--${primaryType.value}type)`;
+    const second = secondaryType.value ? `var(--${secondaryType.value}type)` : first;
+
+    return { backgroundImage: `linear-gradient(90deg, ${first} 0%, ${first} 50%, ${second} 50%, ${second} 100%)` };
+});
 </script>
+
 <template>
-    <Card :style="typeoutput()" class="grid aspect-square w-full grid-cols-6 grid-rows-8 outline-1 outline-gray-200">
-        <CardHeader class="col-span-6 col-start-1 row-span-1 row-start-1">
-            <CardTitle :class="`col-span-4 col-start-1 row-span-1 row-start-1 text-center text-sm font-bold text-white capitalize`">
-                <span class="col-span-5 col-start-1 row-span-1 row-start-1 rounded bg-gray-800/85 dark:bg-muted/85">
-                    {{ props.pokemon.name }}
-                </span>
-            </CardTitle>
-        </CardHeader>
-        <CardContent class="subgrid col-span-6 col-start-1 row-span-8 row-start-1 grid grid-cols-6 grid-rows-8">
+    <div
+        class="group/pokemon @container relative flex aspect-square w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card text-card-foreground shadow-sm transition-shadow hover:shadow-md"
+        :style="surfaceStyle"
+    >
+        <div class="h-1 w-full shrink-0" :style="accentStyle" aria-hidden="true" />
+
+        <div class="flex items-start justify-between gap-1 px-2 pt-1.5 @[9rem]:px-3 @[9rem]:pt-2">
+            <p class="min-w-0 truncate text-[11px] leading-tight font-semibold capitalize @[9rem]:text-sm">
+                {{ props.pokemon.name }}
+            </p>
+            <span
+                v-if="displayCost !== undefined && displayCost !== null"
+                class="shrink-0 rounded-full bg-primary px-1.5 py-px text-[10px] leading-tight font-bold text-primary-foreground tabular-nums @[9rem]:px-2 @[9rem]:text-xs"
+                :title="`Cost ${displayCost}`"
+            >
+                {{ displayCost }}
+            </span>
+        </div>
+
+        <div class="flex min-h-0 flex-1 items-center justify-center px-2">
             <img
                 :src="pokemonSpriteUrl(props.pokemon.name)"
-                @error="onPokemonSpriteError($event, props.pokemon.name)"
                 :alt="props.pokemon.name"
-                class="col-span-4 col-start-1 row-start-3"
+                class="max-h-full w-[72%] object-contain drop-shadow-[0_4px_6px_rgb(0_0_0/0.35)] transition-transform duration-200 group-hover/pokemon:scale-105"
+                loading="lazy"
+                @error="onPokemonSpriteError($event, props.pokemon.name)"
             />
-            <span class="col-span-2 col-start-5 row-start-4 self-center truncate rounded bg-gray-800/85 text-center text-[10px] capitalize leading-tight dark:bg-muted/85">
-                {{ props.pokemon.type1 }}
-            </span>
-            <span
-                v-if="props.pokemon.type2 !== '-' && props.pokemon.type2 !== undefined && props.pokemon.type2 !== null && props.pokemon.type2 !== ''"
-                class="col-span-2 col-start-5 row-start-5 self-center truncate rounded bg-gray-800/85 text-center text-[10px] capitalize leading-tight dark:bg-muted/85"
-            >
-                {{ props.pokemon.type2 }}
-            </span>
-            <span
-                class="col-span-2 col-start-3 row-span-1 row-start-8 flex flex-col items-center self-center rounded bg-gray-800/85 text-center text-[10px] leading-tight dark:bg-muted/85"
-                v-if="props.pokemon.cost !== undefined || props.cost !== undefined"
-            >
-                <span>Cost:</span>
-                <span>{{ props.pokemon.cost || props.cost?.cost }}</span>
-            </span>
-        </CardContent>
-    </Card>
-</template>
+        </div>
 
-<style></style>
+        <div class="flex flex-wrap justify-center gap-1 px-1.5 pb-1.5 @[9rem]:pb-2">
+            <span
+                v-for="type in types"
+                :key="type"
+                class="rounded-full px-1.5 py-px text-[9px] leading-tight font-semibold tracking-wide text-white uppercase shadow-sm [text-shadow:0_1px_1px_rgb(0_0_0/0.5)] @[9rem]:px-2 @[9rem]:text-[10px]"
+                :style="{ backgroundColor: `var(--${type}type)` }"
+            >
+                {{ type }}
+            </span>
+        </div>
+    </div>
+</template>
