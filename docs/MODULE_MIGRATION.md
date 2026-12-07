@@ -61,7 +61,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 23 | `v2/stats` | merged | #43 | Add + cutover: `UsageStatsPages` contract, `/usage-stats*` serves v2 |
 | 24 | `v2/league-pool-pages` | merged | #46 | `LeaguePoolPages` contract: league Pokémon page, pool template catalog and pool builder serve v2 |
 | 25 | `v2/league-pool-admin` | merged | #48 | `LeaguePoolAdminOperations` contract: commissioner pool page serves v2; last v1 controller removed |
-| 26 | `v2/remove-preview-scaffolding` | open | — | Removed `/v2/*` redirect routes, `routes/v2.php`, preview nav (config, shared prop, banner), `V2_PREVIEW_NAV` |
+| 26 | `v2/remove-preview-scaffolding` | merged | #50 | Removed `/v2/*` redirect routes, `routes/v2.php`, preview nav (config, shared prop, banner), `V2_PREVIEW_NAV` |
 | 27 | `v2/flatten-modules` | open | — | Moved `app/Modules/V2/{Name}/{Http,Providers,Audit}` into `app/Modules/{Name}/`; deptrac layers are now `ModuleHttp` → `Kernel` and `ModuleDomain` → `Kernel` + `ModuleDomain` |
 
 ## Module status
