@@ -59,7 +59,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 19 | `v2/league-wrap-up` | merged | #36 | Match config on v2 Matches (admin-only `PUT /leagues/{id}/admin/match-config`); removed v1 `MatchConfigController` and orphaned League/match pages |
 | 20 | `v2/pokepaste` | merged | #38 | Add + cutover in one PR: `PokepasteOperations` contract, production `/pokepaste/*` serves v2; no `/v2` preview (preview shims are being removed) |
 | 21 | `v2/match-prep` | merged | #41 | Add + cutover: `MatchPrepOperations` contract, production `/match-prep*` serves v2 |
-| 22 | `v2/dashboard-calendar` | open | #42 | Add + cutover: `DashboardOperations` + `CalendarOperations` contracts, `/dashboard` and `/calendar` serve v2 |
+| 22 | `v2/dashboard-calendar` | merged | #42 | Add + cutover: `DashboardOperations` + `CalendarOperations` contracts, `/dashboard` and `/calendar` serve v2 |
 | 23 | `v2/stats` | open | — | Add + cutover: `UsageStatsPages` contract, `/usage-stats*` serves v2 |
 
 ## Module status
