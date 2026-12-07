@@ -9,6 +9,29 @@ return [
     'default_league_game' => env('POKEMON_DEFAULT_LEAGUE_GAME', 'scarlet_violet'),
 
     /*
+    | Starting costs for generated regulation pool templates
+    | (`league:pokemon-template-from-regulation`). A Pokémon costs the highest
+    | tier it reaches: by Showdown ladder usage % for the regulation, or by base
+    | stat total (its strongest form, Megas included). Everything else costs
+    | `minimum_cost`. Tiers are [threshold, cost] pairs, highest threshold first.
+    */
+    'regulation_template_costs' => [
+        'usage_percent_tiers' => [
+            [20.0, 18],
+            [10.0, 15],
+            [5.0, 12],
+            [2.0, 9],
+            [0.5, 6],
+        ],
+        'base_stat_total_tiers' => [
+            [600, 8],
+            [530, 5],
+            [470, 3],
+        ],
+        'minimum_cost' => 1,
+    ],
+
+    /*
     | Directory (relative to the project root) holding the generated Showdown CSVs.
     | Produced by `npm run showdown:generate` and consumed by `pokemon:ingest-showdown`.
     */
