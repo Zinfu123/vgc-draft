@@ -49,13 +49,13 @@ const importForm = useForm<{
 }>({ csv_file: null, name: '', slug: '', version_group_id: null, replace: false, publish: true });
 
 const copyForm = useForm<{
-    league_id: number | null;
+    league_id: string;
     name: string;
     slug: string;
     version_group_id: number | null;
     replace: boolean;
     publish: boolean;
-}>({ league_id: null, name: '', slug: '', version_group_id: null, replace: false, publish: true });
+}>({ league_id: '', name: '', slug: '', version_group_id: null, replace: false, publish: true });
 
 const selectClass =
     'h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring dark:bg-background';
@@ -148,7 +148,7 @@ function togglePublished(template: ManagedTemplate): void {
                 <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submitCopy">
                     <div class="flex flex-col gap-1.5">
                         <Label for="copy_league">League ID</Label>
-                        <Input id="copy_league" v-model.number="copyForm.league_id" type="number" min="1" />
+                        <Input id="copy_league" v-model="copyForm.league_id" type="number" min="1" />
                         <p v-if="copyForm.errors.league_id" class="text-sm text-destructive">{{ copyForm.errors.league_id }}</p>
                     </div>
                     <div class="flex flex-col gap-1.5">
@@ -175,7 +175,7 @@ function togglePublished(template: ManagedTemplate): void {
                         <label class="flex items-center gap-2 text-sm"> <Checkbox v-model="copyForm.publish" /> Publish to the catalog </label>
                     </div>
                     <div class="sm:col-span-2">
-                        <Button type="submit" :disabled="copyForm.processing || !copyForm.league_id || copyForm.name.trim() === ''">Copy pool</Button>
+                        <Button type="submit" :disabled="copyForm.processing || copyForm.league_id === '' || copyForm.name.trim() === ''">Copy pool</Button>
                     </div>
                 </form>
             </section>
