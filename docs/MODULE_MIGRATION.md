@@ -6,9 +6,9 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 **Integration branch:** `Dev` (Laravel Cloud dev environment)
 
-**Next PR:** Phase 4 — Dashboard + Calendar (add + cutover in one PR)
+**Next PR:** Phase 5 — Stats (add + cutover in one PR)
 
-**Remaining v1 controllers:** Dashboard, Calendar, Stats, and the League pool controllers (`LeaguePokemonAdminController`, `LeaguePokemonController`, `PoolTemplateCatalogController`).
+**Remaining v1 controllers:** Stats, and the League pool controllers (`LeaguePokemonAdminController`, `LeaguePokemonController`, `LeaguePoolBuilderController`, `PoolTemplateCatalogController`).
 
 **Blocked:** none
 
@@ -58,7 +58,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 18 | `v2/league-cutover` | merged | — | Production `/leagues/*` serves v2 |
 | 19 | `v2/league-wrap-up` | merged | #36 | Match config on v2 Matches (admin-only `PUT /leagues/{id}/admin/match-config`); removed v1 `MatchConfigController` and orphaned League/match pages |
 | 20 | `v2/pokepaste` | open | — | Add + cutover in one PR: `PokepasteOperations` contract, production `/pokepaste/*` serves v2; no `/v2` preview (preview shims are being removed) |
-| 21 | `v2/match-prep` | open | — | Add + cutover: `MatchPrepOperations` contract, production `/match-prep*` serves v2 |
+| 21 | `v2/match-prep` | open | #41 | Add + cutover: `MatchPrepOperations` contract, production `/match-prep*` serves v2 |
+| 22 | `v2/dashboard-calendar` | open | — | Add + cutover: `DashboardOperations` + `CalendarOperations` contracts, `/dashboard` and `/calendar` serve v2 |
 
 ## Module status
 
@@ -75,8 +76,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | League | 3 | #30 | merged | ☐ | partial (pool controllers remain) | `/leagues/{id}` |
 | Pokepaste | 4 | open | open | ☐ | yes | `/pokepaste/{id}` |
 | MatchPrep | 4 | open | open | ☐ | yes | `/match-prep` |
-| Dashboard | 4 | — | — | ☐ | ☐ | `/v2/dashboard` |
-| Calendar | 4 | — | — | ☐ | ☐ | `/v2/calendar` |
+| Dashboard | 4 | open | open | n/a (no own tables) | yes | `/dashboard` |
+| Calendar | 4 | open | open | n/a (no own tables) | yes | `/calendar` |
 | Stats | 5 | — | — | ☐ | ☐ | `/v2/usage-stats` |
 
 ## V2 preview nav

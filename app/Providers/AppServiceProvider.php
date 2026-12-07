@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Kernel\Audit\ModuleAuditRegistry;
+use App\Kernel\Contracts\CalendarOperations;
+use App\Kernel\Contracts\DashboardOperations;
 use App\Kernel\Contracts\DraftOperations;
 use App\Kernel\Contracts\LeagueHealthOperations;
 use App\Kernel\Contracts\LeagueOperations;
@@ -22,6 +24,8 @@ use App\Kernel\Contracts\TradeOperations;
 use App\Kernel\Support\ShowdownFormatterService;
 use App\Listeners\SuppressNotificationsInDev;
 use App\Models\User;
+use App\Modules\Calendar\Services\CalendarOperationsService;
+use App\Modules\Dashboard\Services\DashboardOperationsService;
 use App\Modules\Draft\Services\DraftOperationsService;
 use App\Modules\League\Models\League;
 use App\Modules\League\Services\LeagueHealthService;
@@ -71,6 +75,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(PoolTemplateOperations::class, PoolTemplateOperationsService::class);
         $this->app->singleton(PokepasteOperations::class, PokepasteOperationsService::class);
         $this->app->singleton(MatchPrepOperations::class, MatchPrepOperationsService::class);
+        $this->app->singleton(DashboardOperations::class, DashboardOperationsService::class);
+        $this->app->singleton(CalendarOperations::class, CalendarOperationsService::class);
 
         if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
