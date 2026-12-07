@@ -7,17 +7,17 @@ deptrac:
   layers:
     - name: Kernel
       collectors:
-        - type: className
+        - type: classLike
           value: App\\Kernel\\.*
 
     - name: ModulesV2
       collectors:
-        - type: className
+        - type: classLike
           value: App\\Modules\\V2\\.*
 
     - name: ModulesV1
       collectors:
-        - type: className
+        - type: classLike
           value: App\\Modules\\(Calendar|Dashboard|Draft|League|MatchPrep|Matches|Playoffs|Pokedex|Pokepaste|Shared|Stats|TeamCoverage|Teams|Trade)\\.*
 
   ruleset:
