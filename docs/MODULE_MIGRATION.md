@@ -61,7 +61,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 21 | `v2/match-prep` | merged | #41 | Add + cutover: `MatchPrepOperations` contract, production `/match-prep*` serves v2 |
 | 22 | `v2/dashboard-calendar` | merged | #42 | Add + cutover: `DashboardOperations` + `CalendarOperations` contracts, `/dashboard` and `/calendar` serve v2 |
 | 23 | `v2/stats` | merged | #43 | Add + cutover: `UsageStatsPages` contract, `/usage-stats*` serves v2 |
-| 24 | `v2/league-pool-pages` | open | — | `LeaguePoolPages` contract: league Pokémon page, pool template catalog and pool builder serve v2 |
+| 24 | `v2/league-pool-pages` | merged | #46 | `LeaguePoolPages` contract: league Pokémon page, pool template catalog and pool builder serve v2 |
 | 25 | `v2/league-pool-admin` | open | — | `LeaguePoolAdminOperations` contract: commissioner pool page serves v2; last v1 controller removed |
 
 ## Module status
