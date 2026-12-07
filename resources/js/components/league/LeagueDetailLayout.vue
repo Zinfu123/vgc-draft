@@ -152,7 +152,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
                         </div>
                         <div class="flex min-w-0 flex-col gap-1.5">
                             <h1 class="line-clamp-2 text-xl leading-tight font-bold sm:text-3xl">{{ props.league.name }}</h1>
-                            <span v-if="phase" class="w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="phase.class">
+                            <span v-if="phase" class="w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap" :class="phase.class">
                                 {{ phase.label }}
                             </span>
                         </div>

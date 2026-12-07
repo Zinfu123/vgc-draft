@@ -203,7 +203,7 @@ if (isReverbBroadcastClientConfigured && userId) {
                 description="Your leagues, what's coming up, and how you're doing."
             />
 
-            <div class="grid grid-cols-1 gap-8 xl:grid-cols-2">
+            <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
                 <section>
                     <h2 class="mb-4 text-xl font-bold">My active leagues</h2>
                     <template v-if="sortedActiveLeagues.length > 0">
@@ -337,25 +337,21 @@ if (isReverbBroadcastClientConfigured && userId) {
                     </Card>
                     <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
                         <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
-                            <span class="font-display text-4xl font-bold tabular-nums"
-                                >{{ props.userStats.game_wins }} – {{ props.userStats.game_losses }}</span
-                            >
+                            <span class="text-4xl font-bold tabular-nums">{{ props.userStats.game_wins }} – {{ props.userStats.game_losses }}</span>
                             <span class="text-sm text-muted-foreground">Game Record</span>
                             <span class="text-xs text-muted-foreground">{{ winPct(props.userStats.game_wins, props.userStats.game_losses) }}</span>
                         </CardContent>
                     </Card>
                     <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
                         <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
-                            <span class="font-display text-4xl font-bold tabular-nums"
-                                >{{ props.userStats.set_wins }} – {{ props.userStats.set_losses }}</span
-                            >
+                            <span class="text-4xl font-bold tabular-nums">{{ props.userStats.set_wins }} – {{ props.userStats.set_losses }}</span>
                             <span class="text-sm text-muted-foreground">Set Record</span>
                             <span class="text-xs text-muted-foreground">{{ winPct(props.userStats.set_wins, props.userStats.set_losses) }}</span>
                         </CardContent>
                     </Card>
                     <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
                         <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
-                            <span class="font-display text-4xl font-bold tabular-nums">
+                            <span class="text-4xl font-bold tabular-nums">
                                 {{ props.userStats.playoff_game_wins }} – {{ props.userStats.playoff_game_losses }}
                             </span>
                             <span class="text-sm text-muted-foreground">Playoff game record</span>
@@ -366,7 +362,7 @@ if (isReverbBroadcastClientConfigured && userId) {
                     </Card>
                     <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
                         <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
-                            <span class="font-display text-4xl font-bold tabular-nums">
+                            <span class="text-4xl font-bold tabular-nums">
                                 {{ props.userStats.playoff_set_wins }} – {{ props.userStats.playoff_set_losses }}
                             </span>
                             <span class="text-sm text-muted-foreground">Playoff set record</span>
