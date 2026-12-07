@@ -124,6 +124,12 @@ Route::middleware(['auth', 'verified'])->prefix('leagues')->name('leagues.')->gr
         return redirect("/leagues/{$league}/admin/reopen-match", 307);
     })->name('admin.reopen-match.store');
 
+    Route::get('/{league}/admin/overdue-matches', function (Request $request, int $league) {
+        $query = $request->getQueryString();
+
+        return redirect($query ? "/leagues/{$league}/admin/overdue-matches?{$query}" : "/leagues/{$league}/admin/overdue-matches");
+    })->name('admin.overdue-matches');
+
     Route::get('/{league}/admin/draft', function (Request $request, int $league) {
         $query = $request->getQueryString();
 

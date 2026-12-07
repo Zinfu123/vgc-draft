@@ -83,45 +83,31 @@ class CreateEditSetsAction
                 }
 
                 $winner = $this->CalculateWinner($data);
-                $team1points = $this->calculatePoints($data['team1_score'], $data['team2_score']);
-                $team2points = $this->calculatePoints($data['team2_score'], $data['team1_score']);
                 $set->team1_score = $data['team1_score'];
                 $set->team2_score = $data['team2_score'];
                 $this->applyPokepasteUrlsFromSubmitter($data, $set);
-                $set->winner_id = $winner;
-                $set->status = 0;
-                $set->save();
-
-                $team1 = Team::where('id', $set->team1_id)->first();
-                $team1->victory_points += $team1points;
-                $team2 = Team::where('id', $set->team2_id)->first();
-                $team2->victory_points += $team2points;
-
-                // Update set wins/losses
-                if ($winner == $set->team1_id) {
-                    $team1->set_wins += 1;
-                    $team2->set_losses += 1;
-                } else {
-                    $team1->set_losses += 1;
-                    $team2->set_wins += 1;
-                }
-
-                // Update game wins/losses
-                $team1->game_wins += $data['team1_score'];
-                $team1->game_losses += $data['team2_score'];
-                $team2->game_wins += $data['team2_score'];
-                $team2->game_losses += $data['team1_score'];
-
-                $team1->save();
-                $team2->save();
-                SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
-
-                $league = League::find($set->league_id);
-                $set->load(['team1', 'team2']);
-                $league->notify(new MatchResultNotification($set));
+                $this->completeSet($set, (int) $data['team1_score'], (int) $data['team2_score'], (int) $winner);
 
                 return true;
             }
+        } elseif ($data['command'] == 'forfeit') {
+            $set = Set::query()->find($data['set_id']);
+            if (! $set || (int) $set->status === 0 || $set->is_bye || $set->team2_id === null) {
+                return false;
+            }
+
+            $winnerId = (int) $data['winner_team_id'];
+            if (! in_array($winnerId, [(int) $set->team1_id, (int) $set->team2_id], true)) {
+                return false;
+            }
+
+            $loserId = $winnerId === (int) $set->team1_id ? (int) $set->team2_id : (int) $set->team1_id;
+            $set->team1_score = $winnerId === (int) $set->team1_id ? 2 : 0;
+            $set->team2_score = $winnerId === (int) $set->team2_id ? 2 : 0;
+            $set->forfeit_team_id = $loserId;
+            $this->completeSet($set, (int) $set->team1_score, (int) $set->team2_score, $winnerId);
+
+            return true;
         } elseif ($data['command'] == 'reopen') {
             $set = Set::where('id', $data['set_id'])->first();
             if (! $set) {
@@ -149,6 +135,7 @@ class CreateEditSetsAction
             $set->winner_id = null;
             $set->team1_score = null;
             $set->team2_score = null;
+            $set->forfeit_team_id = null;
             $set->is_bye = false;
             $set->save();
             SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
@@ -231,6 +218,46 @@ class CreateEditSetsAction
         if ($submitter->id === $set->team2_id && array_key_exists('team2_pokepaste', $data)) {
             $set->team2_pokepaste = ! empty($data['team2_pokepaste']) ? $data['team2_pokepaste'] : null;
         }
+    }
+
+    /**
+     * Save a finished set and apply its result to both teams' standings.
+     */
+    protected function completeSet(Set $set, int $team1Score, int $team2Score, int $winner): void
+    {
+        $team1points = $this->calculatePoints($team1Score, $team2Score);
+        $team2points = $this->calculatePoints($team2Score, $team1Score);
+        $set->team1_score = $team1Score;
+        $set->team2_score = $team2Score;
+        $set->winner_id = $winner;
+        $set->status = 0;
+        $set->save();
+
+        $team1 = Team::where('id', $set->team1_id)->first();
+        $team1->victory_points += $team1points;
+        $team2 = Team::where('id', $set->team2_id)->first();
+        $team2->victory_points += $team2points;
+
+        if ($winner == $set->team1_id) {
+            $team1->set_wins += 1;
+            $team2->set_losses += 1;
+        } else {
+            $team1->set_losses += 1;
+            $team2->set_wins += 1;
+        }
+
+        $team1->game_wins += $team1Score;
+        $team1->game_losses += $team2Score;
+        $team2->game_wins += $team2Score;
+        $team2->game_losses += $team1Score;
+
+        $team1->save();
+        $team2->save();
+        SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
+
+        $league = League::find($set->league_id);
+        $set->load(['team1', 'team2']);
+        $league->notify(new MatchResultNotification($set));
     }
 
     protected function CalculateWinner($data)

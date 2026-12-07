@@ -12,6 +12,7 @@ use App\Modules\Pokepaste\Controllers\PokepasteController;
 use App\Modules\Stats\Controllers\PokemonUsageStatsController;
 use App\Modules\V2\Draft\Http\Controllers\DraftController;
 use App\Modules\V2\League\Http\Controllers\LeagueController;
+use App\Modules\V2\League\Http\Controllers\OverdueMatchController;
 use App\Modules\V2\Matches\Http\Controllers\MatchMessageController;
 use App\Modules\V2\Matches\Http\Controllers\MatchScheduleRequestController;
 use App\Modules\V2\Matches\Http\Controllers\PoolController;
@@ -109,6 +110,10 @@ Route::prefix('leagues')->group(function () {
     Route::get('/{league}/admin/winner', [LeagueController::class, 'showAdminWinner'])->middleware(['auth', 'verified'])->name('leagues.admin.winner');
     Route::get('/{league}/admin/reopen-match', [LeagueController::class, 'showAdminReopenMatch'])->middleware(['auth', 'verified'])->name('leagues.admin.reopen-match');
     Route::post('/{league}/admin/reopen-match', [LeagueController::class, 'reopenMatchSet'])->middleware(['auth', 'verified'])->name('leagues.admin.reopen-match.store');
+    Route::get('/{league}/admin/overdue-matches', [OverdueMatchController::class, 'show'])->middleware(['auth', 'verified'])->name('leagues.admin.overdue-matches');
+    Route::post('/{league}/admin/overdue-matches/forfeit', [OverdueMatchController::class, 'forfeit'])->middleware(['auth', 'verified'])->name('leagues.admin.overdue-matches.forfeit');
+    Route::post('/{league}/admin/overdue-matches/extend', [OverdueMatchController::class, 'extend'])->middleware(['auth', 'verified'])->name('leagues.admin.overdue-matches.extend');
+    Route::patch('/{league}/admin/overdue-matches/grace-days', [OverdueMatchController::class, 'updateGraceDays'])->middleware(['auth', 'verified'])->name('leagues.admin.overdue-matches.grace-days');
     Route::get('/{league}/admin/draft', [LeagueController::class, 'showAdminDraft'])->middleware(['auth', 'verified'])->name('leagues.admin.draft');
     Route::patch('/{league}/admin/draft-config', [LeagueController::class, 'updateDraftConfig'])->middleware(['auth', 'verified'])->name('leagues.admin.draft-config.update');
     Route::patch('/{league}/admin/draft-pick-order', [LeagueController::class, 'updateDraftPickOrder'])->middleware(['auth', 'verified'])->name('leagues.admin.draft-pick-order.update');
