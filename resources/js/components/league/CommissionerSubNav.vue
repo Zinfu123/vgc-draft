@@ -23,6 +23,7 @@ const items = computed(() => {
     const all = [
         { label: 'Overview', href: route('leagues.admin.league-admins', { league: props.league.id }) },
         { label: 'Match Config', href: route('leagues.admin.match-config', { league: props.league.id }) },
+        { label: 'Pool Builder', href: route('leagues.admin.pool-builder', { league: props.league.id }) },
         { label: 'Pokémon Pool', href: route('leagues.admin.pokemon-pool', { league: props.league.id }) },
         { label: 'Draft', href: route('leagues.admin.draft', { league: props.league.id }) },
         { label: 'Trade Slots', href: route('leagues.admin.trades', { league: props.league.id }) },

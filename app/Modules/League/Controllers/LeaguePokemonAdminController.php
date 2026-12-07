@@ -44,6 +44,7 @@ class LeaguePokemonAdminController extends Controller
         $hasPool = LeaguePokemon::query()->where('league_id', $league->id)->exists();
 
         $templates = LeaguePokemonTemplate::query()
+            ->published()
             ->with(['versionGroup:id,slug,name,generation'])
             ->withCount('rows')
             ->orderBy('name')
@@ -81,6 +82,7 @@ class LeaguePokemonAdminController extends Controller
         $this->authorize('admin', $league);
 
         $templates = LeaguePokemonTemplate::query()
+            ->published()
             ->with(['versionGroup:id,slug,name,generation'])
             ->withCount('rows')
             ->orderBy('name')
@@ -105,6 +107,7 @@ class LeaguePokemonAdminController extends Controller
     public function templatePreview(League $league, LeaguePokemonTemplate $template, Request $request): JsonResponse
     {
         $this->authorize('admin', $league);
+        $this->abortIfTemplateUnpublished($template);
 
         $validated = $request->validate([
             'per_page' => ['sometimes', 'integer', 'min:10', 'max:100'],
@@ -131,6 +134,13 @@ class LeaguePokemonAdminController extends Controller
         return response()->json($rows);
     }
 
+    private function abortIfTemplateUnpublished(LeaguePokemonTemplate $template): void
+    {
+        if (! $template->is_published) {
+            abort(404);
+        }
+    }
+
     private function abortIfPoolNotEditable(League $league): void
     {
         $allowed = $league->status === LeagueStatus::Registration
@@ -148,6 +158,7 @@ class LeaguePokemonAdminController extends Controller
         ApplyLeaguePokemonTemplateService $applyService,
     ): RedirectResponse {
         $this->abortIfPoolNotEditable($league);
+        $this->abortIfTemplateUnpublished($template);
         try {
             $applyService->apply($league, $template, $request->boolean('confirm_replace'));
         } catch (InvalidArgumentException $e) {

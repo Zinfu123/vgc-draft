@@ -5,7 +5,7 @@ import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 
 interface League {
@@ -374,6 +374,11 @@ const templateApplyError = computed(() => {
             <div class="border-b border-border pb-3">
                 <h2 class="text-xl font-semibold">League Pokémon Pool</h2>
                 <p class="mt-0.5 text-sm text-muted-foreground">Apply a template, import CSV, search the Pokédex, and edit costs. Replacing the whole pool requires confirmation and is blocked once picks or trades reference pool rows.</p>
+                <p class="mt-2 text-sm">
+                    Setting up a whole pool?
+                    <Link :href="route('leagues.admin.pool-builder', { league: league.id })" class="font-medium text-primary underline underline-offset-4">Open the Pool Builder</Link>
+                    to edit every cost in one grid, paste from a spreadsheet, or copy one of your past leagues.
+                </p>
             </div>
 
                 <div
