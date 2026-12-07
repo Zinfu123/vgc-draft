@@ -9,6 +9,7 @@ use App\Modules\League\Models\League;
 use App\Modules\Matches\Actions\CreateEditSetsAction;
 use App\Modules\Matches\Actions\ShowSetsAction;
 use App\Modules\Matches\Enums\ScheduleRequestStatus;
+use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\MatchMessage;
 use App\Modules\Matches\Models\MatchScheduleRequest;
 use App\Modules\Matches\Models\Set;
@@ -402,5 +403,23 @@ class MatchSetOperationsService implements MatchSetOperations
         }
 
         return null;
+    }
+
+    public function saveMatchConfig(int $leagueId, array $validated): void
+    {
+        $frequencyType = (int) $validated['frequency_type'];
+
+        $matchConfig = MatchConfig::query()->firstOrNew(['league_id' => $leagueId]);
+        $matchConfig->number_of_pools = (int) $validated['number_of_pools'];
+        $matchConfig->frequency_type = $frequencyType;
+        if ($frequencyType === 4) {
+            $matchConfig->frequency_value = (int) $validated['frequency_value'];
+        }
+
+        if ($matchConfig->exists) {
+            $matchConfig->require_team_match_pokepaste_before_results = true;
+        }
+
+        $matchConfig->save();
     }
 }

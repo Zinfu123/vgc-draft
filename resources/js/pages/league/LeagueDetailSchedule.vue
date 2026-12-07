@@ -183,7 +183,7 @@ type ScheduleTab = 'matches' | 'standings' | 'playoffs';
 
 const activeTab = ref<ScheduleTab>(props.scheduleView);
 
-// --- Playoffs bracket logic (mirrors LeagueDetailPlayoffs.vue) ---
+// --- Playoffs bracket logic ---
 
 const bracketSeedIds = ref<number[]>([]);
 

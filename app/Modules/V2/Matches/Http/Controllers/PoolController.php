@@ -3,22 +3,22 @@
 namespace App\Modules\V2\Matches\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Match\ManageLeagueMatchSetupRequest;
 use App\Kernel\Contracts\PoolOperations;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 class PoolController extends Controller
 {
-    public function create(Request $request, PoolOperations $poolOperations): RedirectResponse
+    public function create(ManageLeagueMatchSetupRequest $request, PoolOperations $poolOperations): RedirectResponse
     {
-        $leagueId = $poolOperations->createPools((int) $request->integer('league_id'));
+        $leagueId = $poolOperations->createPools($request->leagueId());
 
         return redirect()->route('leagues.detail', ['league' => $leagueId]);
     }
 
-    public function assignTeamsToPools(Request $request, PoolOperations $poolOperations): RedirectResponse
+    public function assignTeamsToPools(ManageLeagueMatchSetupRequest $request, PoolOperations $poolOperations): RedirectResponse
     {
-        $leagueId = $poolOperations->assignTeamsToPools((int) $request->integer('league_id'));
+        $leagueId = $poolOperations->assignTeamsToPools($request->leagueId());
 
         return redirect()->route('leagues.detail', ['league' => $leagueId]);
     }

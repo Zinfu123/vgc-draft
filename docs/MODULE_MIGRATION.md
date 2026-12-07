@@ -8,6 +8,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 **Next PR:** Phase 4 — `v2/pokepaste-add`
 
+**Remaining v1 controllers:** Pokepaste, MatchPrep, Dashboard, Calendar, Stats, and the League pool controllers (`LeaguePokemonAdminController`, `LeaguePokemonController`, `PoolTemplateCatalogController`).
+
 **Blocked:** none
 
 ## Dev environment workflow
@@ -53,7 +55,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 15 | `v2/playoffs-add` | merged | #28 | Preview at `/v2/leagues/{id}/admin/playoffs`; QA passed |
 | 16 | `v2/playoffs-cutover` | merged | #29 | Production admin playoffs serves v2; QA passed |
 | 17 | `v2/league-add` | merged | #30 | Preview at `/v2/leagues/{id}`; QA passed |
-| 18 | `v2/league-cutover` | in progress | — | Production `/leagues/*` serves v2 |
+| 18 | `v2/league-cutover` | merged | — | Production `/leagues/*` serves v2 |
+| 19 | `v2/league-wrap-up` | open | — | Match config on v2 Matches (admin-only `PUT /leagues/{id}/admin/match-config`); removed v1 `MatchConfigController` and orphaned League/match pages |
 
 ## Module status
 
@@ -67,7 +70,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | Matches | 3 | #24 | #25 | ☐ | yes | `/match` |
 | Trade | 3 | #26 | #27 | ☐ | yes | `/leagues/{id}/trades` |
 | Playoffs | 3 | #28 | #29 | ☐ | yes | `/leagues/{id}/admin/playoffs` |
-| League | 3 | #30 | in progress | ☐ | yes | `/leagues/{id}` |
+| League | 3 | #30 | merged | ☐ | partial (pool controllers remain) | `/leagues/{id}` |
 | Pokepaste | 4 | — | — | ☐ | ☐ | `/v2/pokepaste/{id}` |
 | MatchPrep | 4 | — | — | ☐ | ☐ | `/v2/match-prep` |
 | Dashboard | 4 | — | — | ☐ | ☐ | `/v2/dashboard` |
