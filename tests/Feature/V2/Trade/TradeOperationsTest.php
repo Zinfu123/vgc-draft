@@ -4,44 +4,44 @@ use App\Models\User;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('redirects v2 league trades index to production route', function () {
+it('no longer serves the v2 league trades index preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/leagues/42/trades')
-        ->assertRedirect('/leagues/42/trades');
+        ->assertNotFound();
 })->group('v2');
 
-it('redirects v2 league trades create to production route', function () {
+it('no longer serves the v2 league trades create preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/leagues/42/trades', ['offered' => [1], 'requested' => [2]])
-        ->assertRedirect('/leagues/42/trades');
+        ->assertNotFound();
 });
 
-it('redirects v2 league trades free-agency to production route', function () {
+it('no longer serves the v2 league trades free-agency preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/leagues/42/trades/free-agency', ['offered' => [1], 'requested' => [2]])
-        ->assertRedirect('/leagues/42/trades/free-agency');
+        ->assertNotFound();
 });
 
-it('redirects v2 league trades respond to production route', function () {
+it('no longer serves the v2 league trades respond preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->put('/v2/leagues/42/trades/7', ['action' => 'accept'])
-        ->assertRedirect('/leagues/42/trades/7');
+        ->assertNotFound();
 });
 
-it('redirects v2 league set-team-trades to production route', function () {
+it('no longer serves the v2 league set-team-trades preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->post('/v2/leagues/42/trades/set-team-trades', ['trades' => 3])
-        ->assertRedirect('/leagues/42/trades/set-team-trades');
+        ->assertNotFound();
 });
 
 it('registers trade module auditor', function () {
@@ -50,6 +50,6 @@ it('registers trade module auditor', function () {
         ->assertSuccessful();
 });
 
-it('requires auth for v2 trade routes', function () {
-    $this->get('/v2/leagues/1/trades')->assertRedirect(route('login'));
+it('requires auth for production trade routes', function () {
+    $this->get('/leagues/1/trades')->assertRedirect(route('login'));
 });

@@ -6,9 +6,9 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 **Integration branch:** `Dev` (Laravel Cloud dev environment)
 
-**Next PR:** League pool controllers cutover, then remove `/v2` scaffolding
+**Next PR:** lock the boundary (no HTTP controllers outside `app/Modules/V2`), then flatten V2 `Http/` into `app/Modules/{Name}/Http`
 
-**Remaining v1 controllers:** none. Next: remove `/v2` preview scaffolding.
+**Remaining v1 controllers:** none. `/v2` preview routes, the preview nav and `V2_PREVIEW_NAV` are removed.
 
 **Blocked:** none
 
@@ -29,10 +29,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 **Dev env checklist (Laravel Cloud):**
 
-- `APP_ENV=staging` (enables v2 preview nav by default)
-- Optional: `V2_PREVIEW_NAV=true` to force on; `false` to hide
 - Run migrations after deploy: `php artisan migrate --force`
-- Health check: `GET /v2` returns enabled modules JSON
+- Integrity check: `php artisan module:audit` (all modules) or `module:audit {Module}`
 
 ## PR queue
 
@@ -62,7 +60,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 22 | `v2/dashboard-calendar` | merged | #42 | Add + cutover: `DashboardOperations` + `CalendarOperations` contracts, `/dashboard` and `/calendar` serve v2 |
 | 23 | `v2/stats` | merged | #43 | Add + cutover: `UsageStatsPages` contract, `/usage-stats*` serves v2 |
 | 24 | `v2/league-pool-pages` | merged | #46 | `LeaguePoolPages` contract: league Pokémon page, pool template catalog and pool builder serve v2 |
-| 25 | `v2/league-pool-admin` | open | — | `LeaguePoolAdminOperations` contract: commissioner pool page serves v2; last v1 controller removed |
+| 25 | `v2/league-pool-admin` | merged | #48 | `LeaguePoolAdminOperations` contract: commissioner pool page serves v2; last v1 controller removed |
+| 26 | `v2/remove-preview-scaffolding` | open | — | Removed `/v2/*` redirect routes, `routes/v2.php`, preview nav (config, shared prop, banner), `V2_PREVIEW_NAV` |
 
 ## Module status
 
@@ -83,8 +82,6 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | Calendar | 4 | open | open | n/a (no own tables) | yes | `/calendar` |
 | Stats | 5 | open | open | ☐ | yes | `/usage-stats` |
 
-## V2 preview nav
+## Module providers
 
-Visible by default when `APP_ENV` is `local` or `staging`. Override with `V2_PREVIEW_NAV=true|false` in `.env` / Laravel Cloud env vars.
-
-Health check: `GET /v2` returns JSON with enabled modules.
+V2 module service providers are listed in `config('modules.v2.providers')` and registered by `ModuleServiceProvider`. Each one registers its module auditor for `module:audit`. There are no `/v2/*` routes any more.
