@@ -641,7 +641,7 @@ const submitAction = () => {
             <title>{{ props.league.name }} Draft</title>
         </Head>
 
-        <div class="mx-auto max-w-screen-2xl space-y-6 px-4 pt-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
+        <div class="mx-auto w-full max-w-[120rem] space-y-6 px-4 pt-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
             <LeagueSectionNav
                 :league-id="props.league.id"
                 section="draft"
@@ -1408,7 +1408,7 @@ const submitAction = () => {
                                     >(not eligible to ban)</span
                                 >
                             </div>
-                            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                            <div class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:gap-4">
                                 <div
                                     v-for="pokemon in filteredPokemon.filter((p) => p.cost === costHeader)"
                                     :key="pokemon.id"
@@ -1453,7 +1453,7 @@ const submitAction = () => {
 
                 <aside
                     v-if="props.userTeam"
-                    class="w-full shrink-0 space-y-2 lg:sticky lg:top-4 lg:w-64 xl:w-72"
+                    class="w-full shrink-0 space-y-2 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:w-64 lg:overflow-y-auto xl:w-72"
                 >
                     <p
                         v-if="wishlistPanelError"
