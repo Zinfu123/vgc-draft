@@ -90,6 +90,7 @@ class MatchSetOperationsService implements MatchSetOperations
 
         return [
             'set' => fn () => $set,
+            'league' => fn () => $league ? ['id' => $league->id, 'name' => $league->name] : null,
             'currentUserTeam' => fn () => $currentUserTeam,
             'matchPokepaste' => fn () => $matchPokepaste,
             'adminMatchPokepastes' => fn () => $adminMatchPokepastes,

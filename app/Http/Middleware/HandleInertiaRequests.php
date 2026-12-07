@@ -58,6 +58,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'awsUrl' => config('filesystems.disks.s3.url'),
+            'feedbackUrl' => config('app.feedback_url'),
             'notifications' => fn () => $request->user()
                 ? app(GetNotificationDataAction::class)($request->user())
                 : null,

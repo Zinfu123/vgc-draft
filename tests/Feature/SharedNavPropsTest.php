@@ -43,3 +43,19 @@ it('treats site admins listed by discord id the same as by email', function () {
     expect($admin->can('site-admin'))->toBeTrue()
         ->and($admin->can('manage-pool-templates'))->toBeTrue();
 });
+
+it('shares the feedback link when one is configured', function () {
+    config(['app.feedback_url' => 'https://example.test/feedback']);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('feedbackUrl', 'https://example.test/feedback'));
+});
+
+it('shares no feedback link when none is configured', function () {
+    config(['app.feedback_url' => null]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('feedbackUrl', null));
+});

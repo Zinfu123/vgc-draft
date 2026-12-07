@@ -32,6 +32,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Feedback link
+    |--------------------------------------------------------------------------
+    |
+    | Optional URL (form, Discord channel, mailto:) shown as "Send feedback"
+    | in the account menu. Leave empty to hide the link.
+    |
+    */
+
+    'feedback_url' => env('FEEDBACK_URL') ?: null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

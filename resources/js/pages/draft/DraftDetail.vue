@@ -406,6 +406,7 @@ const isClickable = (pokemon: Pokemon) => {
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Leagues', href: '/leagues' },
     { title: props.league.name, href: `/leagues/${props.league.id}` },
     { title: 'Draft', href: `/draft/${props.league.id}` },
 ];
