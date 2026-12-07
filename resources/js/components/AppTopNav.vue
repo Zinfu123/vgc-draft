@@ -41,7 +41,7 @@ const currentPageTitle = computed(() => contextTrail.value.at(-1)?.title ?? null
 <template>
     <header class="border-b border-sidebar-border/70 bg-background">
         <div class="flex h-14 items-center gap-2 px-3 sm:px-4 lg:gap-4 lg:px-6">
-            <MobileNavSheet class="lg:hidden" />
+            <MobileNavSheet />
 
             <Link
                 :href="route('dashboard')"

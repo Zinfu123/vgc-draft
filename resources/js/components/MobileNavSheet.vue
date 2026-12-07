@@ -24,7 +24,7 @@ onBeforeUnmount(() => removeNavigateListener());
 <template>
     <Sheet v-model:open="isOpen">
         <SheetTrigger
-            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
         >
             <Menu class="size-5" />
             <span class="sr-only">Open menu</span>
