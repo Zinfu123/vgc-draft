@@ -98,8 +98,10 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(League::class, LeaguePolicy::class);
 
-        Gate::define('manage-pool-templates', fn (User $user): bool => in_array(strtolower((string) $user->email), array_map('strtolower', config('app.site_admin_emails', [])), true)
+        Gate::define('site-admin', fn (User $user): bool => in_array(strtolower((string) $user->email), array_map('strtolower', config('app.site_admin_emails', [])), true)
             || ($user->discord_id !== null && in_array((string) $user->discord_id, config('app.site_admin_discord_ids', []), true)));
+
+        Gate::define('manage-pool-templates', fn (User $user): bool => $user->can('site-admin'));
 
         Event::listen(SocialiteWasCalled::class, \SocialiteProviders\Discord\DiscordExtendSocialite::class);
 

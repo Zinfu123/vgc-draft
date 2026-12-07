@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { appNavGroups } from '@/config/appNav';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { appReferenceNavItems } from '@/config/appNav';
 import { Link } from '@inertiajs/vue3';
 import { Library } from 'lucide-vue-next';
-import { computed } from 'vue';
 
-const referenceItems = computed(() => appNavGroups.find((g) => g.label === 'Reference')?.items ?? []);
+const referenceItems = appReferenceNavItems;
 </script>
 
 <template>
@@ -18,9 +24,7 @@ const referenceItems = computed(() => appNavGroups.find((g) => g.label === 'Refe
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" class="w-52">
-            <DropdownMenuLabel class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                References
-            </DropdownMenuLabel>
+            <DropdownMenuLabel class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"> References </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem v-for="item in referenceItems" :key="item.href" as-child>
                 <Link :href="item.href" class="flex w-full items-center gap-2">

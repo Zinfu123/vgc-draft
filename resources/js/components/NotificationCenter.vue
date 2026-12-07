@@ -1,39 +1,24 @@
 <script setup lang="ts">
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import UserMenuContent from '@/components/UserMenuContent.vue';
-import { useInitials } from '@/composables/useInitials';
-import type { NotificationCounts, NotificationItem, User } from '@/types';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import type { NotificationCounts, NotificationItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { CalendarClock, MessageSquare, RefreshCw, Swords } from 'lucide-vue-next';
+import { Bell, CalendarClock, MessageSquare, RefreshCw, Swords } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface Props {
-    user: User;
     notifications: NotificationCounts | null | undefined;
 }
 
 const props = defineProps<Props>();
 
-const { getInitials } = useInitials();
-
 type FilterType = 'all' | 'message' | 'trade' | 'schedule';
 const activeFilter = ref<FilterType>('all');
-
-const avatarSrc = computed(() => {
-    if (props.user.avatar && props.user.avatar !== '') {
-        return props.user.avatar;
-    }
-    return props.user.discord_avatar_url || null;
-});
 
 const totalUnread = computed(() => {
     if (!props.notifications) {
         return 0;
     }
-    return (
-        props.notifications.unread_messages + props.notifications.pending_trades + props.notifications.pending_schedules
-    );
+    return props.notifications.unread_messages + props.notifications.pending_trades + props.notifications.pending_schedules;
 });
 
 const filteredItems = computed<NotificationItem[]>(() => {
@@ -100,18 +85,14 @@ function formatTime(isoString: string): string {
 <template>
     <DropdownMenu>
         <DropdownMenuTrigger
-            class="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            class="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-            <Avatar class="size-8 overflow-hidden rounded-full">
-                <AvatarImage v-if="avatarSrc" :src="avatarSrc" :alt="user.name" />
-                <AvatarFallback class="rounded-full bg-neutral-200 text-xs font-semibold text-black dark:bg-neutral-700 dark:text-white">
-                    {{ getInitials(user.name) }}
-                </AvatarFallback>
-            </Avatar>
+            <Bell class="size-5" />
+            <span class="sr-only">Notifications</span>
 
             <span
                 v-if="totalUnread > 0"
-                class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white"
+                class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] leading-none font-bold text-white"
             >
                 {{ totalUnread > 99 ? '99+' : totalUnread }}
             </span>
@@ -125,16 +106,14 @@ function formatTime(isoString: string): string {
                     :key="filter.value"
                     class="flex items-center gap-1.5 rounded-t-md px-3 py-2 text-xs font-medium transition-colors"
                     :class="
-                        activeFilter === filter.value
-                            ? 'border-b-2 border-primary text-foreground'
-                            : 'text-muted-foreground hover:text-foreground'
+                        activeFilter === filter.value ? 'border-b-2 border-primary text-foreground' : 'text-muted-foreground hover:text-foreground'
                     "
                     @click="activeFilter = filter.value"
                 >
                     {{ filter.label }}
                     <span
                         v-if="filterCounts[filter.value] > 0"
-                        class="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white"
+                        class="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] leading-none font-bold text-white"
                     >
                         {{ filterCounts[filter.value] }}
                     </span>
@@ -165,13 +144,6 @@ function formatTime(isoString: string): string {
                         {{ formatTime(item.created_at) }}
                     </span>
                 </Link>
-            </div>
-
-            <DropdownMenuSeparator />
-
-            <!-- User menu at bottom -->
-            <div class="p-1">
-                <UserMenuContent :user="user" />
             </div>
         </DropdownMenuContent>
     </DropdownMenu>

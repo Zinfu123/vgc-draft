@@ -186,6 +186,7 @@ const props = defineProps<{
     freeAgencyPool: PoolMon[];
     freeTradeWindowEndsAt: string | null;
     nextSet: NextSet | null;
+    isLeagueActive: boolean;
     leagueTransactions: Trade[];
     team_sets_by_round: TeamSetsByRound;
 }>(); 
@@ -613,7 +614,7 @@ if (isReverbBroadcastClientConfigured) {
                     <!-- Action button bar -->
                     <div v-if="selected_team" class="flex shrink-0 flex-wrap items-center gap-2">
                         <!-- Trade sheet trigger — only for the logged-in user's own team -->
-                        <Sheet v-if="userTradesTeam" v-model:open="tradeSheetOpen">
+                        <Sheet v-if="userTradesTeam && isLeagueActive" v-model:open="tradeSheetOpen">
                             <SheetTrigger as-child>
                                 <Button size="sm" variant="default">Trade</Button>
                             </SheetTrigger>
@@ -885,7 +886,7 @@ if (isReverbBroadcastClientConfigured) {
                         </Sheet>
 
                         <!-- Pending Trades sheet trigger -->
-                        <Sheet v-if="userTradesTeam" v-model:open="pendingSheetOpen">
+                        <Sheet v-if="userTradesTeam && isLeagueActive" v-model:open="pendingSheetOpen">
                             <SheetTrigger as-child>
                                 <Button size="sm" variant="outline" class="relative">
                                     <Bell class="size-3.5" />

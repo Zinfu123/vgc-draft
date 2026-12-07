@@ -179,7 +179,9 @@ class LeagueOperationsService implements LeagueOperations
 
         $freeAgencyPool = ($this->readLeaguePokemonAction)(['league_id' => $leagueId, 'command' => 'available']);
 
-        $nextSet = $selectedTeamId !== null
+        $isLeagueActive = $league->status->isActive();
+
+        $nextSet = $selectedTeamId !== null && $isLeagueActive
             ? Set::query()
                 ->where('league_id', $leagueId)
                 ->where(function ($q) use ($selectedTeamId): void {
@@ -252,6 +254,7 @@ class LeagueOperationsService implements LeagueOperations
             'freeAgencyPool' => $freeAgencyPool,
             'freeTradeWindowEndsAt' => $league->freeTradeWindowEndsAt()?->toIso8601String(),
             'nextSet' => $nextSetData,
+            'isLeagueActive' => $isLeagueActive,
             'leagueTransactions' => $leagueTransactions,
             'team_sets_by_round' => $selectedTeamId !== null
                 ? ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'team_by_round', 'team_id' => $selectedTeamId])

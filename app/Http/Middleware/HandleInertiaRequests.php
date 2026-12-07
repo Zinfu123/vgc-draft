@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),
+                'isSiteAdmin' => $request->user()?->can('site-admin') ?? false,
             ],
             'ziggy' => [
                 ...(new Ziggy)->toArray(),
@@ -61,7 +62,7 @@ class HandleInertiaRequests extends Middleware
                 ? app(GetNotificationDataAction::class)($request->user())
                 : null,
             'v2Preview' => fn (): array => [
-                'visible' => V2PreviewNav::isVisible(),
+                'visible' => V2PreviewNav::isVisible() && ($request->user()?->can('site-admin') ?? false),
                 'links' => V2PreviewNav::links(),
             ],
         ];

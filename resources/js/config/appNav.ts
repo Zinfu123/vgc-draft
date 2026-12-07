@@ -22,4 +22,10 @@ export const appNavGroups: NavMainGroup[] = [
     },
 ];
 
+/** Items shown as icon buttons in the top bar. */
+export const appQuickNavItems = appNavGroups[0].items.filter((item) => item.href !== '/match-prep');
+
+/** Items shown in the References dropdown. */
+export const appReferenceNavItems = appNavGroups.find((group) => group.label === 'Reference')?.items ?? [];
+
 export const appNavFlatItems = appNavGroups.flatMap((g) => g.items);
