@@ -8,7 +8,6 @@ use App\Modules\League\Controllers\LeaguePokemonController;
 use App\Modules\League\Controllers\LeaguePoolBuilderController;
 use App\Modules\League\Controllers\PoolTemplateCatalogController;
 use App\Modules\MatchPrep\Controllers\MatchPrepController;
-use App\Modules\Pokepaste\Controllers\PokepasteController;
 use App\Modules\Stats\Controllers\PokemonUsageStatsController;
 use App\Modules\V2\Draft\Http\Controllers\DraftController;
 use App\Modules\V2\League\Http\Controllers\LeagueController;
@@ -23,6 +22,7 @@ use App\Modules\V2\Playoffs\Http\Controllers\PlayoffController;
 use App\Modules\V2\Pokedex\Http\Controllers\PokedexAbilityController;
 use App\Modules\V2\Pokedex\Http\Controllers\PokedexController;
 use App\Modules\V2\Pokedex\Http\Controllers\PokedexItemController;
+use App\Modules\V2\Pokepaste\Http\Controllers\PokepasteController;
 use App\Modules\V2\TeamCoverage\Http\Controllers\TeamCoveragePlannerController;
 use App\Modules\V2\Teams\Http\Controllers\TeamController;
 use App\Modules\V2\Trade\Http\Controllers\TradeController;
@@ -195,12 +195,12 @@ Route::prefix('match')->group(function () {
 
 });
 
-Route::get('/pokepaste/{pokepaste}', [PokepasteController::class, 'show'])->name('pokepaste.show');
+Route::get('/pokepaste/{pokepaste}', [PokepasteController::class, 'show'])->whereNumber('pokepaste')->name('pokepaste.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::put('/pokepaste/{pokepaste}', [PokepasteController::class, 'update'])->name('pokepaste.update');
-    Route::patch('/pokepaste/{pokepaste}/details-visible', [PokepasteController::class, 'updateDetailsVisible'])->name('pokepaste.update-details-visible');
-    Route::post('/pokepaste/{pokepaste}/parse', [PokepasteController::class, 'parse'])->name('pokepaste.parse');
+    Route::put('/pokepaste/{pokepaste}', [PokepasteController::class, 'update'])->whereNumber('pokepaste')->name('pokepaste.update');
+    Route::patch('/pokepaste/{pokepaste}/details-visible', [PokepasteController::class, 'updateDetailsVisible'])->whereNumber('pokepaste')->name('pokepaste.update-details-visible');
+    Route::post('/pokepaste/{pokepaste}/parse', [PokepasteController::class, 'parse'])->whereNumber('pokepaste')->name('pokepaste.parse');
 });
 
 Route::prefix('pools')->group(function () {

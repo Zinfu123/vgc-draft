@@ -6,9 +6,9 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 **Integration branch:** `Dev` (Laravel Cloud dev environment)
 
-**Next PR:** Phase 4 — `v2/pokepaste-add`
+**Next PR:** Phase 4 — MatchPrep (add + cutover in one PR)
 
-**Remaining v1 controllers:** Pokepaste, MatchPrep, Dashboard, Calendar, Stats, and the League pool controllers (`LeaguePokemonAdminController`, `LeaguePokemonController`, `PoolTemplateCatalogController`).
+**Remaining v1 controllers:** MatchPrep, Dashboard, Calendar, Stats, and the League pool controllers (`LeaguePokemonAdminController`, `LeaguePokemonController`, `PoolTemplateCatalogController`).
 
 **Blocked:** none
 
@@ -56,7 +56,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 16 | `v2/playoffs-cutover` | merged | #29 | Production admin playoffs serves v2; QA passed |
 | 17 | `v2/league-add` | merged | #30 | Preview at `/v2/leagues/{id}`; QA passed |
 | 18 | `v2/league-cutover` | merged | — | Production `/leagues/*` serves v2 |
-| 19 | `v2/league-wrap-up` | open | — | Match config on v2 Matches (admin-only `PUT /leagues/{id}/admin/match-config`); removed v1 `MatchConfigController` and orphaned League/match pages |
+| 19 | `v2/league-wrap-up` | merged | #36 | Match config on v2 Matches (admin-only `PUT /leagues/{id}/admin/match-config`); removed v1 `MatchConfigController` and orphaned League/match pages |
+| 20 | `v2/pokepaste` | open | — | Add + cutover in one PR: `PokepasteOperations` contract, production `/pokepaste/*` serves v2; no `/v2` preview (preview shims are being removed) |
 
 ## Module status
 
@@ -71,7 +72,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | Trade | 3 | #26 | #27 | ☐ | yes | `/leagues/{id}/trades` |
 | Playoffs | 3 | #28 | #29 | ☐ | yes | `/leagues/{id}/admin/playoffs` |
 | League | 3 | #30 | merged | ☐ | partial (pool controllers remain) | `/leagues/{id}` |
-| Pokepaste | 4 | — | — | ☐ | ☐ | `/v2/pokepaste/{id}` |
+| Pokepaste | 4 | open | open | ☐ | yes | `/pokepaste/{id}` |
 | MatchPrep | 4 | — | — | ☐ | ☐ | `/v2/match-prep` |
 | Dashboard | 4 | — | — | ☐ | ☐ | `/v2/dashboard` |
 | Calendar | 4 | — | — | ☐ | ☐ | `/v2/calendar` |
