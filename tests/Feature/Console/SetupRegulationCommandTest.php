@@ -115,7 +115,7 @@ it('names a new version group after its PokemonGame case', function () {
         ->doesntExpectOutputToContain('No PokemonGame enum case')
         ->assertSuccessful();
 
-    expect(VersionGroup::query()->where('slug', 'champions-reg-ma')->value('name'))->toBe('Pokémon Champions');
+    expect(VersionGroup::query()->where('slug', 'champions-reg-ma')->value('name'))->toBe('Pokémon Champions (Reg MA)');
 });
 
 it('runs the showdown generator when asked', function () {

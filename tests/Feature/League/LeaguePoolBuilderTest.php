@@ -80,12 +80,13 @@ it('shows the pool builder with legal pokemon, the current pool and copy sources
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('league/admin/LeaguePoolBuilder')
             ->where('editable', true)
-            ->has('catalog', 3)
+            ->has('catalog', 4)
             ->where('catalog.0.name', 'mewtwo')
             ->where('catalog.0.legal', false)
             ->where('catalog.1.name', 'rotom')
             ->where('catalog.1.generation', 4)
-            ->where('catalog.2.bst', 350)
+            ->where('catalog.2.name', 'rotom-wash')
+            ->where('catalog.3.bst', 350)
             ->has('pool', 2)
             ->has('copyableLeagues', 1)
             ->where('copyableLeagues.0.id', $pastLeague->id)
@@ -174,7 +175,7 @@ it('parses pasted spreadsheet rows by name, showdown id and dex number', functio
     $hands = poolBuilderDex('iron-hands', 992);
     $urshifu = poolBuilderDex('urshifu-rapid-strike', 892.1, 'urshifurapidstrike');
     $rotom = poolBuilderDex('rotom', 479);
-    poolBuilderDex('rotom-wash', 479.1);
+    $wash = poolBuilderDex('rotom-wash', 479.1);
 
     $text = "Pokemon,Cost\nIron Hands, 15\n12\tUrshifu-Rapid-Strike\nIronHands - 9\nRotom-Wash: 7\n479,3\nMissingno, 4\nJust a name";
 
@@ -187,7 +188,7 @@ it('parses pasted spreadsheet rows by name, showdown id and dex number', functio
             [$hands->id, 15],
             [$urshifu->id, 12],
             [$hands->id, 9],
-            [$rotom->id, 7],
+            [$wash->id, 7],
             [$rotom->id, 3],
         ])
         ->and(collect($response->json('unmatched'))->pluck('line')->all())->toBe([7, 8]);
@@ -206,7 +207,7 @@ it('loads a published template and another league pool as starting points', func
     $this->actingAs($owner)
         ->getJson(route('leagues.admin.pool-builder.template-source', ['league' => $league->id, 'template' => $template->id]))
         ->assertSuccessful()
-        ->assertExactJson(['rows' => [['pokedex_id' => $rotom->id, 'cost' => 9]]]);
+        ->assertExactJson(['rows' => [['pokedex_id' => $rotom->id, 'cost' => 5], ['pokedex_id' => $wash->id, 'cost' => 9]]]);
 
     $template->update(['is_published' => false]);
     $this->actingAs($owner)
@@ -285,7 +286,7 @@ it('filters the catalog by another regulation when asked', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('regulation', 'champions-reg-ma')
             ->where('leagueRegulation', 'scarlet-violet')
-            ->where('gameName', 'Pokémon Champions')
+            ->where('gameName', 'Pokémon Champions (Reg MA)')
             ->has('regulations', 2)
             ->has('catalog', 1)
             ->where('catalog.0.id', $champions->id));
