@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Link, router } from '@inertiajs/vue3';
-import { BarChart3, CalendarDays, Ellipsis, Gavel, LayoutDashboard, ListOrdered, type LucideIcon, Repeat, Sparkles, Users } from 'lucide-vue-next';
+import {
+    BarChart3,
+    CalendarDays,
+    Ellipsis,
+    Gavel,
+    LayoutDashboard,
+    ListOrdered,
+    type LucideIcon,
+    Repeat,
+    Shield,
+    Sparkles,
+    Users,
+} from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
-export type LeagueSection = 'dashboard' | 'draft' | 'rosters' | 'schedule' | 'pokemon' | 'stats' | 'trades' | 'match-prep' | 'commissioner';
+export type LeagueSection = 'dashboard' | 'team' | 'draft' | 'rosters' | 'schedule' | 'pokemon' | 'stats' | 'trades' | 'match-prep' | 'commissioner';
 
 interface SectionLink {
     value: LeagueSection;
@@ -20,12 +32,15 @@ const props = defineProps<{
     isAdmin: boolean;
     /** A finished draft opens the recap page; otherwise the Draft tab opens the live board. */
     draftCompleted: boolean;
+    /** Whether the viewer coaches a team here; the team tab reads "My team" for coaches and "Teams" otherwise. */
+    hasTeam?: boolean;
 }>();
 
 const sections = computed<SectionLink[]>(() => {
     const league = { league: props.leagueId };
     const all: SectionLink[] = [
         { value: 'dashboard', label: 'Overview', href: route('leagues.dashboard', league), icon: LayoutDashboard },
+        { value: 'team', label: props.hasTeam === false ? 'Teams' : 'My team', href: route('leagues.team', league), icon: Shield },
         {
             value: 'draft',
             label: 'Draft',

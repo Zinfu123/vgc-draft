@@ -168,7 +168,7 @@ class GetNotificationDataAction
                 'type' => 'trade',
                 'title' => 'Trade offer from '.($trade->requestingTeam?->name ?? 'Unknown'),
                 'body' => 'Pending trade offer — click to review.',
-                'href' => route('leagues.dashboard', ['league' => $trade->league_id]),
+                'href' => route('leagues.team', ['league' => $trade->league_id]),
                 'created_at' => $trade->created_at?->toISOString() ?? '',
             ])
             ->all();

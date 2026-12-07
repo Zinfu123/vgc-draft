@@ -81,6 +81,7 @@ Route::prefix('leagues')->group(function () {
     Route::get('/create-edit', [LeagueController::class, 'createEditShow'])->middleware(['auth', 'verified'])->name('leagues.create-edit');
     Route::get('/{league}', [LeagueController::class, 'show'])->middleware(['auth', 'verified'])->name('leagues.detail');
     Route::get('/{league}/dashboard', [LeagueController::class, 'showDashboard'])->middleware(['auth', 'verified'])->name('leagues.dashboard');
+    Route::get('/{league}/team', [LeagueController::class, 'showTeam'])->middleware(['auth', 'verified'])->name('leagues.team');
     Route::get('/{league}/rosters', [LeagueController::class, 'showTeams'])->middleware(['auth', 'verified'])->name('leagues.rosters');
     Route::get('/{league}/schedule', [LeagueController::class, 'showSchedule'])->middleware(['auth', 'verified'])->name('leagues.schedule');
     // Legacy redirects — keep named routes working for any existing links

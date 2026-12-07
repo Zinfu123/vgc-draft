@@ -31,7 +31,7 @@ class TeamController extends Controller
     {
         $target = $teamOperations->showRedirectTarget($team_id);
 
-        return redirect()->route('leagues.dashboard', [
+        return redirect()->route('leagues.team', [
             'league' => $target['league_id'],
             'team' => $target['team_id'],
         ]);

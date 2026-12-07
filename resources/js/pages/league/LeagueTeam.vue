@@ -1,23 +1,18 @@
 <script setup lang="ts">
+import LeagueDeadlineNotices from '@/components/league/LeagueDeadlineNotices.vue';
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
+import NextMatchCard from '@/components/league/NextMatchCard.vue';
 import PokemonCard from '@/components/pokemon/PokemonCard.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
-} from '@/components/ui/sheet';
+import { Input } from '@/components/ui/input';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { isReverbBroadcastClientConfigured } from '@/lib/broadcasting';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { useEchoPublic } from '@laravel/echo-vue';
-import { ArrowRight, Bell, CalendarClock, Clock, Flag, MessageSquare, RadioTower, Swords } from 'lucide-vue-next';
-import { computed, ref, watch } from 'vue';
+import { ArrowRight, Bell } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
 
 interface League {
     id: number;
@@ -187,50 +182,12 @@ const props = defineProps<{
     freeTradeWindowEndsAt: string | null;
     nextSet: NextSet | null;
     isLeagueActive: boolean;
-    leagueTransactions: Trade[];
     team_sets_by_round: TeamSetsByRound;
-}>(); 
+}>();
 
 const currentUser = usePage().props.auth.user as { id?: number; discord_id?: string | null } | null;
 
-const isViewingOwnTeam = computed(
-    () => props.userTradesTeam !== null && props.selected_team_id === props.userTradesTeam.id,
-);
-
-const tradeDeadlinePassed = computed(() => {
-    if (!props.league.trade_deadline_at) return false;
-    return new Date(props.league.trade_deadline_at) <= new Date();
-});
-
-const freeTradeWindowPassed = computed(() => {
-    if (!props.freeTradeWindowEndsAt) {
-        return false;
-    }
-
-    return new Date(props.freeTradeWindowEndsAt) <= new Date();
-});
-
-function formatDeadline(dateStr: string): string {
-    return new Date(dateStr).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
-}
-
-function formatDeadlineEastern(dateStr: string): string {
-    return new Date(dateStr).toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZone: 'America/New_York',
-        timeZoneName: 'short',
-    });
-}
+const isViewingOwnTeam = computed(() => props.userTradesTeam !== null && props.selected_team_id === props.userTradesTeam.id);
 
 // --- Team picker ---
 function winPct(wins: number, losses: number): string {
@@ -244,7 +201,7 @@ function winPct(wins: number, losses: number): string {
 
 function onTeamChange(event: Event): void {
     const target = event.target as HTMLSelectElement;
-    router.get(route('leagues.dashboard', { league: props.league.id }), { team: parseInt(target.value, 10) }, { preserveScroll: true });
+    router.get(route('leagues.team', { league: props.league.id }), { team: parseInt(target.value, 10) }, { preserveScroll: true });
 }
 
 const sortedSetRounds = computed(() =>
@@ -419,13 +376,10 @@ const faCanCoverShortfall = computed(() => {
     return (props.userTradesTeam?.draft_points ?? 0) >= faPointsShortfall.value;
 });
 
-const faTradeValid = computed(
-    () => faForm.requested_pokemon_ids.length > 0 && faCanCoverShortfall.value,
-);
+const faTradeValid = computed(() => faForm.requested_pokemon_ids.length > 0 && faCanCoverShortfall.value);
 
 const teamTradeValid = computed(() => {
-    const hasOffer =
-        tradeForm.offered_pokemon_ids.length > 0 || (tradeForm.offered_draft_points ?? 0) > 0;
+    const hasOffer = tradeForm.offered_pokemon_ids.length > 0 || (tradeForm.offered_draft_points ?? 0) > 0;
     const hasRequest = tradeForm.requested_pokemon_ids.length > 0;
     const canAffordPoints = (tradeForm.offered_draft_points ?? 0) <= (props.userTradesTeam?.draft_points ?? 0);
 
@@ -460,71 +414,7 @@ function submitFaTrade(): void {
 }
 
 function respondToTrade(trade: Trade, response: 'accepted' | 'declined' | 'cancelled'): void {
-    router.put(
-        route('leagues.trades.respond', { league: props.league.id, trade: trade.id }),
-        { response },
-        { preserveScroll: true },
-    );
-}
-
-function tradeTransactionLabel(trade: Trade): string {
-    if (trade.counterparty === 'free_agency') {
-        const offered = trade.offered_pokemon.map((tp) => tp.league_pokemon?.name).filter(Boolean).join(', ');
-        const taken = trade.requested_pokemon.map((tp) => tp.league_pokemon?.name).filter(Boolean).join(', ');
-        const parts: string[] = [];
-        if (offered) {
-            parts.push(`dropped ${offered}`);
-        }
-
-        if (taken) {
-            parts.push(`picked up ${taken}`);
-        }
-
-        if (trade.draft_points_delta != null && trade.draft_points_delta < 0) {
-            parts.push(`spent ${Math.abs(trade.draft_points_delta)} draft pts`);
-        } else if (trade.draft_points_delta != null && trade.draft_points_delta > 0) {
-            parts.push(`gained ${trade.draft_points_delta} draft pts`);
-        }
-
-        return parts.join('; ');
-    }
-
-    const offeredParts: string[] = trade.offered_pokemon.map((tp) => tp.league_pokemon?.name).filter(Boolean) as string[];
-    if (trade.draft_points_delta != null && trade.draft_points_delta < 0) {
-        offeredParts.push(`${Math.abs(trade.draft_points_delta)} draft pts`);
-    }
-    const offered = offeredParts.join(', ');
-    const received = trade.requested_pokemon.map((tp) => tp.league_pokemon?.name).filter(Boolean).join(', ');
-    if (offered && received) {
-        return `${offered} ↔ ${received}`;
-    }
-
-    if (offered) {
-        return `offered ${offered}`;
-    }
-
-    return received ? `received ${received}` : '—';
-}
-
-function relativeTime(dateStr: string): string {
-    const diff = (Date.now() - new Date(dateStr).getTime()) / 1000;
-    if (diff < 60) {
-        return 'just now';
-    }
-
-    if (diff < 3600) {
-        return `${Math.floor(diff / 60)}m ago`;
-    }
-
-    if (diff < 86400) {
-        return `${Math.floor(diff / 3600)}h ago`;
-    }
-
-    if (diff < 604800) {
-        return `${Math.floor(diff / 86400)}d ago`;
-    }
-
-    return new Date(dateStr).toLocaleDateString();
+    router.put(route('leagues.trades.respond', { league: props.league.id, trade: trade.id }), { response }, { preserveScroll: true });
 }
 
 // --- Free agency pool filters ---
@@ -548,26 +438,8 @@ const filteredFreeAgencyPool = computed(() => {
     });
 });
 
-// --- League Activity pagination ---
-const activityPageSize = 8;
-const activityPage = ref(1);
-
-const totalActivityPages = computed(() => Math.ceil(props.leagueTransactions.length / activityPageSize));
-
-const paginatedTransactions = computed(() =>
-    props.leagueTransactions.slice((activityPage.value - 1) * activityPageSize, activityPage.value * activityPageSize),
-);
-
-watch(() => props.leagueTransactions, () => {
-    activityPage.value = 1;
-});
-
 // --- Real-time updates ---
 if (isReverbBroadcastClientConfigured) {
-    useEchoPublic(`league.transactions.${props.league.id}`, 'LeagueTransactionEvent', () => {
-        router.reload({ only: ['leagueTransactions'], preserveScroll: true });
-    });
-
     if (props.userTradesTeam) {
         useEchoPublic(`trade.pending.${props.userTradesTeam.id}`, 'TradePendingEvent', () => {
             router.reload({ only: ['trades'], preserveScroll: true });
@@ -577,20 +449,12 @@ if (isReverbBroadcastClientConfigured) {
 </script>
 
 <template>
-    <LeagueDetailLayout
-        :league="league"
-        section="dashboard"
-        :teams="teams"
-        :draft="draft"
-        :adminFlag="adminFlag"
-        :matchConfig="matchConfig"
-    >
+    <LeagueDetailLayout :league="league" section="dashboard" :teams="teams" :draft="draft" :adminFlag="adminFlag" :matchConfig="matchConfig">
         <Head :title="`Dashboard · ${league.name}`" />
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <!-- ─── Left column (2/3) ─── -->
             <div class="flex flex-col gap-6 lg:col-span-2">
-
                 <!-- Team picker + action button bar -->
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
@@ -600,13 +464,11 @@ if (isReverbBroadcastClientConfigured) {
                         <div v-if="teams.length > 1" class="shrink-0">
                             <select
                                 :value="selected_team_id ?? undefined"
-                                class="rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring dark:bg-background"
+                                class="rounded-md border border-input bg-background px-3 py-1.5 text-sm shadow-sm transition-colors focus:ring-2 focus:ring-ring focus:outline-none dark:bg-background"
                                 aria-label="View a different team"
                                 @change="onTeamChange"
                             >
-                                <option v-for="team in teams" :key="team.id" :value="team.id">
-                                    {{ team.name }} ({{ team.coach }})
-                                </option>
+                                <option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }} ({{ team.coach }})</option>
                             </select>
                         </div>
                     </div>
@@ -632,12 +494,24 @@ if (isReverbBroadcastClientConfigured) {
                                         v-if="!currentUser?.discord_id"
                                         class="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                                     >
-                                        <svg class="mt-0.5 h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                                        <svg
+                                            class="mt-0.5 h-3.5 w-3.5 shrink-0"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke-width="2"
+                                            stroke="currentColor"
+                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+                                            />
                                         </svg>
                                         <span>
                                             Connect Discord before trading.
-                                            <a :href="route('profile.edit')" class="font-semibold underline underline-offset-2 hover:no-underline">Profile Settings</a>
+                                            <a :href="route('profile.edit')" class="font-semibold underline underline-offset-2 hover:no-underline"
+                                                >Profile Settings</a
+                                            >
                                         </span>
                                     </div>
 
@@ -672,28 +546,34 @@ if (isReverbBroadcastClientConfigured) {
 
                                 <!-- Scrollable form area -->
                                 <div class="flex-1 overflow-y-auto px-6 py-5">
-
                                     <!-- Trade with team form -->
                                     <div v-if="activeTradeTab === 'team'" class="flex flex-col gap-4">
                                         <div>
                                             <label class="mb-1.5 block text-sm font-medium">Select opposing team</label>
                                             <select
                                                 v-model="selectedTargetTeamId"
-                                                class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring dark:bg-background"
+                                                class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none dark:bg-background"
                                                 @change="onTargetTeamChange"
                                             >
                                                 <option :value="null" disabled>Choose a team…</option>
                                                 <option v-for="team in leagueTeamsForTrades" :key="team.id" :value="team.id">
-                                                    {{ team.name }} ({{ team.coach }}) — {{ team.trades }} trade{{ team.trades === 1 ? '' : 's' }} left
+                                                    {{ team.name }} ({{ team.coach }}) — {{ team.trades }} trade{{
+                                                        team.trades === 1 ? '' : 's'
+                                                    }}
+                                                    left
                                                 </option>
                                             </select>
-                                            <p v-if="tradeForm.errors.target_team_id" class="mt-1 text-sm text-destructive">{{ tradeForm.errors.target_team_id }}</p>
+                                            <p v-if="tradeForm.errors.target_team_id" class="mt-1 text-sm text-destructive">
+                                                {{ tradeForm.errors.target_team_id }}
+                                            </p>
                                         </div>
 
                                         <template v-if="selectedTargetTeam">
                                             <div>
                                                 <p class="mb-2 text-sm font-medium">Your Pokémon to offer</p>
-                                                <p v-if="tradeForm.errors.offered_pokemon_ids" class="mb-2 text-sm text-destructive">{{ tradeForm.errors.offered_pokemon_ids }}</p>
+                                                <p v-if="tradeForm.errors.offered_pokemon_ids" class="mb-2 text-sm text-destructive">
+                                                    {{ tradeForm.errors.offered_pokemon_ids }}
+                                                </p>
                                                 <div class="flex flex-wrap gap-2">
                                                     <button
                                                         v-for="poke in userTradesTeam.pokemon"
@@ -707,11 +587,18 @@ if (isReverbBroadcastClientConfigured) {
                                                         ]"
                                                         @click="toggleOffered(poke.id)"
                                                     >
-                                                        <img v-if="poke.pokemon?.sprite_url" :src="poke.pokemon.sprite_url" :alt="poke.name" class="size-5 object-contain" />
+                                                        <img
+                                                            v-if="poke.pokemon?.sprite_url"
+                                                            :src="poke.pokemon.sprite_url"
+                                                            :alt="poke.name"
+                                                            class="size-5 object-contain"
+                                                        />
                                                         {{ poke.name }}
                                                     </button>
                                                 </div>
-                                                <p v-if="userTradesTeam.pokemon.length === 0" class="text-sm text-muted-foreground">No Pokémon on your team.</p>
+                                                <p v-if="userTradesTeam.pokemon.length === 0" class="text-sm text-muted-foreground">
+                                                    No Pokémon on your team.
+                                                </p>
                                                 <div class="mt-3 flex flex-col gap-1.5">
                                                     <label class="text-sm font-medium" for="offered_draft_points">Or offer draft points</label>
                                                     <Input
@@ -724,15 +611,21 @@ if (isReverbBroadcastClientConfigured) {
                                                         placeholder="0"
                                                     />
                                                     <p class="text-xs text-muted-foreground">
-                                                        You have <span class="font-medium text-foreground">{{ userTradesTeam.draft_points }}</span> draft points available.
+                                                        You have
+                                                        <span class="font-medium text-foreground">{{ userTradesTeam.draft_points }}</span> draft
+                                                        points available.
                                                     </p>
-                                                    <p v-if="tradeForm.errors.offered_draft_points" class="text-sm text-destructive">{{ tradeForm.errors.offered_draft_points }}</p>
+                                                    <p v-if="tradeForm.errors.offered_draft_points" class="text-sm text-destructive">
+                                                        {{ tradeForm.errors.offered_draft_points }}
+                                                    </p>
                                                 </div>
                                             </div>
 
                                             <div>
                                                 <p class="mb-2 text-sm font-medium">Request from {{ selectedTargetTeam.name }}</p>
-                                                <p v-if="tradeForm.errors.requested_pokemon_ids" class="mb-2 text-sm text-destructive">{{ tradeForm.errors.requested_pokemon_ids }}</p>
+                                                <p v-if="tradeForm.errors.requested_pokemon_ids" class="mb-2 text-sm text-destructive">
+                                                    {{ tradeForm.errors.requested_pokemon_ids }}
+                                                </p>
                                                 <div class="flex flex-wrap gap-2">
                                                     <button
                                                         v-for="poke in selectedTargetTeam.pokemon"
@@ -746,27 +639,33 @@ if (isReverbBroadcastClientConfigured) {
                                                         ]"
                                                         @click="toggleRequested(poke.id)"
                                                     >
-                                                        <img v-if="poke.pokemon?.sprite_url" :src="poke.pokemon.sprite_url" :alt="poke.name" class="size-5 object-contain" />
+                                                        <img
+                                                            v-if="poke.pokemon?.sprite_url"
+                                                            :src="poke.pokemon.sprite_url"
+                                                            :alt="poke.name"
+                                                            class="size-5 object-contain"
+                                                        />
                                                         {{ poke.name }}
                                                     </button>
                                                 </div>
-                                                <p v-if="selectedTargetTeam.pokemon.length === 0" class="text-sm text-muted-foreground">No Pokémon on this team.</p>
+                                                <p v-if="selectedTargetTeam.pokemon.length === 0" class="text-sm text-muted-foreground">
+                                                    No Pokémon on this team.
+                                                </p>
                                             </div>
 
                                             <div class="flex items-center justify-between gap-4 border-t border-border pt-4">
                                                 <p class="text-xs text-muted-foreground">
                                                     Offering {{ tradeForm.offered_pokemon_ids.length }} Pokémon
-                                                    <span v-if="(tradeForm.offered_draft_points ?? 0) > 0"> + {{ tradeForm.offered_draft_points }} draft pts</span>
+                                                    <span v-if="(tradeForm.offered_draft_points ?? 0) > 0">
+                                                        + {{ tradeForm.offered_draft_points }} draft pts</span
+                                                    >
                                                     · Requesting {{ tradeForm.requested_pokemon_ids.length }}
                                                     <span v-if="tradeForm.requested_pokemon_ids.length > 0">
-                                                        (costs {{ tradeForm.requested_pokemon_ids.length }} of your {{ userTradesTeam.trades }} remaining)
+                                                        (costs {{ tradeForm.requested_pokemon_ids.length }} of your
+                                                        {{ userTradesTeam.trades }} remaining)
                                                     </span>
                                                 </p>
-                                                <Button
-                                                    size="sm"
-                                                    :disabled="tradeForm.processing || !teamTradeValid"
-                                                    @click="submitTrade"
-                                                >
+                                                <Button size="sm" :disabled="tradeForm.processing || !teamTradeValid" @click="submitTrade">
                                                     Send Request
                                                 </Button>
                                             </div>
@@ -776,15 +675,17 @@ if (isReverbBroadcastClientConfigured) {
                                     <!-- Free agency form -->
                                     <div v-else class="flex flex-col gap-4">
                                         <p class="text-sm text-muted-foreground">
-                                            Return Pokémon to the pool and take available ones, or spend draft points to pick up pool Pokémon without dropping any.
-                                            If pool cost exceeds what you offer, the difference is paid from your
+                                            Return Pokémon to the pool and take available ones, or spend draft points to pick up pool Pokémon without
+                                            dropping any. If pool cost exceeds what you offer, the difference is paid from your
                                             <span class="font-medium text-foreground">{{ userTradesTeam.draft_points }}</span> draft points. Uses
                                             {{ faTradeTokenCost > 0 ? faTradeTokenCost : '…' }} trade slot(s).
                                         </p>
 
                                         <div>
                                             <p class="mb-2 text-sm font-medium">Your Pokémon to offer</p>
-                                            <p v-if="faForm.errors.offered_pokemon_ids" class="mb-2 text-sm text-destructive">{{ faForm.errors.offered_pokemon_ids }}</p>
+                                            <p v-if="faForm.errors.offered_pokemon_ids" class="mb-2 text-sm text-destructive">
+                                                {{ faForm.errors.offered_pokemon_ids }}
+                                            </p>
                                             <div class="flex flex-wrap gap-2">
                                                 <button
                                                     v-for="poke in userTradesTeam.pokemon"
@@ -798,7 +699,12 @@ if (isReverbBroadcastClientConfigured) {
                                                     ]"
                                                     @click="toggleFaOffered(poke.id)"
                                                 >
-                                                    <img v-if="poke.pokemon?.sprite_url" :src="poke.pokemon.sprite_url" :alt="poke.name" class="size-5 object-contain" />
+                                                    <img
+                                                        v-if="poke.pokemon?.sprite_url"
+                                                        :src="poke.pokemon.sprite_url"
+                                                        :alt="poke.name"
+                                                        class="size-5 object-contain"
+                                                    />
                                                     {{ poke.name }} ({{ poke.cost }})
                                                 </button>
                                             </div>
@@ -806,7 +712,9 @@ if (isReverbBroadcastClientConfigured) {
 
                                         <div>
                                             <p class="mb-2 text-sm font-medium">Take from pool</p>
-                                            <p v-if="faForm.errors.requested_pokemon_ids" class="mb-2 text-sm text-destructive">{{ faForm.errors.requested_pokemon_ids }}</p>
+                                            <p v-if="faForm.errors.requested_pokemon_ids" class="mb-2 text-sm text-destructive">
+                                                {{ faForm.errors.requested_pokemon_ids }}
+                                            </p>
 
                                             <!-- Pool filters -->
                                             <div class="mb-3 flex flex-col gap-2">
@@ -814,7 +722,7 @@ if (isReverbBroadcastClientConfigured) {
                                                     v-model="faPoolSearch"
                                                     type="text"
                                                     placeholder="Search by name…"
-                                                    class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring dark:bg-background"
+                                                    class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-2 focus:ring-ring focus:outline-none dark:bg-background"
                                                 />
                                                 <div class="flex items-center gap-2">
                                                     <input
@@ -822,7 +730,7 @@ if (isReverbBroadcastClientConfigured) {
                                                         type="number"
                                                         min="0"
                                                         placeholder="Min pts"
-                                                        class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring dark:bg-background"
+                                                        class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-2 focus:ring-ring focus:outline-none dark:bg-background"
                                                     />
                                                     <span class="shrink-0 text-xs text-muted-foreground">–</span>
                                                     <input
@@ -830,7 +738,7 @@ if (isReverbBroadcastClientConfigured) {
                                                         type="number"
                                                         min="0"
                                                         placeholder="Max pts"
-                                                        class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-ring dark:bg-background"
+                                                        class="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs focus:ring-2 focus:ring-ring focus:outline-none dark:bg-background"
                                                     />
                                                 </div>
                                             </div>
@@ -848,12 +756,21 @@ if (isReverbBroadcastClientConfigured) {
                                                     ]"
                                                     @click="toggleFaRequested(poke.id)"
                                                 >
-                                                    <img v-if="poke.sprite_url" :src="poke.sprite_url" :alt="poke.name" class="size-5 object-contain" />
+                                                    <img
+                                                        v-if="poke.sprite_url"
+                                                        :src="poke.sprite_url"
+                                                        :alt="poke.name"
+                                                        class="size-5 object-contain"
+                                                    />
                                                     {{ poke.name }} ({{ poke.cost }})
                                                 </button>
                                             </div>
-                                            <p v-if="freeAgencyPool.length === 0" class="text-sm text-muted-foreground">No Pokémon available in the pool.</p>
-                                            <p v-else-if="filteredFreeAgencyPool.length === 0" class="text-sm text-muted-foreground">No Pokémon match your filters.</p>
+                                            <p v-if="freeAgencyPool.length === 0" class="text-sm text-muted-foreground">
+                                                No Pokémon available in the pool.
+                                            </p>
+                                            <p v-else-if="filteredFreeAgencyPool.length === 0" class="text-sm text-muted-foreground">
+                                                No Pokémon match your filters.
+                                            </p>
                                         </div>
 
                                         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
@@ -912,19 +829,30 @@ if (isReverbBroadcastClientConfigured) {
                                 <div class="flex-1 overflow-y-auto px-6 py-5">
                                     <!-- Incoming requests -->
                                     <div v-if="incomingTrades.length > 0" class="mb-6">
-                                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Incoming Requests</h3>
+                                        <h3 class="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">Incoming Requests</h3>
                                         <div class="flex flex-col gap-3">
                                             <div v-for="trade in incomingTrades" :key="trade.id" class="rounded-lg border border-border bg-card p-4">
                                                 <div class="mb-3 flex items-center justify-between">
                                                     <span class="text-sm font-medium">From {{ trade.requesting_team.name }}</span>
-                                                    <span class="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">Pending</span>
+                                                    <span class="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground"
+                                                        >Pending</span
+                                                    >
                                                 </div>
                                                 <div class="mb-4 grid gap-4 sm:grid-cols-2">
                                                     <div>
                                                         <p class="mb-1.5 text-xs font-medium text-muted-foreground">They offer</p>
                                                         <div class="flex flex-wrap gap-1.5">
-                                                            <span v-for="tp in trade.offered_pokemon" :key="tp.id" class="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs">
-                                                                <img v-if="tp.league_pokemon?.pokemon?.sprite_url" :src="tp.league_pokemon.pokemon.sprite_url" :alt="tp.league_pokemon?.name" class="size-4 object-contain" />
+                                                            <span
+                                                                v-for="tp in trade.offered_pokemon"
+                                                                :key="tp.id"
+                                                                class="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs"
+                                                            >
+                                                                <img
+                                                                    v-if="tp.league_pokemon?.pokemon?.sprite_url"
+                                                                    :src="tp.league_pokemon.pokemon.sprite_url"
+                                                                    :alt="tp.league_pokemon?.name"
+                                                                    class="size-4 object-contain"
+                                                                />
                                                                 {{ tp.league_pokemon?.name ?? '?' }}
                                                             </span>
                                                             <span
@@ -938,8 +866,17 @@ if (isReverbBroadcastClientConfigured) {
                                                     <div>
                                                         <p class="mb-1.5 text-xs font-medium text-muted-foreground">They want</p>
                                                         <div class="flex flex-wrap gap-1.5">
-                                                            <span v-for="tp in trade.requested_pokemon" :key="tp.id" class="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs">
-                                                                <img v-if="tp.league_pokemon?.pokemon?.sprite_url" :src="tp.league_pokemon.pokemon.sprite_url" :alt="tp.league_pokemon?.name" class="size-4 object-contain" />
+                                                            <span
+                                                                v-for="tp in trade.requested_pokemon"
+                                                                :key="tp.id"
+                                                                class="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs"
+                                                            >
+                                                                <img
+                                                                    v-if="tp.league_pokemon?.pokemon?.sprite_url"
+                                                                    :src="tp.league_pokemon.pokemon.sprite_url"
+                                                                    :alt="tp.league_pokemon?.name"
+                                                                    class="size-4 object-contain"
+                                                                />
                                                                 {{ tp.league_pokemon?.name ?? '?' }}
                                                             </span>
                                                         </div>
@@ -955,19 +892,30 @@ if (isReverbBroadcastClientConfigured) {
 
                                     <!-- Outgoing requests -->
                                     <div v-if="outgoingTrades.length > 0" class="mb-6">
-                                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Outgoing Requests</h3>
+                                        <h3 class="mb-3 text-sm font-semibold tracking-wide text-muted-foreground uppercase">Outgoing Requests</h3>
                                         <div class="flex flex-col gap-3">
                                             <div v-for="trade in outgoingTrades" :key="trade.id" class="rounded-lg border border-border bg-card p-4">
                                                 <div class="mb-3 flex items-center justify-between">
                                                     <span class="text-sm font-medium">To {{ trade.target_team?.name }}</span>
-                                                    <span class="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">Pending</span>
+                                                    <span class="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground"
+                                                        >Pending</span
+                                                    >
                                                 </div>
                                                 <div class="mb-4 grid gap-4 sm:grid-cols-2">
                                                     <div>
                                                         <p class="mb-1.5 text-xs font-medium text-muted-foreground">You offer</p>
                                                         <div class="flex flex-wrap gap-1.5">
-                                                            <span v-for="tp in trade.offered_pokemon" :key="tp.id" class="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs">
-                                                                <img v-if="tp.league_pokemon?.pokemon?.sprite_url" :src="tp.league_pokemon.pokemon.sprite_url" :alt="tp.league_pokemon?.name" class="size-4 object-contain" />
+                                                            <span
+                                                                v-for="tp in trade.offered_pokemon"
+                                                                :key="tp.id"
+                                                                class="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs"
+                                                            >
+                                                                <img
+                                                                    v-if="tp.league_pokemon?.pokemon?.sprite_url"
+                                                                    :src="tp.league_pokemon.pokemon.sprite_url"
+                                                                    :alt="tp.league_pokemon?.name"
+                                                                    class="size-4 object-contain"
+                                                                />
                                                                 {{ tp.league_pokemon?.name ?? '?' }}
                                                             </span>
                                                             <span
@@ -981,14 +929,25 @@ if (isReverbBroadcastClientConfigured) {
                                                     <div>
                                                         <p class="mb-1.5 text-xs font-medium text-muted-foreground">You want</p>
                                                         <div class="flex flex-wrap gap-1.5">
-                                                            <span v-for="tp in trade.requested_pokemon" :key="tp.id" class="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs">
-                                                                <img v-if="tp.league_pokemon?.pokemon?.sprite_url" :src="tp.league_pokemon.pokemon.sprite_url" :alt="tp.league_pokemon?.name" class="size-4 object-contain" />
+                                                            <span
+                                                                v-for="tp in trade.requested_pokemon"
+                                                                :key="tp.id"
+                                                                class="flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs"
+                                                            >
+                                                                <img
+                                                                    v-if="tp.league_pokemon?.pokemon?.sprite_url"
+                                                                    :src="tp.league_pokemon.pokemon.sprite_url"
+                                                                    :alt="tp.league_pokemon?.name"
+                                                                    class="size-4 object-contain"
+                                                                />
                                                                 {{ tp.league_pokemon?.name ?? '?' }}
                                                             </span>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <Button size="sm" variant="outline" @click="respondToTrade(trade, 'cancelled')">Cancel Request</Button>
+                                                <Button size="sm" variant="outline" @click="respondToTrade(trade, 'cancelled')"
+                                                    >Cancel Request</Button
+                                                >
                                             </div>
                                         </div>
                                     </div>
@@ -1008,8 +967,8 @@ if (isReverbBroadcastClientConfigured) {
 
                         <!-- My League Hub button -->
                         <Button v-if="!isViewingOwnTeam && userTradesTeam" size="sm" variant="outline" as-child>
-                            <Link :href="route('leagues.dashboard', { league: league.id })">
-                                My League Hub
+                            <Link :href="route('leagues.team', { league: league.id })">
+                                My team
                                 <ArrowRight class="ml-1.5 size-3.5" />
                             </Link>
                         </Button>
@@ -1026,10 +985,7 @@ if (isReverbBroadcastClientConfigured) {
                     <!-- Team card -->
                     <Card class="overflow-hidden border-border bg-card/80 shadow-sm">
                         <CardHeader class="items-center space-y-4 pb-4 text-center">
-                            <div
-                                v-if="selected_team.logo"
-                                class="ring-offset-background rounded-full ring-2 ring-border ring-offset-2"
-                            >
+                            <div v-if="selected_team.logo" class="rounded-full ring-2 ring-border ring-offset-2 ring-offset-background">
                                 <img :src="selected_team.logo" alt="" class="inline size-24 rounded-full object-cover md:size-28" />
                             </div>
                             <div
@@ -1040,7 +996,7 @@ if (isReverbBroadcastClientConfigured) {
                                 {{ selected_team.name.charAt(0).toUpperCase() }}
                             </div>
                             <div class="space-y-1">
-                                <CardTitle class="text-balance text-2xl sm:text-3xl">{{ selected_team.name }}</CardTitle>
+                                <CardTitle class="text-2xl text-balance sm:text-3xl">{{ selected_team.name }}</CardTitle>
                                 <CardDescription class="text-base">Coach: {{ selected_team.coach }}</CardDescription>
                             </div>
                         </CardHeader>
@@ -1057,7 +1013,7 @@ if (isReverbBroadcastClientConfigured) {
                         </Card>
                         <Card class="border-border shadow-sm">
                             <CardContent class="flex flex-col items-center gap-1 py-4 text-center">
-                                <span class="text-2xl font-bold tabular-nums text-primary">{{ selected_team.victory_points }}</span>
+                                <span class="text-2xl font-bold text-primary tabular-nums">{{ selected_team.victory_points }}</span>
                                 <span class="text-xs text-muted-foreground">Victory points</span>
                             </CardContent>
                         </Card>
@@ -1082,10 +1038,7 @@ if (isReverbBroadcastClientConfigured) {
                             <CardDescription>Roster for this league.</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div
-                                v-if="selected_team.pokemon.length > 0"
-                                class="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3"
-                            >
+                            <div v-if="selected_team.pokemon.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
                                 <PokemonCard
                                     v-for="pokemon in selected_team.pokemon"
                                     :key="pokemon.id"
@@ -1105,212 +1058,14 @@ if (isReverbBroadcastClientConfigured) {
                         </CardContent>
                     </Card>
                 </template>
-
             </div>
 
-            <!-- ─── Right column: League Transactions (1/3) ─── -->
+            <!-- ─── Right column: next match, deadlines, schedule (1/3) ─── -->
             <div class="lg:col-span-1">
                 <div class="sticky top-6 flex flex-col gap-3">
+                    <NextMatchCard v-if="nextSet" :next-set="nextSet" />
 
-                    <!-- Next Match card -->
-                    <Link
-                        v-if="nextSet"
-                        :href="route('sets.show', { set_id: nextSet.id })"
-                        class="group block rounded-xl border border-border bg-card/80 px-4 py-3 shadow-sm transition-colors hover:bg-accent"
-                    >
-                        <div class="mb-2 flex items-center gap-2">
-                            <Swords class="size-4 shrink-0 text-primary" />
-                            <span class="text-sm font-semibold">Next Match</span>
-                            <span class="ml-auto text-xs text-muted-foreground">Round {{ nextSet.round }}</span>
-                        </div>
-                        <p class="text-base font-semibold text-foreground">vs {{ nextSet.opponent_name }}</p>
-                        <p class="mt-0.5 text-xs text-muted-foreground">
-                            {{
-                                nextSet.scheduled_at
-                                    ? new Date(nextSet.scheduled_at).toLocaleString(undefined, {
-                                          weekday: 'short',
-                                          month: 'short',
-                                          day: 'numeric',
-                                          hour: 'numeric',
-                                          minute: '2-digit',
-                                      })
-                                    : 'Not yet scheduled'
-                            }}
-                        </p>
-                        <div v-if="nextSet.unread_message_count > 0 || nextSet.pending_schedule_request" class="mt-2.5 flex flex-wrap gap-2">
-                            <span
-                                v-if="nextSet.unread_message_count > 0"
-                                class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary dark:bg-primary/20"
-                            >
-                                <MessageSquare class="size-3" />
-                                {{ nextSet.unread_message_count }} unread
-                            </span>
-                            <span
-                                v-if="nextSet.pending_schedule_request && !nextSet.pending_schedule_request.is_mine"
-                                class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-                            >
-                                <CalendarClock class="size-3" />
-                                Time request — respond
-                            </span>
-                            <span
-                                v-else-if="nextSet.pending_schedule_request && nextSet.pending_schedule_request.is_mine"
-                                class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
-                            >
-                                <CalendarClock class="size-3" />
-                                Time request pending
-                            </span>
-                        </div>
-                    </Link>
-
-                    <!-- Free trade window badge -->
-                    <div v-if="freeTradeWindowEndsAt">
-                        <div
-                            :class="[
-                                'flex items-start gap-2.5 rounded-xl border px-4 py-3',
-                                freeTradeWindowPassed
-                                    ? 'border-muted-foreground/30 bg-muted/40 dark:border-muted-foreground/40 dark:bg-muted/30'
-                                    : 'border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/30',
-                            ]"
-                        >
-                            <Flag
-                                :class="[
-                                    'mt-0.5 size-4 shrink-0',
-                                    freeTradeWindowPassed ? 'text-muted-foreground' : 'text-sky-600 dark:text-sky-400',
-                                ]"
-                            />
-                            <div>
-                                <p
-                                    :class="[
-                                        'text-sm font-semibold',
-                                        freeTradeWindowPassed ? 'text-muted-foreground' : 'text-sky-800 dark:text-sky-200',
-                                    ]"
-                                >
-                                    {{ freeTradeWindowPassed ? 'Free Trade Window Closed' : 'Free Trade Window' }}
-                                </p>
-                                <p
-                                    :class="[
-                                        'mt-0.5 text-xs',
-                                        freeTradeWindowPassed ? 'text-muted-foreground' : 'text-sky-700 dark:text-sky-300',
-                                    ]"
-                                >
-                                    {{
-                                        freeTradeWindowPassed
-                                            ? `No-cost trades ended ${formatDeadlineEastern(freeTradeWindowEndsAt)}`
-                                            : `No-cost trades end ${formatDeadlineEastern(freeTradeWindowEndsAt)}`
-                                    }}
-                                </p>
-                                <p v-if="!freeTradeWindowPassed" class="mt-1 text-xs text-sky-700 dark:text-sky-300">
-                                    Complete free agency and team trades before the window closes. Times shown in Eastern Time.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Trade Deadline badge -->
-                    <div v-if="league.trade_deadline_at">
-                        <div
-                            :class="[
-                                'flex items-start gap-2.5 rounded-xl border px-4 py-3',
-                                tradeDeadlinePassed
-                                    ? 'border-destructive/40 bg-destructive/10 dark:border-destructive/60 dark:bg-destructive/20'
-                                    : 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30',
-                            ]"
-                        >
-                            <Clock
-                                :class="[
-                                    'mt-0.5 size-4 shrink-0',
-                                    tradeDeadlinePassed ? 'text-destructive' : 'text-amber-600 dark:text-amber-400',
-                                ]"
-                            />
-                            <div>
-                                <p
-                                    :class="[
-                                        'text-sm font-semibold',
-                                        tradeDeadlinePassed ? 'text-destructive' : 'text-amber-800 dark:text-amber-200',
-                                    ]"
-                                >
-                                    {{ tradeDeadlinePassed ? 'Trade Deadline Passed' : 'Trade Deadline' }}
-                                </p>
-                                <p
-                                    :class="[
-                                        'mt-0.5 text-xs',
-                                        tradeDeadlinePassed ? 'text-destructive/80' : 'text-amber-700 dark:text-amber-300',
-                                    ]"
-                                >
-                                    {{ formatDeadline(league.trade_deadline_at) }}
-                                </p>
-                                <p v-if="tradeDeadlinePassed" class="mt-1 text-xs text-destructive/80">
-                                    Trades are locked.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between gap-2">
-                        <div>
-                            <h2 class="text-lg font-semibold">League Activity</h2>
-                            <p class="text-xs text-muted-foreground">Completed trades &amp; moves</p>
-                        </div>
-                        <span
-                            v-if="isReverbBroadcastClientConfigured"
-                            class="flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                        >
-                            <RadioTower class="size-3" />
-                            Live
-                        </span>
-                    </div>
-
-                    <div
-                        v-if="leagueTransactions.length > 0"
-                        class="flex flex-col gap-2 rounded-xl border border-border bg-card/60 p-3"
-                    >
-                        <div
-                            v-for="tx in paginatedTransactions"
-                            :key="tx.id"
-                            class="flex items-start justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5"
-                        >
-                            <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-medium text-foreground">
-                                    <span>{{ tx.requesting_team?.name }}</span>
-                                    <template v-if="tx.counterparty === 'team' && tx.target_team">
-                                        <span class="text-muted-foreground">↔</span>
-                                        <span>{{ tx.target_team.name }}</span>
-                                    </template>
-                                    <template v-else>
-                                        <span class="font-normal text-muted-foreground">via FA</span>
-                                    </template>
-                                </div>
-                                <p class="mt-0.5 text-xs text-muted-foreground">{{ tradeTransactionLabel(tx) }}</p>
-                            </div>
-                            <span class="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{{ relativeTime(tx.created_at) }}</span>
-                        </div>
-
-                        <!-- Pagination controls -->
-                        <div v-if="totalActivityPages > 1" class="mt-1 flex items-center justify-between gap-2 border-t border-border pt-2">
-                            <button
-                                type="button"
-                                :disabled="activityPage === 1"
-                                class="rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
-                                @click="activityPage--"
-                            >
-                                ← Prev
-                            </button>
-                            <span class="text-xs text-muted-foreground">{{ activityPage }} / {{ totalActivityPages }}</span>
-                            <button
-                                type="button"
-                                :disabled="activityPage === totalActivityPages"
-                                class="rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
-                                @click="activityPage++"
-                            >
-                                Next →
-                            </button>
-                        </div>
-                    </div>
-
-                    <div v-else class="rounded-xl border border-dashed border-border bg-muted/20 p-6 text-center">
-                        <p class="text-sm text-muted-foreground">No completed transactions yet.</p>
-                        <p class="mt-1 text-xs text-muted-foreground">Accepted trades will appear here.</p>
-                    </div>
+                    <LeagueDeadlineNotices :trade-deadline-at="league.trade_deadline_at" :free-trade-window-ends-at="freeTradeWindowEndsAt" />
 
                     <template v-if="selected_team">
                         <div class="flex items-center justify-between gap-2 pt-1">
@@ -1327,34 +1082,24 @@ if (isReverbBroadcastClientConfigured) {
                             <p class="text-xs text-muted-foreground">No sets scheduled yet.</p>
                         </div>
 
-                        <div
-                            v-else
-                            class="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-xl border border-border bg-card/60 p-2"
-                        >
+                        <div v-else class="flex max-h-72 flex-col gap-1 overflow-y-auto rounded-xl border border-border bg-card/60 p-2">
                             <Link
                                 v-for="{ round, set } in teamSetsInRoundOrder"
                                 :key="round"
                                 :href="route('sets.show', { set_id: set.id })"
                                 class="flex items-start gap-2 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-background"
                             >
-                                <span class="w-8 shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
-                                    R{{ round }}
-                                </span>
+                                <span class="w-8 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums"> R{{ round }} </span>
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate text-xs font-medium text-foreground">
-                                        vs {{ opponentName(set) }}
-                                    </p>
-                                    <p
-                                        v-if="setStatusLabel(set) === 'Upcoming'"
-                                        class="mt-0.5 truncate text-[11px] text-muted-foreground"
-                                    >
+                                    <p class="truncate text-xs font-medium text-foreground">vs {{ opponentName(set) }}</p>
+                                    <p v-if="setStatusLabel(set) === 'Upcoming'" class="mt-0.5 truncate text-[11px] text-muted-foreground">
                                         {{ formatSetScheduledAt(set.scheduled_at) }}
                                     </p>
                                 </div>
                                 <div class="flex shrink-0 flex-col items-end gap-1">
                                     <span
                                         :class="[
-                                            'rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none',
+                                            'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium',
                                             setStatusLabel(set) === 'Upcoming'
                                                 ? 'bg-primary/10 text-primary dark:bg-primary/20'
                                                 : 'bg-muted text-muted-foreground',
@@ -1362,10 +1107,7 @@ if (isReverbBroadcastClientConfigured) {
                                     >
                                         {{ setStatusLabel(set) }}
                                     </span>
-                                    <span
-                                        v-if="setScoreLabel(set)"
-                                        class="text-[11px] font-medium tabular-nums text-foreground"
-                                    >
+                                    <span v-if="setScoreLabel(set)" class="text-[11px] font-medium text-foreground tabular-nums">
                                         {{ setScoreLabel(set) }}
                                     </span>
                                 </div>
