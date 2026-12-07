@@ -9,6 +9,7 @@ use App\Modules\League\Actions\LeagueDetailLayoutDataAction;
 use App\Modules\League\Models\League;
 use App\Modules\League\Models\LeaguePokemonTemplate;
 use App\Modules\League\Services\LeaguePoolBuilderService;
+use App\Modules\Pokedex\Models\VersionGroup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,14 +26,24 @@ class LeaguePoolBuilderController extends Controller
     {
         $this->authorize('admin', $league);
 
-        $versionGroup = $league->versionGroup();
+        $leagueVersionGroup = $league->versionGroup();
+        $regulations = $this->poolBuilder->regulationOptions();
+
+        $requestedSlug = $request->string('regulation')->toString();
+        $versionGroup = $requestedSlug !== '' && collect($regulations)->contains('slug', $requestedSlug)
+            ? VersionGroup::query()->where('slug', $requestedSlug)->first()
+            : $leagueVersionGroup;
+        $regulationName = collect($regulations)->firstWhere('slug', $versionGroup?->slug)['name'] ?? $versionGroup?->name;
 
         return Inertia::render('league/admin/LeaguePoolBuilder', [
             ...$leagueDetailLayoutDataAction($league),
-            'catalog' => $this->poolBuilder->catalog($league),
+            'catalog' => $this->poolBuilder->catalog($league, $versionGroup),
             'pool' => $this->poolBuilder->poolState($league),
             'editable' => $this->poolBuilder->isPoolEditable($league),
-            'gameName' => $versionGroup?->name,
+            'gameName' => $regulationName,
+            'regulations' => $regulations,
+            'regulation' => $versionGroup?->slug,
+            'leagueRegulation' => $leagueVersionGroup?->slug,
             'draftPoints' => $league->draftConfig?->draft_points,
             'minimumDrafts' => $league->draftConfig?->minimum_drafts,
             'templates' => LeaguePokemonTemplate::query()
