@@ -2,8 +2,8 @@
 
 use App\Kernel\Contracts\PokepasteOperations;
 use App\Models\User;
+use App\Modules\Pokepaste\Http\Controllers\PokepasteController;
 use App\Modules\Pokepaste\Services\PokepasteOperationsService;
-use App\Modules\V2\Pokepaste\Http\Controllers\PokepasteController;
 use Illuminate\Support\Facades\Route;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);

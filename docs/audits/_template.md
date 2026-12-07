@@ -6,7 +6,7 @@ Copy this file to `{module}.md` when migrating a module.
 
 ## Preview URLs
 
-- [ ] `GET /v2/...` (list all routes)
+- [ ] Production routes served by the module (list all routes)
 
 ## Read paths
 

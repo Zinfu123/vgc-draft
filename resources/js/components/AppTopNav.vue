@@ -1,101 +1,88 @@
 <script setup lang="ts">
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import MobileNavSheet from '@/components/MobileNavSheet.vue';
 import NotificationCenter from '@/components/NotificationCenter.vue';
 import ReferencesDropdown from '@/components/ReferencesDropdown.vue';
 import UserMenu from '@/components/UserMenu.vue';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { appQuickNavItems } from '@/config/appNav';
-import type { NotificationCounts, User } from '@/types';
+import { appPrimaryNavItems, isNavItemActive } from '@/config/appNav';
+import type { BreadcrumbItem, NotificationCounts, User } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+
+const props = withDefaults(defineProps<{ breadcrumbs?: BreadcrumbItem[] }>(), {
+    breadcrumbs: () => [],
+});
 
 const page = usePage();
 
 const user = computed(() => page.props.auth.user as User);
 const notifications = computed(() => (page.props as { notifications?: NotificationCounts | null }).notifications);
 
-const moduleMap: Record<string, string> = {
-    '/dashboard': 'Dashboard',
-    '/leagues': 'Leagues',
-    '/calendar': 'Calendar',
-    '/match-prep': 'Match Prep',
-    '/draft': 'Draft',
-    '/match': 'Match',
-    '/pokedex': 'Pokédex',
-    '/team-coverage': 'Team Coverage',
-    '/pool-templates': 'Pool Templates',
-    '/usage-stats': 'Usage Stats',
-    '/pokepaste': 'Poképaste',
-    '/pools': 'Pools',
-    '/teams': 'Teams',
-    '/profile': 'Profile',
-};
-
-const moduleName = computed(() => {
-    const url = page.url;
-    for (const [prefix, name] of Object.entries(moduleMap)) {
-        if (url === prefix || url.startsWith(`${prefix}/`) || url.startsWith(`${prefix}?`)) {
-            return name;
-        }
+/**
+ * The trail of where the user is. Pages pass their own breadcrumbs; a single crumb that just repeats a
+ * top-level nav link adds nothing, so it is hidden.
+ */
+const contextTrail = computed(() => {
+    if (props.breadcrumbs.length === 0) {
+        return [];
     }
-    return null;
+
+    if (props.breadcrumbs.length === 1 && appPrimaryNavItems.some((item) => item.href === props.breadcrumbs[0].href)) {
+        return [];
+    }
+
+    return props.breadcrumbs;
 });
 
-const quickNavItems = appQuickNavItems;
-
-const isCurrentRoute = (href: string): boolean => {
-    if (page.url === href) {
-        return true;
-    }
-    if (href === '/' || href === '') {
-        return false;
-    }
-    return page.url.startsWith(`${href}/`);
-};
+const currentPageTitle = computed(() => contextTrail.value.at(-1)?.title ?? null);
 </script>
 
 <template>
-    <header
-        class="flex h-14 shrink-0 items-center gap-3 border-b border-sidebar-border/70 bg-background px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 sm:px-6 md:px-4"
-    >
-        <!-- Left: module name -->
-        <div class="flex items-center">
-            <span v-if="moduleName" class="text-sm font-semibold text-foreground">
-                {{ moduleName }}
-            </span>
+    <header class="border-b border-sidebar-border/70 bg-background">
+        <div class="flex h-14 items-center gap-2 px-3 sm:px-4 lg:gap-4 lg:px-6">
+            <MobileNavSheet />
+
+            <Link
+                :href="route('dashboard')"
+                class="flex shrink-0 items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+                <AppLogoIcon class="size-8" />
+                <span class="sr-only">Home</span>
+            </Link>
+
+            <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
+                <Link
+                    v-for="item in appPrimaryNavItems"
+                    :key="item.href"
+                    :href="item.href"
+                    class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    :class="
+                        isNavItemActive(item.href, page.url)
+                            ? 'bg-accent text-accent-foreground'
+                            : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+                    "
+                    :aria-current="isNavItemActive(item.href, page.url) ? 'page' : undefined"
+                >
+                    {{ item.title }}
+                </Link>
+                <ReferencesDropdown />
+            </nav>
+
+            <div class="min-w-0 flex-1 lg:hidden">
+                <p v-if="currentPageTitle" class="truncate text-sm font-semibold text-foreground">{{ currentPageTitle }}</p>
+            </div>
+            <div class="hidden flex-1 lg:block" />
+
+            <div class="flex shrink-0 items-center gap-1">
+                <slot />
+                <NotificationCenter :notifications="notifications" />
+                <UserMenu :user="user" />
+            </div>
         </div>
 
-        <!-- Center: slot for page-specific content (e.g. sub-nav, breadcrumbs) -->
-        <div class="flex flex-1 items-center justify-center px-2">
-            <slot />
-        </div>
-
-        <!-- Right: quick nav + references + notification center -->
-        <div class="flex items-center gap-1">
-            <TooltipProvider :delay-duration="0">
-                <template v-for="item in quickNavItems" :key="item.href">
-                    <Tooltip>
-                        <TooltipTrigger as-child>
-                            <Link
-                                :href="item.href"
-                                class="inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                :class="isCurrentRoute(item.href) ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'"
-                            >
-                                <component :is="item.icon" class="size-5" />
-                                <span class="sr-only">{{ item.title }}</span>
-                            </Link>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom">
-                            <p>{{ item.title }}</p>
-                        </TooltipContent>
-                    </Tooltip>
-                </template>
-            </TooltipProvider>
-
-            <ReferencesDropdown />
-
-            <NotificationCenter :notifications="notifications" />
-
-            <UserMenu :user="user" />
+        <div v-if="contextTrail.length > 1" class="hidden border-t border-sidebar-border/50 px-6 py-1.5 lg:block">
+            <Breadcrumbs :breadcrumbs="contextTrail" />
         </div>
     </header>
 </template>

@@ -7,13 +7,13 @@ use App\Events\LeagueTransactionEvent;
 use App\Events\TradePendingEvent;
 use App\Modules\League\Models\League;
 use App\Modules\Teams\Models\Team;
-use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
+use Throwable;
 
 class Trade extends Model
 {
@@ -58,7 +58,7 @@ class Trade extends Model
         $run = function () use ($callback): void {
             try {
                 $callback();
-            } catch (BroadcastException $exception) {
+            } catch (Throwable $exception) {
                 report($exception);
             }
         };

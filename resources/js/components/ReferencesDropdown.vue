@@ -1,32 +1,27 @@
 <script setup lang="ts">
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { appReferenceNavItems } from '@/config/appNav';
-import { Link } from '@inertiajs/vue3';
-import { Library } from 'lucide-vue-next';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { appReferenceNavItems, isNavItemActive } from '@/config/appNav';
+import { Link, usePage } from '@inertiajs/vue3';
+import { ChevronDown } from 'lucide-vue-next';
+import { computed } from 'vue';
 
-const referenceItems = appReferenceNavItems;
+const page = usePage();
+
+const isReferencePage = computed(() => appReferenceNavItems.some((item) => isNavItemActive(item.href, page.url)));
 </script>
 
 <template>
     <DropdownMenu>
         <DropdownMenuTrigger
-            class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            class="inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            :class="isReferencePage ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'"
         >
-            <Library class="size-5" />
-            <span class="sr-only">References</span>
+            Reference
+            <ChevronDown class="size-3.5" />
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" class="w-52">
-            <DropdownMenuLabel class="text-xs font-semibold tracking-wider text-muted-foreground uppercase"> References </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem v-for="item in referenceItems" :key="item.href" as-child>
+        <DropdownMenuContent align="start" class="w-52">
+            <DropdownMenuItem v-for="item in appReferenceNavItems" :key="item.href" as-child>
                 <Link :href="item.href" class="flex w-full items-center gap-2">
                     <component :is="item.icon" class="size-4 text-muted-foreground" />
                     <span>{{ item.title }}</span>

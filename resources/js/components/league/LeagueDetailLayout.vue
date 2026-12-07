@@ -2,9 +2,9 @@
 import TeamForm from '@/components/team/TeamForm.vue';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
+import { useMobileLayout } from '@/composables/useMobileLayout';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { useMobileLayout } from '@/composables/useMobileLayout';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { AlertTriangle } from 'lucide-vue-next';
 import { computed } from 'vue';
@@ -79,14 +79,7 @@ const userHasShowdown = computed(() => {
     const profileVal = user?.showdown_username?.trim();
     return !!(teamVal || profileVal);
 });
-const needsShowdownWarning = computed(
-    () => showdownRequired.value && coachexists && !userHasShowdown.value,
-);
-
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Leagues', href: '/leagues' },
-    { title: props.league.name, href: `/leagues/${props.league.id}` },
-];
+const needsShowdownWarning = computed(() => showdownRequired.value && coachexists && !userHasShowdown.value);
 
 const isAdmin = computed(() => props.adminFlag === true || props.adminFlag === 1);
 
@@ -103,10 +96,7 @@ const baseSections: { value: LeagueDetailSection; label: string; route: string }
 
 const sections = computed(() => {
     if (isAdmin.value) {
-        return [
-            ...baseSections,
-            { value: 'commissioner' as LeagueDetailSection, label: 'Commissioner', route: 'leagues.admin' },
-        ];
+        return [...baseSections, { value: 'commissioner' as LeagueDetailSection, label: 'Commissioner', route: 'leagues.admin' }];
     }
 
     return baseSections;
@@ -118,6 +108,20 @@ const draftHref = computed(() => {
     }
 
     return route('draft.detail', { league_id: props.league.id });
+});
+
+const breadcrumbs = computed<BreadcrumbItem[]>(() => {
+    const trail: BreadcrumbItem[] = [
+        { title: 'Leagues', href: '/leagues' },
+        { title: props.league.name, href: `/leagues/${props.league.id}` },
+    ];
+    const current = sections.value.find((s) => s.value === props.section);
+
+    if (current && current.value !== 'dashboard') {
+        trail.push({ title: current.label, href: sectionHref(current) });
+    }
+
+    return trail;
 });
 
 function sectionHref(s: { value: LeagueDetailSection; route: string }): string {
@@ -170,16 +174,16 @@ function sectionHref(s: { value: LeagueDetailSection; route: string }): string {
                     />
                 </div>
             </div>
-            <div class="mt-4 w-full md:flex md:justify-center max-md:-mx-4 max-md:px-4">
+            <div class="mt-4 w-full max-md:-mx-4 max-md:px-4 md:flex md:justify-center">
                 <div
                     v-if="isMobile"
-                    class="flex w-full max-w-full gap-2 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin] snap-x snap-mandatory [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30"
+                    class="flex w-full max-w-full snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30"
                 >
                     <Button
                         v-for="s in sections"
                         :key="s.value"
                         size="sm"
-                        class="shrink-0 snap-start touch-manipulation"
+                        class="shrink-0 touch-manipulation snap-start"
                         :variant="props.section === s.value ? 'default' : 'outline'"
                         as-child
                     >
