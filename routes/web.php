@@ -2,15 +2,15 @@
 
 /* Define Controllers */
 use App\Modules\League\Controllers\LeaguePokemonAdminController;
-use App\Modules\League\Controllers\LeaguePokemonController;
-use App\Modules\League\Controllers\LeaguePoolBuilderController;
-use App\Modules\League\Controllers\PoolTemplateCatalogController;
 use App\Modules\V2\Calendar\Http\Controllers\CalendarController;
 use App\Modules\V2\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\V2\Draft\Http\Controllers\DraftController;
 use App\Modules\V2\League\Http\Controllers\LeagueController;
+use App\Modules\V2\League\Http\Controllers\LeaguePokemonController;
+use App\Modules\V2\League\Http\Controllers\LeaguePoolBuilderController;
 use App\Modules\V2\League\Http\Controllers\OverdueMatchController;
 use App\Modules\V2\League\Http\Controllers\PoolTemplateAdminController;
+use App\Modules\V2\League\Http\Controllers\PoolTemplateCatalogController;
 use App\Modules\V2\Matches\Http\Controllers\MatchConfigController;
 use App\Modules\V2\Matches\Http\Controllers\MatchMessageController;
 use App\Modules\V2\Matches\Http\Controllers\MatchScheduleRequestController;
@@ -142,13 +142,13 @@ Route::prefix('leagues')->group(function () {
     Route::delete('/{league}/admin/pokemon-pool/{leaguePokemon}', [LeaguePokemonAdminController::class, 'destroy'])->middleware(['auth', 'verified'])->name('leagues.admin.pokemon-pool.destroy');
     Route::post('/{league}/admin/pokemon-pool', [LeaguePokemonAdminController::class, 'store'])->middleware(['auth', 'verified'])->name('leagues.admin.pokemon-pool.store');
     Route::post('/{league}/admin/pokemon-pool/import-csv', [LeaguePokemonAdminController::class, 'importCsv'])->middleware(['auth', 'verified'])->name('leagues.admin.pokemon-pool.import-csv');
-    Route::get('/{league}/admin/pool-builder', [LeaguePoolBuilderController::class, 'show'])->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder');
+    Route::get('/{league}/admin/pool-builder', [LeaguePoolBuilderController::class, 'show'])->whereNumber('league')->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder');
     Route::put('/{league}/admin/pool-builder', [LeaguePoolBuilderController::class, 'save'])->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder.save');
     Route::post('/{league}/admin/pool-builder/parse', [LeaguePoolBuilderController::class, 'parsePaste'])->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder.parse');
     Route::get('/{league}/admin/pool-builder/templates/{template}', [LeaguePoolBuilderController::class, 'templateSource'])->whereNumber('template')->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder.template-source');
     Route::get('/{league}/admin/pool-builder/leagues/{source}', [LeaguePoolBuilderController::class, 'leagueSource'])->whereNumber('source')->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder.league-source');
     Route::get('/{league}/admin/pokedex-search', [LeaguePokemonAdminController::class, 'pokedexSearch'])->middleware(['auth', 'verified'])->name('leagues.admin.pokedex-search');
-    Route::get('/{league}/pokemon', [LeaguePokemonController::class, 'read'])->middleware(['auth', 'verified'])->name('leagues.pokemon');
+    Route::get('/{league}/pokemon', [LeaguePokemonController::class, 'read'])->whereNumber('league')->middleware(['auth', 'verified'])->name('leagues.pokemon');
     Route::post('/pokemon', [LeaguePokemonController::class, 'create'])->middleware(['auth', 'verified'])->name('leagues.pokemon.create');
     Route::get('/{league}/pools', [PoolController::class, 'index'])->middleware(['auth', 'verified'])->name('leagues.pools');
 });
