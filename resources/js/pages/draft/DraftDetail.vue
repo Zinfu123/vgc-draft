@@ -14,10 +14,11 @@ import TabsContent from '@/components/ui/tabs/TabsContent.vue';
 import TabsList from '@/components/ui/tabs/TabsList.vue';
 import TabsTrigger from '@/components/ui/tabs/TabsTrigger.vue';
 import { useMobileLayout } from '@/composables/useMobileLayout';
+import LeagueSectionNav from '@/components/league/LeagueSectionNav.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { isReverbBroadcastClientConfigured } from '@/lib/broadcasting';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { useEchoPublic } from '@laravel/echo-vue';
 import { ArrowUp, Ban, CheckCircle, Heart, ShieldBan, SkipForward, Swords } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -639,7 +640,13 @@ const submitAction = () => {
             <title>{{ props.league.name }} Draft</title>
         </Head>
 
-        <div class="mx-auto max-w-screen-2xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-screen-2xl space-y-6 px-4 pt-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
+            <LeagueSectionNav
+                :league-id="props.league.id"
+                section="draft"
+                :is-admin="props.canManageDraftAsAdmin ?? false"
+                :draft-completed="props.draft !== null && props.draft.status === 0"
+            />
             <div
                 v-if="isDraftActive && isManuallyPaused"
                 class="rounded-lg border border-gray-300 bg-gray-100 px-4 py-2 text-sm font-medium text-gray-800 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200"
@@ -657,13 +664,6 @@ const submitAction = () => {
             <!-- Header -->
             <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
                 <div class="flex flex-col gap-1.5">
-                    <Link
-                        :href="`/leagues/${props.league.id}`"
-                        class="inline-flex w-fit items-center gap-1 text-sm font-medium text-gray-500 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                        {{ props.league.name }}
-                    </Link>
                 <div class="flex flex-wrap items-center gap-3">
                     <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl dark:text-white">{{ props.league.name }} Draft</h1>
                     <span
