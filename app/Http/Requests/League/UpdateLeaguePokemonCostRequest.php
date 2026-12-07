@@ -2,20 +2,25 @@
 
 namespace App\Http\Requests\League;
 
-use App\Modules\League\Models\League;
+use App\Http\Requests\Concerns\ResolvesRouteLeague;
 use App\Modules\League\Models\LeaguePokemon;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateLeaguePokemonCostRequest extends FormRequest
 {
+    use ResolvesRouteLeague;
+
     public function authorize(): bool
     {
         $user = $this->user();
-        $league = $this->route('league');
-        $leaguePokemon = $this->route('leaguePokemon');
-
-        if ($user === null || ! $league instanceof League || ! $leaguePokemon instanceof LeaguePokemon) {
+        if ($user === null) {
             return false;
+        }
+
+        $league = $this->routeLeague();
+        $leaguePokemon = $this->route('leaguePokemon');
+        if (! $leaguePokemon instanceof LeaguePokemon) {
+            $leaguePokemon = LeaguePokemon::query()->findOrFail((int) $leaguePokemon);
         }
 
         if ((int) $leaguePokemon->league_id !== (int) $league->id) {

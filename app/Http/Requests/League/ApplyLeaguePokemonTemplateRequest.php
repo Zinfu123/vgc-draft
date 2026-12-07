@@ -2,18 +2,19 @@
 
 namespace App\Http\Requests\League;
 
-use App\Modules\League\Models\League;
+use App\Http\Requests\Concerns\ResolvesRouteLeague;
 use App\Modules\League\Models\LeaguePokemon;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ApplyLeaguePokemonTemplateRequest extends FormRequest
 {
+    use ResolvesRouteLeague;
+
     public function authorize(): bool
     {
         $user = $this->user();
-        $league = $this->route('league');
 
-        return $user !== null && $league instanceof League && $user->can('admin', $league);
+        return $user !== null && $user->can('admin', $this->routeLeague());
     }
 
     /**
@@ -30,7 +31,7 @@ class ApplyLeaguePokemonTemplateRequest extends FormRequest
     {
         $validator->after(function ($validator): void {
             /** @var League $league */
-            $league = $this->route('league');
+            $league = $this->routeLeague();
             $hasPool = LeaguePokemon::query()->where('league_id', $league->id)->exists();
             if ($hasPool && ! $this->boolean('confirm_replace')) {
                 $validator->errors()->add(

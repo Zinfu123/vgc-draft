@@ -1,11 +1,11 @@
 <?php
 
 /* Define Controllers */
-use App\Modules\League\Controllers\LeaguePokemonAdminController;
 use App\Modules\V2\Calendar\Http\Controllers\CalendarController;
 use App\Modules\V2\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\V2\Draft\Http\Controllers\DraftController;
 use App\Modules\V2\League\Http\Controllers\LeagueController;
+use App\Modules\V2\League\Http\Controllers\LeaguePokemonAdminController;
 use App\Modules\V2\League\Http\Controllers\LeaguePokemonController;
 use App\Modules\V2\League\Http\Controllers\LeaguePoolBuilderController;
 use App\Modules\V2\League\Http\Controllers\OverdueMatchController;
