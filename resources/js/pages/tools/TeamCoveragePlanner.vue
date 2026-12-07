@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -172,11 +173,7 @@ function defensiveCellForMultiplier(m: number): DefensiveCell {
 }
 
 /** Ally slots with typings — one column per Pokémon in the defensive table. */
-const defensiveAllyColumns = computed(() =>
-    allySlots.value
-        .map((slot, index) => ({ slot, index }))
-        .filter(({ slot }) => slot.type1.trim() !== ''),
-);
+const defensiveAllyColumns = computed(() => allySlots.value.map((slot, index) => ({ slot, index })).filter(({ slot }) => slot.type1.trim() !== ''));
 
 const defensiveRows = computed(() => {
     const cols = defensiveAllyColumns.value;
@@ -189,9 +186,7 @@ const defensiveRows = computed(() => {
         });
 
         const totalWeak = cells.filter((c) => c.kind === 'weak2' || c.kind === 'weak4').length;
-        const totalResist = cells.filter(
-            (c) => c.kind === 'resistHalf' || c.kind === 'resistQuarter' || c.kind === 'immune',
-        ).length;
+        const totalResist = cells.filter((c) => c.kind === 'resistHalf' || c.kind === 'resistQuarter' || c.kind === 'immune').length;
 
         return {
             attack,
@@ -234,10 +229,7 @@ function totalResistCellStyle(count: number, max: number): Record<string, string
 
 function damagingLearnsetRows(rows: LearnsetRow[]): LearnsetRow[] {
     return rows.filter(
-        (r) =>
-            (r.damage_class === 'physical' || r.damage_class === 'special') &&
-            r.type_slug &&
-            normalizeTypeName(String(r.type_slug)),
+        (r) => (r.damage_class === 'physical' || r.damage_class === 'special') && r.type_slug && normalizeTypeName(String(r.type_slug)),
     );
 }
 
@@ -623,29 +615,44 @@ const offensiveRows = computed((): OffensiveRow[] => {
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
             <!-- Header -->
-            <div>
-                <h1 class="text-foreground text-2xl font-semibold tracking-tight">Team coverage planner</h1>
-                <p class="text-muted-foreground mt-1 max-w-3xl text-sm">
-                    Type matchup tables for six-on-six planning. Pick moves from your league's game learnsets. For exact damage ranges, use the
-                    <a href="https://calc.pokemonshowdown.com/" class="text-primary underline-offset-4 hover:underline" target="_blank" rel="noopener noreferrer">Pokémon Damage Calculator</a>.
-                </p>
-            </div>
+            <PageHeader eyebrow="Reference" title="Team coverage planner">
+                Type matchup tables for six-on-six planning. Pick moves from your league's game learnsets. For exact damage ranges, use the
+                <a
+                    href="https://calc.pokemonshowdown.com/"
+                    class="text-primary underline-offset-4 hover:underline"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Pokémon Damage Calculator</a
+                >.
+            </PageHeader>
 
             <!-- Controls -->
             <Card>
                 <CardContent class="flex flex-wrap items-end gap-4 pt-6">
                     <div class="flex flex-col gap-1">
                         <Label for="vg-slug">Version</Label>
-                        <select id="vg-slug" v-model="selectedVersionSlug" class="border-input bg-background text-foreground h-9 w-full rounded-md border px-2 text-sm shadow-xs sm:w-72">
-                            <option v-for="g in versionGroups" :key="g.slug" :value="g.slug" class="bg-background text-foreground">{{ g.name }}</option>
+                        <select
+                            id="vg-slug"
+                            v-model="selectedVersionSlug"
+                            class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs sm:w-72"
+                        >
+                            <option v-for="g in versionGroups" :key="g.slug" :value="g.slug" class="bg-background text-foreground">
+                                {{ g.name }}
+                            </option>
                         </select>
                     </div>
                     <div v-if="myTeams.length" class="flex flex-col gap-1">
                         <Label for="import-team">Import drafted team</Label>
                         <div class="flex items-center gap-2">
-                            <select id="import-team" v-model="importTeamId" class="border-input bg-background text-foreground h-9 min-w-[12rem] rounded-md border px-2 text-sm shadow-xs">
+                            <select
+                                id="import-team"
+                                v-model="importTeamId"
+                                class="h-9 min-w-[12rem] rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs"
+                            >
                                 <option value="" class="bg-background text-foreground">— Select team —</option>
-                                <option v-for="t in myTeams" :key="t.id" :value="t.id" class="bg-background text-foreground">{{ t.league_name }} — {{ t.name }}</option>
+                                <option v-for="t in myTeams" :key="t.id" :value="t.id" class="bg-background text-foreground">
+                                    {{ t.league_name }} — {{ t.name }}
+                                </option>
                             </select>
                             <Button type="button" variant="secondary" size="sm" :disabled="importTeamId === '' || rosterLoading" @click="loadRoster">
                                 {{ rosterLoading ? 'Loading...' : 'Load' }}
@@ -663,44 +670,76 @@ const offensiveRows = computed((): OffensiveRow[] => {
                     <CardDescription>Effectiveness of each incoming type against your team. Add Pokémon below to populate the table.</CardDescription>
                 </CardHeader>
                 <CardContent class="overflow-x-auto">
-                    <p v-if="defensiveAllyColumns.length === 0" class="text-muted-foreground text-sm italic">
+                    <p v-if="defensiveAllyColumns.length === 0" class="text-sm text-muted-foreground italic">
                         Add Pokémon to your team below to see the matrix.
                     </p>
                     <table v-else class="w-full border-collapse text-sm">
                         <thead>
-                            <tr class="bg-muted/60 border-b">
-                                <th class="text-foreground w-28 p-2 text-left text-xs font-semibold uppercase tracking-wide">Type</th>
-                                <th v-for="col in defensiveAllyColumns" :key="'dhdr-' + col.index" class="text-foreground min-w-[4.5rem] p-2 text-center text-xs font-semibold">
-                                    <img v-if="col.slot.spriteUrl" :src="col.slot.spriteUrl" :alt="col.slot.label" class="mx-auto mb-0.5 size-8 object-contain" />
+                            <tr class="border-b bg-muted/60">
+                                <th class="w-28 p-2 text-left text-xs font-semibold tracking-wide text-foreground uppercase">Type</th>
+                                <th
+                                    v-for="col in defensiveAllyColumns"
+                                    :key="'dhdr-' + col.index"
+                                    class="min-w-[4.5rem] p-2 text-center text-xs font-semibold text-foreground"
+                                >
+                                    <img
+                                        v-if="col.slot.spriteUrl"
+                                        :src="col.slot.spriteUrl"
+                                        :alt="col.slot.label"
+                                        class="mx-auto mb-0.5 size-8 object-contain"
+                                    />
                                     <span class="line-clamp-2">{{ col.slot.label.trim() || `Slot ${col.index + 1}` }}</span>
                                 </th>
-                                <th class="text-foreground w-14 p-2 text-center text-xs font-semibold">Weak</th>
-                                <th class="text-foreground w-14 p-2 text-center text-xs font-semibold">Resist</th>
+                                <th class="w-14 p-2 text-center text-xs font-semibold text-foreground">Weak</th>
+                                <th class="w-14 p-2 text-center text-xs font-semibold text-foreground">Resist</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="row in defensiveRows" :key="row.attack" class="border-border/80 hover:bg-muted/30 border-b">
+                            <tr v-for="row in defensiveRows" :key="row.attack" class="border-b border-border/80 hover:bg-muted/30">
                                 <td class="p-2">
-                                    <span class="inline-block rounded px-2 py-0.5 text-xs font-semibold text-white" :style="typeBadgeStyle(row.attack)">
+                                    <span
+                                        class="inline-block rounded px-2 py-0.5 text-xs font-semibold text-white"
+                                        :style="typeBadgeStyle(row.attack)"
+                                    >
                                         {{ row.attack }}
                                     </span>
                                 </td>
-                                <td v-for="(cell, ci) in row.cells" :key="row.attack + '-' + ci" class="border-border/40 border-l p-2 text-center align-middle">
-                                    <span v-if="cell.kind === 'weak4'" class="inline-block rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-red-500">{{ cell.display }}</span>
-                                    <span v-else-if="cell.kind === 'weak2'" class="text-destructive text-xs font-semibold">{{ cell.display }}</span>
-                                    <span v-else-if="cell.kind === 'resistQuarter'" class="inline-block rounded bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-emerald-500">{{ cell.display }}</span>
-                                    <span v-else-if="cell.kind === 'resistHalf'" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{{ cell.display }}</span>
-                                    <span v-else-if="cell.kind === 'immune'" class="bg-muted text-muted-foreground inline-block rounded px-2 py-0.5 text-xs font-medium">immune</span>
+                                <td
+                                    v-for="(cell, ci) in row.cells"
+                                    :key="row.attack + '-' + ci"
+                                    class="border-l border-border/40 p-2 text-center align-middle"
+                                >
+                                    <span
+                                        v-if="cell.kind === 'weak4'"
+                                        class="inline-block rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-red-500"
+                                        >{{ cell.display }}</span
+                                    >
+                                    <span v-else-if="cell.kind === 'weak2'" class="text-xs font-semibold text-destructive">{{ cell.display }}</span>
+                                    <span
+                                        v-else-if="cell.kind === 'resistQuarter'"
+                                        class="inline-block rounded bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-emerald-500"
+                                        >{{ cell.display }}</span
+                                    >
+                                    <span
+                                        v-else-if="cell.kind === 'resistHalf'"
+                                        class="text-xs font-semibold text-emerald-600 dark:text-emerald-400"
+                                        >{{ cell.display }}</span
+                                    >
+                                    <span
+                                        v-else-if="cell.kind === 'immune'"
+                                        class="inline-block rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                                        >immune</span
+                                    >
                                 </td>
                                 <td
-                                    class="border-border/40 border-l p-2 text-center text-sm font-semibold tabular-nums transition-colors"
+                                    class="border-l border-border/40 p-2 text-center text-sm font-semibold tabular-nums transition-colors"
                                     :class="row.totalWeak > 0 ? 'text-white' : 'text-muted-foreground'"
                                     :style="totalWeakCellStyle(row.totalWeak, defensiveAllyColumns.length)"
                                 >
                                     {{ row.totalWeak > 0 ? row.totalWeak : '' }}
                                 </td>
                                 <td
-                                    class="border-border/40 border-l p-2 text-center text-sm font-semibold tabular-nums transition-colors"
+                                    class="border-l border-border/40 p-2 text-center text-sm font-semibold tabular-nums transition-colors"
                                     :class="row.totalResist > 0 ? 'text-white' : 'text-muted-foreground'"
                                     :style="totalResistCellStyle(row.totalResist, defensiveAllyColumns.length)"
                                 >
@@ -718,7 +757,7 @@ const offensiveRows = computed((): OffensiveRow[] => {
                 <div class="space-y-3">
                     <div>
                         <h2 class="text-lg font-medium">Your team</h2>
-                        <p class="text-muted-foreground text-xs">Click a slot to add or edit. Moves drive the offensive table.</p>
+                        <p class="text-xs text-muted-foreground">Click a slot to add or edit. Moves drive the offensive table.</p>
                     </div>
 
                     <!-- Compact slot chips -->
@@ -739,17 +778,26 @@ const offensiveRows = computed((): OffensiveRow[] => {
                         >
                             <template v-if="slot.pokedexId">
                                 <img :src="slot.spriteUrl ?? ''" :alt="slot.label" class="size-10 object-contain" />
-                                <span class="w-full truncate text-center text-[11px] font-medium leading-tight">{{ slot.label }}</span>
+                                <span class="w-full truncate text-center text-[11px] leading-tight font-medium">{{ slot.label }}</span>
                                 <div class="flex gap-0.5">
-                                    <span v-if="slot.type1" class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(slot.teraType || slot.type1)">
+                                    <span
+                                        v-if="slot.type1"
+                                        class="rounded px-1 py-px text-[10px] font-semibold text-white"
+                                        :style="typeBadgeStyle(slot.teraType || slot.type1)"
+                                    >
                                         {{ slot.teraType ? slot.teraType : slot.type1 }}
                                     </span>
-                                    <span v-if="slot.type2 && !slot.teraType" class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(slot.type2)">{{ slot.type2 }}</span>
+                                    <span
+                                        v-if="slot.type2 && !slot.teraType"
+                                        class="rounded px-1 py-px text-[10px] font-semibold text-white"
+                                        :style="typeBadgeStyle(slot.type2)"
+                                        >{{ slot.type2 }}</span
+                                    >
                                 </div>
                             </template>
                             <template v-else>
-                                <span class="text-muted-foreground text-2xl leading-none">+</span>
-                                <span class="text-muted-foreground text-[11px]">Slot {{ idx + 1 }}</span>
+                                <span class="text-2xl leading-none text-muted-foreground">+</span>
+                                <span class="text-[11px] text-muted-foreground">Slot {{ idx + 1 }}</span>
                             </template>
                         </button>
                     </div>
@@ -758,13 +806,20 @@ const offensiveRows = computed((): OffensiveRow[] => {
                     <div v-if="activeAllySlot !== null" class="space-y-4 rounded-lg border p-4">
                         <div class="flex items-center justify-between">
                             <span class="text-sm font-medium">{{ activeAllySlot.label || `Slot ${activeAllyIdx! + 1}` }}</span>
-                            <Button v-if="activeAllySlot.pokedexId" type="button" variant="ghost" size="sm" class="text-destructive h-7 px-2 text-xs" @click="clearSlot('ally', activeAllyIdx!)">
+                            <Button
+                                v-if="activeAllySlot.pokedexId"
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                class="h-7 px-2 text-xs text-destructive"
+                                @click="clearSlot('ally', activeAllyIdx!)"
+                            >
                                 Remove
                             </Button>
                         </div>
 
                         <div class="relative">
-                            <Label class="text-muted-foreground text-xs">Pokémon</Label>
+                            <Label class="text-xs text-muted-foreground">Pokémon</Label>
                             <Input
                                 v-model="activeAllySlot.search"
                                 placeholder="Search name…"
@@ -776,19 +831,26 @@ const offensiveRows = computed((): OffensiveRow[] => {
                             />
                             <ul
                                 v-if="activeAllySlot.suggestionsOpen && activeAllySlot.suggestions.length"
-                                class="bg-popover text-popover-foreground absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border text-sm shadow-md"
+                                class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-popover text-sm text-popover-foreground shadow-md"
                             >
                                 <li
                                     v-for="h in activeAllySlot.suggestions"
                                     :key="h.id"
-                                    class="hover:bg-accent flex cursor-pointer items-center gap-2 px-2 py-1.5"
+                                    class="flex cursor-pointer items-center gap-2 px-2 py-1.5 hover:bg-accent"
                                     @mousedown.prevent="pickSuggestion('ally', activeAllyIdx!, h)"
                                 >
                                     <img :src="h.sprite_url" :alt="h.name" class="size-6 shrink-0 object-contain" />
                                     <span>{{ h.name }}</span>
                                     <span class="ml-auto flex shrink-0 gap-0.5">
-                                        <span class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(h.type1)">{{ h.type1 }}</span>
-                                        <span v-if="h.type2" class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(h.type2)">{{ h.type2 }}</span>
+                                        <span class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(h.type1)">{{
+                                            h.type1
+                                        }}</span>
+                                        <span
+                                            v-if="h.type2"
+                                            class="rounded px-1 py-px text-[10px] font-semibold text-white"
+                                            :style="typeBadgeStyle(h.type2)"
+                                            >{{ h.type2 }}</span
+                                        >
                                     </span>
                                 </li>
                             </ul>
@@ -796,21 +858,38 @@ const offensiveRows = computed((): OffensiveRow[] => {
 
                         <div v-if="activeAllySlot.pokedexId" class="grid grid-cols-2 gap-3">
                             <div>
-                                <Label class="text-muted-foreground text-xs">Tera type</Label>
-                                <select v-model="activeAllySlot.teraType" class="border-input bg-background text-foreground mt-1 h-9 w-full rounded-md border px-2 text-sm shadow-xs">
+                                <Label class="text-xs text-muted-foreground">Tera type</Label>
+                                <select
+                                    v-model="activeAllySlot.teraType"
+                                    class="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs"
+                                >
                                     <option value="" class="bg-background text-foreground">— None —</option>
                                     <option v-for="t in typeOptions" :key="t" :value="t" class="bg-background text-foreground">{{ t }}</option>
                                 </select>
                             </div>
                             <div class="flex flex-col justify-end pb-1">
-                                <span v-if="activeAllySlot.loadingLearnset" class="text-muted-foreground text-xs">Loading learnset…</span>
+                                <span v-if="activeAllySlot.loadingLearnset" class="text-xs text-muted-foreground">Loading learnset…</span>
                                 <div v-else class="flex flex-wrap gap-1">
-                                    <span v-if="activeAllySlot.teraType" class="rounded px-1.5 py-0.5 text-xs font-semibold text-white" :style="typeBadgeStyle(activeAllySlot.teraType)">
+                                    <span
+                                        v-if="activeAllySlot.teraType"
+                                        class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
+                                        :style="typeBadgeStyle(activeAllySlot.teraType)"
+                                    >
                                         Tera: {{ activeAllySlot.teraType }}
                                     </span>
                                     <template v-else>
-                                        <span v-if="activeAllySlot.type1" class="rounded px-1.5 py-0.5 text-xs font-semibold text-white" :style="typeBadgeStyle(activeAllySlot.type1)">{{ activeAllySlot.type1 }}</span>
-                                        <span v-if="activeAllySlot.type2" class="rounded px-1.5 py-0.5 text-xs font-semibold text-white" :style="typeBadgeStyle(activeAllySlot.type2)">{{ activeAllySlot.type2 }}</span>
+                                        <span
+                                            v-if="activeAllySlot.type1"
+                                            class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
+                                            :style="typeBadgeStyle(activeAllySlot.type1)"
+                                            >{{ activeAllySlot.type1 }}</span
+                                        >
+                                        <span
+                                            v-if="activeAllySlot.type2"
+                                            class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
+                                            :style="typeBadgeStyle(activeAllySlot.type2)"
+                                            >{{ activeAllySlot.type2 }}</span
+                                        >
                                     </template>
                                 </div>
                             </div>
@@ -818,10 +897,20 @@ const offensiveRows = computed((): OffensiveRow[] => {
 
                         <div v-if="activeAllySlot.pokedexId && !activeAllySlot.loadingLearnset" class="grid grid-cols-2 gap-2">
                             <div v-for="mi in 4" :key="mi" class="flex flex-col gap-1">
-                                <Label class="text-muted-foreground text-xs">Move {{ mi }}</Label>
-                                <select v-model="activeAllySlot.moveIds[mi - 1]" class="border-input bg-background text-foreground h-9 w-full rounded-md border px-2 text-sm shadow-xs">
+                                <Label class="text-xs text-muted-foreground">Move {{ mi }}</Label>
+                                <select
+                                    v-model="activeAllySlot.moveIds[mi - 1]"
+                                    class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs"
+                                >
                                     <option :value="null" class="bg-background text-foreground">—</option>
-                                    <option v-for="mv in moveOptions(activeAllySlot)" :key="moveKey(mv)" :value="moveKey(mv)" class="bg-background text-foreground">{{ mv.move_name }} ({{ mv.type_slug }})</option>
+                                    <option
+                                        v-for="mv in moveOptions(activeAllySlot)"
+                                        :key="moveKey(mv)"
+                                        :value="moveKey(mv)"
+                                        class="bg-background text-foreground"
+                                    >
+                                        {{ mv.move_name }} ({{ mv.type_slug }})
+                                    </option>
                                 </select>
                             </div>
                         </div>
@@ -833,9 +922,9 @@ const offensiveRows = computed((): OffensiveRow[] => {
                     <div>
                         <h2 class="text-lg font-medium">
                             Enemy team
-                            <span class="text-muted-foreground text-sm font-normal">(optional)</span>
+                            <span class="text-sm font-normal text-muted-foreground">(optional)</span>
                         </h2>
-                        <p class="text-muted-foreground text-xs">Used for the offensive coverage table. Click a slot to add.</p>
+                        <p class="text-xs text-muted-foreground">Used for the offensive coverage table. Click a slot to add.</p>
                     </div>
 
                     <!-- Compact slot chips -->
@@ -856,17 +945,26 @@ const offensiveRows = computed((): OffensiveRow[] => {
                         >
                             <template v-if="slot.pokedexId">
                                 <img :src="slot.spriteUrl ?? ''" :alt="slot.label" class="size-10 object-contain" />
-                                <span class="w-full truncate text-center text-[11px] font-medium leading-tight">{{ slot.label }}</span>
+                                <span class="w-full truncate text-center text-[11px] leading-tight font-medium">{{ slot.label }}</span>
                                 <div class="flex gap-0.5">
-                                    <span v-if="slot.type1" class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(slot.teraType || slot.type1)">
+                                    <span
+                                        v-if="slot.type1"
+                                        class="rounded px-1 py-px text-[10px] font-semibold text-white"
+                                        :style="typeBadgeStyle(slot.teraType || slot.type1)"
+                                    >
                                         {{ slot.teraType ? slot.teraType : slot.type1 }}
                                     </span>
-                                    <span v-if="slot.type2 && !slot.teraType" class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(slot.type2)">{{ slot.type2 }}</span>
+                                    <span
+                                        v-if="slot.type2 && !slot.teraType"
+                                        class="rounded px-1 py-px text-[10px] font-semibold text-white"
+                                        :style="typeBadgeStyle(slot.type2)"
+                                        >{{ slot.type2 }}</span
+                                    >
                                 </div>
                             </template>
                             <template v-else>
-                                <span class="text-muted-foreground text-2xl leading-none">+</span>
-                                <span class="text-muted-foreground text-[11px]">Opp {{ idx + 1 }}</span>
+                                <span class="text-2xl leading-none text-muted-foreground">+</span>
+                                <span class="text-[11px] text-muted-foreground">Opp {{ idx + 1 }}</span>
                             </template>
                         </button>
                     </div>
@@ -875,13 +973,20 @@ const offensiveRows = computed((): OffensiveRow[] => {
                     <div v-if="activeEnemySlot !== null" class="space-y-4 rounded-lg border p-4">
                         <div class="flex items-center justify-between">
                             <span class="text-sm font-medium">{{ activeEnemySlot.label || `Opponent ${activeEnemyIdx! + 1}` }}</span>
-                            <Button v-if="activeEnemySlot.pokedexId" type="button" variant="ghost" size="sm" class="text-destructive h-7 px-2 text-xs" @click="clearSlot('enemy', activeEnemyIdx!)">
+                            <Button
+                                v-if="activeEnemySlot.pokedexId"
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                class="h-7 px-2 text-xs text-destructive"
+                                @click="clearSlot('enemy', activeEnemyIdx!)"
+                            >
                                 Remove
                             </Button>
                         </div>
 
                         <div class="relative">
-                            <Label class="text-muted-foreground text-xs">Pokémon</Label>
+                            <Label class="text-xs text-muted-foreground">Pokémon</Label>
                             <Input
                                 v-model="activeEnemySlot.search"
                                 placeholder="Search name…"
@@ -893,19 +998,26 @@ const offensiveRows = computed((): OffensiveRow[] => {
                             />
                             <ul
                                 v-if="activeEnemySlot.suggestionsOpen && activeEnemySlot.suggestions.length"
-                                class="bg-popover text-popover-foreground absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border text-sm shadow-md"
+                                class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-popover text-sm text-popover-foreground shadow-md"
                             >
                                 <li
                                     v-for="h in activeEnemySlot.suggestions"
                                     :key="h.id"
-                                    class="hover:bg-accent flex cursor-pointer items-center gap-2 px-2 py-1.5"
+                                    class="flex cursor-pointer items-center gap-2 px-2 py-1.5 hover:bg-accent"
                                     @mousedown.prevent="pickSuggestion('enemy', activeEnemyIdx!, h)"
                                 >
                                     <img :src="h.sprite_url" :alt="h.name" class="size-6 shrink-0 object-contain" />
                                     <span>{{ h.name }}</span>
                                     <span class="ml-auto flex shrink-0 gap-0.5">
-                                        <span class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(h.type1)">{{ h.type1 }}</span>
-                                        <span v-if="h.type2" class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(h.type2)">{{ h.type2 }}</span>
+                                        <span class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(h.type1)">{{
+                                            h.type1
+                                        }}</span>
+                                        <span
+                                            v-if="h.type2"
+                                            class="rounded px-1 py-px text-[10px] font-semibold text-white"
+                                            :style="typeBadgeStyle(h.type2)"
+                                            >{{ h.type2 }}</span
+                                        >
                                     </span>
                                 </li>
                             </ul>
@@ -913,20 +1025,39 @@ const offensiveRows = computed((): OffensiveRow[] => {
 
                         <div v-if="activeEnemySlot.pokedexId" class="grid grid-cols-2 gap-3">
                             <div>
-                                <Label class="text-muted-foreground text-xs">Tera type</Label>
-                                <select v-model="activeEnemySlot.teraType" class="border-input bg-background text-foreground mt-1 h-9 w-full rounded-md border px-2 text-sm shadow-xs">
+                                <Label class="text-xs text-muted-foreground">Tera type</Label>
+                                <select
+                                    v-model="activeEnemySlot.teraType"
+                                    class="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs"
+                                >
                                     <option value="" class="bg-background text-foreground">— None —</option>
-                                    <option v-for="t in typeOptions" :key="'et-' + t" :value="t" class="bg-background text-foreground">{{ t }}</option>
+                                    <option v-for="t in typeOptions" :key="'et-' + t" :value="t" class="bg-background text-foreground">
+                                        {{ t }}
+                                    </option>
                                 </select>
                             </div>
                             <div class="flex flex-col justify-end pb-1">
                                 <div class="flex flex-wrap gap-1">
-                                    <span v-if="activeEnemySlot.teraType" class="rounded px-1.5 py-0.5 text-xs font-semibold text-white" :style="typeBadgeStyle(activeEnemySlot.teraType)">
+                                    <span
+                                        v-if="activeEnemySlot.teraType"
+                                        class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
+                                        :style="typeBadgeStyle(activeEnemySlot.teraType)"
+                                    >
                                         Tera: {{ activeEnemySlot.teraType }}
                                     </span>
                                     <template v-else>
-                                        <span v-if="activeEnemySlot.type1" class="rounded px-1.5 py-0.5 text-xs font-semibold text-white" :style="typeBadgeStyle(activeEnemySlot.type1)">{{ activeEnemySlot.type1 }}</span>
-                                        <span v-if="activeEnemySlot.type2" class="rounded px-1.5 py-0.5 text-xs font-semibold text-white" :style="typeBadgeStyle(activeEnemySlot.type2)">{{ activeEnemySlot.type2 }}</span>
+                                        <span
+                                            v-if="activeEnemySlot.type1"
+                                            class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
+                                            :style="typeBadgeStyle(activeEnemySlot.type1)"
+                                            >{{ activeEnemySlot.type1 }}</span
+                                        >
+                                        <span
+                                            v-if="activeEnemySlot.type2"
+                                            class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
+                                            :style="typeBadgeStyle(activeEnemySlot.type2)"
+                                            >{{ activeEnemySlot.type2 }}</span
+                                        >
                                     </template>
                                 </div>
                             </div>
@@ -942,30 +1073,65 @@ const offensiveRows = computed((): OffensiveRow[] => {
                     <CardDescription>Your selected moves against each opponent. Neutral (1×) cells are left blank.</CardDescription>
                 </CardHeader>
                 <CardContent class="overflow-x-auto">
-                    <p v-if="offensiveRows.length === 0" class="text-muted-foreground text-sm italic">Select moves for your Pokémon above to see coverage.</p>
+                    <p v-if="offensiveRows.length === 0" class="text-sm text-muted-foreground italic">
+                        Select moves for your Pokémon above to see coverage.
+                    </p>
                     <table v-else class="w-full border-collapse text-sm">
                         <thead>
-                            <tr class="bg-muted/60 border-b">
-                                <th class="text-foreground p-2 text-left text-xs font-semibold">Pokémon</th>
-                                <th class="text-foreground p-2 text-left text-xs font-semibold">Move</th>
-                                <th v-for="(enemy, ei) in offensiveEnemyCols" :key="'ohdr-' + ei" class="text-foreground min-w-[5rem] p-2 text-center text-xs font-semibold">
-                                    <img v-if="enemy.spriteUrl" :src="enemy.spriteUrl" :alt="enemy.label" class="mx-auto mb-0.5 size-8 object-contain" />
+                            <tr class="border-b bg-muted/60">
+                                <th class="p-2 text-left text-xs font-semibold text-foreground">Pokémon</th>
+                                <th class="p-2 text-left text-xs font-semibold text-foreground">Move</th>
+                                <th
+                                    v-for="(enemy, ei) in offensiveEnemyCols"
+                                    :key="'ohdr-' + ei"
+                                    class="min-w-[5rem] p-2 text-center text-xs font-semibold text-foreground"
+                                >
+                                    <img
+                                        v-if="enemy.spriteUrl"
+                                        :src="enemy.spriteUrl"
+                                        :alt="enemy.label"
+                                        class="mx-auto mb-0.5 size-8 object-contain"
+                                    />
                                     <span class="line-clamp-2">{{ enemy.label || `Opp ${ei + 1}` }}</span>
                                 </th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="(row, ri) in offensiveRows" :key="ri" class="border-border/80 hover:bg-muted/30 border-b">
-                                <td class="text-foreground p-2 font-medium">{{ row.allyLabel }}</td>
+                            <tr v-for="(row, ri) in offensiveRows" :key="ri" class="border-b border-border/80 hover:bg-muted/30">
+                                <td class="p-2 font-medium text-foreground">{{ row.allyLabel }}</td>
                                 <td class="p-2">
-                                    <span class="inline-block rounded px-1.5 py-0.5 text-xs font-semibold text-white" :style="typeBadgeStyle(row.typeSlug)">{{ row.moveName }}</span>
+                                    <span
+                                        class="inline-block rounded px-1.5 py-0.5 text-xs font-semibold text-white"
+                                        :style="typeBadgeStyle(row.typeSlug)"
+                                        >{{ row.moveName }}</span
+                                    >
                                 </td>
-                                <td v-for="(cell, ci) in row.cells" :key="ri + '-' + ci" class="border-border/40 border-l p-2 text-center align-middle">
-                                    <span v-if="cell.kind === 'weak4'" class="inline-block rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-red-500">{{ cell.display }}</span>
-                                    <span v-else-if="cell.kind === 'weak2'" class="text-destructive text-xs font-semibold">{{ cell.display }}</span>
-                                    <span v-else-if="cell.kind === 'resistQuarter'" class="inline-block rounded bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-emerald-500">{{ cell.display }}</span>
-                                    <span v-else-if="cell.kind === 'resistHalf'" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{{ cell.display }}</span>
-                                    <span v-else-if="cell.kind === 'immune'" class="bg-muted text-muted-foreground inline-block rounded px-2 py-0.5 text-xs font-medium">immune</span>
+                                <td
+                                    v-for="(cell, ci) in row.cells"
+                                    :key="ri + '-' + ci"
+                                    class="border-l border-border/40 p-2 text-center align-middle"
+                                >
+                                    <span
+                                        v-if="cell.kind === 'weak4'"
+                                        class="inline-block rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-red-500"
+                                        >{{ cell.display }}</span
+                                    >
+                                    <span v-else-if="cell.kind === 'weak2'" class="text-xs font-semibold text-destructive">{{ cell.display }}</span>
+                                    <span
+                                        v-else-if="cell.kind === 'resistQuarter'"
+                                        class="inline-block rounded bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-emerald-500"
+                                        >{{ cell.display }}</span
+                                    >
+                                    <span
+                                        v-else-if="cell.kind === 'resistHalf'"
+                                        class="text-xs font-semibold text-emerald-600 dark:text-emerald-400"
+                                        >{{ cell.display }}</span
+                                    >
+                                    <span
+                                        v-else-if="cell.kind === 'immune'"
+                                        class="inline-block rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
+                                        >immune</span
+                                    >
                                 </td>
                             </tr>
                         </tbody>

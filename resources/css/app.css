@@ -8,6 +8,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --font-display: 'Space Grotesk', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
     --font-sans: Instrument Sans, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
     --radius-lg: var(--radius);
@@ -105,25 +106,25 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --background: oklch(0.985 0.004 255);
+    --foreground: oklch(0.18 0.02 255);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.18 0.02 255);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.18 0.02 255);
+    --primary: oklch(0.58 0.22 25);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.955 0.008 255);
+    --secondary-foreground: oklch(0.25 0.02 255);
+    --muted: oklch(0.955 0.008 255);
+    --muted-foreground: oklch(0.5 0.02 255);
+    --accent: oklch(0.945 0.012 255);
+    --accent-foreground: oklch(0.22 0.02 255);
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --border: oklch(0.9 0.01 255);
+    --input: oklch(0.9 0.01 255);
+    --ring: oklch(0.58 0.22 25);
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -232,7 +233,29 @@
     }
     body {
         @apply bg-background text-foreground;
+        /* Soft brand glow behind the top of every page so the background isn't one flat colour. */
+        background-image:
+            radial-gradient(60rem 24rem at 10% -6rem, color-mix(in oklch, var(--primary) 9%, transparent), transparent 70%),
+            radial-gradient(50rem 22rem at 95% -8rem, color-mix(in oklch, oklch(0.6 0.2 300) 9%, transparent), transparent 70%);
+        background-repeat: no-repeat;
+        background-attachment: fixed;
     }
+    h1,
+    h2 {
+        font-family: var(--font-display);
+        letter-spacing: -0.01em;
+    }
+}
+
+/* Brand gradient (Pokéball red → violet → sky), shared by league cards, headers and accents. */
+@utility bg-brand-gradient {
+    background-image: linear-gradient(90deg, var(--primary), oklch(0.62 0.22 320), oklch(0.72 0.14 230));
+}
+
+@utility text-brand-gradient {
+    background-image: linear-gradient(90deg, var(--primary), oklch(0.62 0.22 320), oklch(0.72 0.14 230));
+    background-clip: text;
+    color: transparent;
 }
 
 .dark input[type='datetime-local']::-webkit-calendar-picker-indicator {

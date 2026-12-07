@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue';
 import LeagueCarousel from '@/components/league/LeagueCarousel.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -56,20 +57,20 @@ function startCreateLeagueWizard(): void {
 <template>
     <Head title="Leagues" />
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="mt-4 flex justify-end px-4 sm:mt-6 sm:mr-4 sm:px-0">
-            <Button variant="outline" class="min-h-11 w-full touch-manipulation sm:w-auto" @click="createLeagueDialogOpen = true">
-                Create League
-            </Button>
-        </div>
-        <div class="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pb-10 sm:px-6">
+        <div class="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 pt-6 pb-10 sm:px-6">
+            <PageHeader eyebrow="Play" title="Leagues" description="Leagues that are running or open to join, and the ones that have finished.">
+                <template #actions>
+                    <Button class="min-h-11 w-full touch-manipulation sm:w-auto" @click="createLeagueDialogOpen = true">Create league</Button>
+                </template>
+            </PageHeader>
             <section>
-                <h1 class="mb-4 text-3xl font-bold">Current Leagues</h1>
+                <h2 class="mb-4 text-xl font-bold">Current leagues</h2>
                 <div class="flex flex-wrap justify-center gap-4 sm:justify-start">
                     <LeagueCarousel :leagues="props.currentLeagues" />
                 </div>
             </section>
             <section>
-                <h1 class="mb-4 text-3xl font-bold">Past Leagues</h1>
+                <h2 class="mb-4 text-xl font-bold">Past leagues</h2>
                 <div class="flex flex-wrap justify-center gap-4 sm:justify-start">
                     <LeagueCarousel :leagues="props.pastLeagues" />
                 </div>
@@ -81,7 +82,8 @@ function startCreateLeagueWizard(): void {
                 <DialogHeader class="space-y-2 border-b p-6 pb-4 text-left">
                     <DialogTitle>Create a new league</DialogTitle>
                     <DialogDescription class="text-sm leading-relaxed text-muted-foreground">
-                        A short wizard covers branding, schedule, ruleset, draft rules, and season structure. You then finish setup in Admin before the first draft.
+                        A short wizard covers branding, schedule, ruleset, draft rules, and season structure. You then finish setup in Admin before
+                        the first draft.
                     </DialogDescription>
                 </DialogHeader>
                 <div class="space-y-5 px-6 py-4 text-sm leading-relaxed text-muted-foreground">
@@ -95,8 +97,7 @@ function startCreateLeagueWizard(): void {
                             <li>Set whether the regular season stops after a fixed number of rounds (optional cap)</li>
                             <li>Choose playoff format and how many teams make the bracket (seeding comes later in Admin)</li>
                             <li>
-                                Optionally add Discord webhooks for notifications and Showdown replay links (includes how to create
-                                them in Discord)
+                                Optionally add Discord webhooks for notifications and Showdown replay links (includes how to create them in Discord)
                             </li>
                             <li>Review everything before creating</li>
                         </ol>
@@ -107,15 +108,20 @@ function startCreateLeagueWizard(): void {
                             <li>Confirm match configuration under Admin</li>
                             <li>
                                 Add teams and build the Pokémon pool — each coach needs a Pokémon Showdown username on
-                                <strong class="text-foreground">Settings → Profile</strong> and/or on the
-                                team form when they join (required for replays and match tools).
+                                <strong class="text-foreground">Settings → Profile</strong> and/or on the team form when they join (required for
+                                replays and match tools).
                             </li>
                             <li>Set draft pick order and start the draft from Admin → Draft</li>
                         </ul>
                     </div>
                 </div>
                 <DialogFooter class="gap-2 border-t border-border/80 p-6 pt-4 sm:justify-end">
-                    <Button type="button" variant="outline" class="min-h-11 w-full touch-manipulation sm:w-auto" @click="createLeagueDialogOpen = false">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        class="min-h-11 w-full touch-manipulation sm:w-auto"
+                        @click="createLeagueDialogOpen = false"
+                    >
                         Cancel
                     </Button>
                     <Button type="button" class="min-h-11 w-full touch-manipulation sm:w-auto" @click="startCreateLeagueWizard">Start wizard</Button>

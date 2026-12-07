@@ -138,27 +138,40 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
                 </div>
             </div>
 
-            <div class="flex items-start justify-between gap-4">
-                <div class="flex min-w-0 flex-col gap-1.5">
-                    <h1 class="line-clamp-2 text-2xl font-bold sm:text-3xl">{{ props.league.name }}</h1>
-                    <span v-if="phase" class="w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="phase.class">
-                        {{ phase.label }}
-                    </span>
-                </div>
-                <div class="shrink-0">
-                    <TeamForm
-                        v-if="!coachexists && props.league.status === LEAGUE_STATUS_REGISTRATION"
-                        :league_id="props.league.id"
-                        command="create"
-                        :user_team="null"
-                    />
-                    <TeamForm
-                        v-if="coachexists"
-                        :league_id="props.league.id"
-                        command="edit"
-                        :user_team="userTeam"
-                        :initial-open="needsShowdownWarning"
-                    />
+            <div class="overflow-hidden rounded-2xl border border-border/80 bg-card/70 shadow-sm backdrop-blur-sm">
+                <div class="h-1 bg-brand-gradient" aria-hidden="true" />
+                <div class="flex items-center justify-between gap-3 p-3 sm:gap-4 sm:p-5">
+                    <div class="flex min-w-0 items-center gap-3 sm:gap-4">
+                        <div
+                            class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary/25 via-violet-500/15 to-sky-500/10 ring-1 ring-border sm:size-16"
+                        >
+                            <img v-if="props.league.logo" :src="props.league.logo" alt="" class="size-full object-contain p-1" />
+                            <span v-else class="font-display text-xl font-bold text-primary/70 sm:text-2xl" aria-hidden="true">
+                                {{ props.league.name.charAt(0).toUpperCase() }}
+                            </span>
+                        </div>
+                        <div class="flex min-w-0 flex-col gap-1.5">
+                            <h1 class="line-clamp-2 text-xl leading-tight font-bold sm:text-3xl">{{ props.league.name }}</h1>
+                            <span v-if="phase" class="w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="phase.class">
+                                {{ phase.label }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="shrink-0">
+                        <TeamForm
+                            v-if="!coachexists && props.league.status === LEAGUE_STATUS_REGISTRATION"
+                            :league_id="props.league.id"
+                            command="create"
+                            :user_team="null"
+                        />
+                        <TeamForm
+                            v-if="coachexists"
+                            :league_id="props.league.id"
+                            command="edit"
+                            :user_team="userTeam"
+                            :initial-open="needsShowdownWarning"
+                        />
+                    </div>
                 </div>
             </div>
             <LeagueSectionNav

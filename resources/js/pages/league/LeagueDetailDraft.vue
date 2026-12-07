@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import BlobBackground from '@/components/BlobBackground.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import DraftBoardInline from '@/components/draft/DraftBoardInline.vue';
 import DraftTeamsInline from '@/components/draft/DraftTeamsInline.vue';
+import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
 import Tabs from '@/components/ui/tabs/Tabs.vue';
@@ -135,7 +135,7 @@ const recapBans = computed(() => props.draft_recap_bans ?? []);
             <div class="relative z-10 flex flex-col gap-6">
                 <!-- Completed recap -->
                 <template v-if="isDraftCompleted">
-                    <PageHeader eyebrow="Recap" title="Draft results" :icon="ScrollText">
+                    <PageHeader as="h2" eyebrow="Recap" title="Draft results" :icon="ScrollText">
                         Final picks and bans for this league. Use the board for a flat list or switch to by-team view for each roster.
                     </PageHeader>
 
@@ -166,11 +166,11 @@ const recapBans = computed(() => props.draft_recap_bans ?? []);
 
                 <!-- Live draft CTA -->
                 <template v-else-if="isDraftLive">
-                    <PageHeader eyebrow="Live" title="Draft in progress" :icon="Swords">
+                    <PageHeader as="h2" eyebrow="Live" title="Draft in progress" :icon="Swords">
                         Open the draft room for picks, bans, and the full Pokémon board.
                     </PageHeader>
                     <div
-                        class="rounded-2xl border border-border/80 bg-gradient-to-b from-muted/30 via-card/60 to-card p-8 text-center shadow-sm backdrop-blur-sm dark:from-muted/20 dark:via-card/40 sm:p-10"
+                        class="rounded-2xl border border-border/80 bg-gradient-to-b from-muted/30 via-card/60 to-card p-8 text-center shadow-sm backdrop-blur-sm sm:p-10 dark:from-muted/20 dark:via-card/40"
                     >
                         <Button size="lg" as-child>
                             <Link :href="route('draft.detail', { league_id: league.id })">Enter draft room</Link>
@@ -180,7 +180,7 @@ const recapBans = computed(() => props.draft_recap_bans ?? []);
 
                 <!-- No draft yet -->
                 <template v-else>
-                    <PageHeader eyebrow="Draft" title="No active draft" :icon="ClipboardList">
+                    <PageHeader as="h2" eyebrow="Draft" title="No active draft" :icon="ClipboardList">
                         When your league starts a draft, you’ll open it from here. League admins configure the draft from league settings.
                     </PageHeader>
                 </template>

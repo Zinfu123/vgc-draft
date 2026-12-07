@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue';
 import MatchPrepMatchRow, { type MatchRow } from '@/components/match-prep/MatchPrepMatchRow.vue';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -24,9 +25,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const selectedLeague = computed<LeagueOption | null>(
-    () => props.leagues.find((lg) => lg.id === props.selected_league_id) ?? null,
-);
+const selectedLeague = computed<LeagueOption | null>(() => props.leagues.find((lg) => lg.id === props.selected_league_id) ?? null);
 
 const breadcrumbs = computed<BreadcrumbItemType[]>(() => {
     if (selectedLeague.value) {
@@ -45,11 +44,7 @@ const breadcrumbs = computed<BreadcrumbItemType[]>(() => {
 
 function onLeagueChange(event: Event): void {
     const el = event.target as HTMLSelectElement;
-    router.get(
-        route('match-prep.index'),
-        { league_id: el.value },
-        { preserveState: false, preserveScroll: true },
-    );
+    router.get(route('match-prep.index'), { league_id: el.value }, { preserveState: false, preserveScroll: true });
 }
 </script>
 
@@ -62,15 +57,16 @@ function onLeagueChange(event: Event): void {
                 <Link
                     v-if="selectedLeague"
                     :href="route('leagues.dashboard', { league: selectedLeague.id })"
-                    class="text-muted-foreground hover:text-foreground inline-flex w-fit items-center gap-1.5 text-sm font-medium transition-colors"
+                    class="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                     <ArrowLeft class="size-4" />
                     Back to {{ selectedLeague.name }}
                 </Link>
-                <h1 class="text-2xl font-bold tracking-tight">Match prep</h1>
-                <p class="text-muted-foreground mt-1 max-w-2xl text-sm">
-                    Plan brings and gameplans against each opponent’s drafted roster. Opponent match teamsheets (pokepaste) are never shown here.
-                </p>
+                <PageHeader
+                    eyebrow="Prepare"
+                    title="Match prep"
+                    description="Plan brings and gameplans against each opponent’s drafted roster. Opponent match teamsheets (pokepaste) are never shown here."
+                />
             </div>
 
             <Card v-if="props.leagues.length > 0">
@@ -79,7 +75,7 @@ function onLeagueChange(event: Event): void {
                         <Label for="league_id">League</Label>
                         <select
                             id="league_id"
-                            class="border-input bg-background h-11 min-h-11 w-full max-w-md rounded-md border px-3 text-base shadow-xs md:h-9 md:min-h-9 md:text-sm"
+                            class="h-11 min-h-11 w-full max-w-md rounded-md border border-input bg-background px-3 text-base shadow-xs md:h-9 md:min-h-9 md:text-sm"
                             :value="String(props.selected_league_id)"
                             @change="onLeagueChange"
                         >
@@ -92,20 +88,14 @@ function onLeagueChange(event: Event): void {
                 </CardContent>
             </Card>
 
-            <div v-if="props.leagues.length === 0" class="text-muted-foreground text-sm">
-                Join a league to use match prep notes.
-            </div>
+            <div v-if="props.leagues.length === 0" class="text-sm text-muted-foreground">Join a league to use match prep notes.</div>
 
-            <div v-else-if="props.team_id === null" class="text-muted-foreground text-sm">Could not find your team in this league.</div>
+            <div v-else-if="props.team_id === null" class="text-sm text-muted-foreground">Could not find your team in this league.</div>
 
-            <div v-else-if="props.matches.length === 0" class="text-muted-foreground text-sm">No scheduled matches in this league yet.</div>
+            <div v-else-if="props.matches.length === 0" class="text-sm text-muted-foreground">No scheduled matches in this league yet.</div>
 
             <div v-else class="flex flex-col gap-8">
-                <MatchPrepMatchRow
-                    v-for="m in props.matches"
-                    :key="`${m.set.id}-${m.note.id ?? 'new'}-${m.note.share_uuid ?? ''}`"
-                    :row="m"
-                />
+                <MatchPrepMatchRow v-for="m in props.matches" :key="`${m.set.id}-${m.note.id ?? 'new'}-${m.note.share_uuid ?? ''}`" :row="m" />
             </div>
         </div>
     </AppLayout>

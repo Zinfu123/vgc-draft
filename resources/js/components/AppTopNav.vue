@@ -39,7 +39,8 @@ const currentPageTitle = computed(() => contextTrail.value.at(-1)?.title ?? null
 </script>
 
 <template>
-    <header class="border-b border-sidebar-border/70 bg-background">
+    <header class="border-b border-sidebar-border/70 bg-background/85 backdrop-blur">
+        <div class="h-0.5 bg-brand-gradient" aria-hidden="true" />
         <div class="flex h-14 items-center gap-2 px-3 sm:px-4 lg:gap-4 lg:px-6">
             <MobileNavSheet />
 
@@ -59,7 +60,7 @@ const currentPageTitle = computed(() => contextTrail.value.at(-1)?.title ?? null
                     class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     :class="
                         isNavItemActive(item.href, page.url)
-                            ? 'bg-accent text-accent-foreground'
+                            ? 'bg-primary/10 text-primary'
                             : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
                     "
                     :aria-current="isNavItemActive(item.href, page.url) ? 'page' : undefined"

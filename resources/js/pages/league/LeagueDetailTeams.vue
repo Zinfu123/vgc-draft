@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import BlobBackground from '@/components/BlobBackground.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import TeamCarousel from '@/components/team/TeamCarousel.vue';
 import { Head } from '@inertiajs/vue3';
@@ -88,16 +88,14 @@ const teamCountLabel = teamCount === 1 ? '1 team' : `${teamCount} teams`;
             </BlobBackground>
 
             <div class="relative z-10 flex flex-col gap-6">
-                <PageHeader eyebrow="Rosters" title="Teams" :icon="Users">
+                <PageHeader as="h2" eyebrow="Rosters" title="Teams" :icon="Users">
                     {{ teamCountLabel }}
-                    <template v-if="teamCount > 0">
-                        — Click a card to open that team's league hub.
-                    </template>
+                    <template v-if="teamCount > 0"> — Click a card to open that team's league hub. </template>
                     <template v-else>Create or join a team with the controls above. Cards appear here for each coach.</template>
                 </PageHeader>
 
                 <div
-                    class="rounded-2xl border border-border/80 bg-gradient-to-b from-muted/30 via-card/60 to-card p-4 shadow-sm backdrop-blur-sm dark:from-muted/20 dark:via-card/40 sm:p-6"
+                    class="rounded-2xl border border-border/80 bg-gradient-to-b from-muted/30 via-card/60 to-card p-4 shadow-sm backdrop-blur-sm sm:p-6 dark:from-muted/20 dark:via-card/40"
                 >
                     <TeamCarousel :teams="rosterTeams" />
                 </div>
