@@ -24,6 +24,8 @@ return [
             'League',
             'Pokepaste',
             'MatchPrep',
+            'Dashboard',
+            'Calendar',
         ],
 
         'providers' => [
@@ -51,8 +53,8 @@ return [
             'Playoffs' => '/leagues/1/admin/playoffs',
             'League' => '/leagues/1',
             'MatchPrep' => '/match-prep',
-            'Dashboard' => '/v2/dashboard',
-            'Calendar' => '/v2/calendar',
+            'Dashboard' => '/dashboard',
+            'Calendar' => '/calendar',
             'Stats' => '/v2/usage-stats',
         ],
     ],
