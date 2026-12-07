@@ -2,6 +2,7 @@
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Ban } from 'lucide-vue-next';
 import { computed } from 'vue';
+import { onPokemonSpriteError, pokemonSpriteUrl } from '@/lib/pokemonSprite';
 
 interface DraftPick {
     id: number;
@@ -51,8 +52,6 @@ const teamEntryCount = computed(() =>
     ),
 );
 
-const spriteUrl = (name: string) =>
-    `https://raw.githubusercontent.com/Autumnchi/coloured-home-sprites/main/${name}.png`;
 </script>
 
 <template>
@@ -94,7 +93,8 @@ const spriteUrl = (name: string) =>
                                 class="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-accent/35"
                             >
                                 <img
-                                    :src="spriteUrl(pick.league_pokemon.pokemon.name)"
+                                    :src="pokemonSpriteUrl(pick.league_pokemon.pokemon.name)"
+                                    @error="onPokemonSpriteError($event, pick.league_pokemon.pokemon.name)"
                                     :alt="pick.league_pokemon.pokemon.name"
                                     class="size-10 shrink-0 object-contain"
                                 />
@@ -133,7 +133,8 @@ const spriteUrl = (name: string) =>
                             >
                                 <div class="relative shrink-0">
                                     <img
-                                        :src="spriteUrl(ban.pokedex!.name)"
+                                        :src="pokemonSpriteUrl(ban.pokedex!.name)"
+                                        @error="onPokemonSpriteError($event, ban.pokedex!.name)"
                                         :alt="ban.pokedex!.name"
                                         class="size-10 object-contain opacity-50 grayscale"
                                     />

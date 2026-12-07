@@ -22,6 +22,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { useEchoPublic } from '@laravel/echo-vue';
 import { ArrowUp, Ban, CheckCircle, Heart, ShieldBan, SkipForward, Swords } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { onPokemonSpriteError, pokemonSpriteUrl } from '@/lib/pokemonSprite';
 
 interface League {
     id: number;
@@ -843,7 +844,8 @@ const submitAction = () => {
                                 </div>
                                 <img
                                     v-if="latestAction.data.pokedex"
-                                    :src="'https://raw.githubusercontent.com/Autumnchi/coloured-home-sprites/main/' + latestAction.data.pokedex.name + '.png'"
+                                    :src="pokemonSpriteUrl(latestAction.data.pokedex.name)"
+                                    @error="onPokemonSpriteError($event, latestAction.data.pokedex.name)"
                                     :alt="latestAction.data.pokedex.name"
                                     class="size-16 rounded-lg bg-gray-100 object-contain dark:bg-gray-700"
                                 />
@@ -1215,7 +1217,8 @@ const submitAction = () => {
                         </div>
                         <img
                             v-if="latestAction.data.pokedex"
-                            :src="'https://raw.githubusercontent.com/Autumnchi/coloured-home-sprites/main/' + latestAction.data.pokedex.name + '.png'"
+                            :src="pokemonSpriteUrl(latestAction.data.pokedex.name)"
+                            @error="onPokemonSpriteError($event, latestAction.data.pokedex.name)"
                             :alt="latestAction.data.pokedex.name"
                             class="size-16 rounded-lg bg-gray-100 object-contain dark:bg-gray-700"
                         />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { onPokemonSpriteError, pokemonSpriteUrl } from '@/lib/pokemonSprite';
 
 interface Pokemon {
     name: string;
@@ -39,7 +40,8 @@ function typeoutput() {
         </CardHeader>
         <CardContent class="subgrid col-span-6 col-start-1 row-span-8 row-start-1 grid grid-cols-6 grid-rows-8">
             <img
-                :src="'https://raw.githubusercontent.com/Autumnchi/coloured-home-sprites/main/' + props.pokemon.name + '.png'"
+                :src="pokemonSpriteUrl(props.pokemon.name)"
+                @error="onPokemonSpriteError($event, props.pokemon.name)"
                 :alt="props.pokemon.name"
                 class="col-span-4 col-start-1 row-start-3"
             />
