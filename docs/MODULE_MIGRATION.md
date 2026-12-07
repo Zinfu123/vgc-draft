@@ -6,9 +6,9 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 
 **Integration branch:** `Dev` (Laravel Cloud dev environment)
 
-**Next PR:** Phase 5 — Stats (add + cutover in one PR)
+**Next PR:** League pool controllers cutover, then remove `/v2` scaffolding
 
-**Remaining v1 controllers:** Stats, and the League pool controllers (`LeaguePokemonAdminController`, `LeaguePokemonController`, `LeaguePoolBuilderController`, `PoolTemplateCatalogController`).
+**Remaining v1 controllers:** the League pool controllers (`LeaguePokemonAdminController`, `LeaguePokemonController`, `LeaguePoolBuilderController`, `PoolTemplateCatalogController`).
 
 **Blocked:** none
 
@@ -59,7 +59,8 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | 19 | `v2/league-wrap-up` | merged | #36 | Match config on v2 Matches (admin-only `PUT /leagues/{id}/admin/match-config`); removed v1 `MatchConfigController` and orphaned League/match pages |
 | 20 | `v2/pokepaste` | merged | #38 | Add + cutover in one PR: `PokepasteOperations` contract, production `/pokepaste/*` serves v2; no `/v2` preview (preview shims are being removed) |
 | 21 | `v2/match-prep` | merged | #41 | Add + cutover: `MatchPrepOperations` contract, production `/match-prep*` serves v2 |
-| 22 | `v2/dashboard-calendar` | open | — | Add + cutover: `DashboardOperations` + `CalendarOperations` contracts, `/dashboard` and `/calendar` serve v2 |
+| 22 | `v2/dashboard-calendar` | open | #42 | Add + cutover: `DashboardOperations` + `CalendarOperations` contracts, `/dashboard` and `/calendar` serve v2 |
+| 23 | `v2/stats` | open | — | Add + cutover: `UsageStatsPages` contract, `/usage-stats*` serves v2 |
 
 ## Module status
 
@@ -78,7 +79,7 @@ Agent and human handoff file for the parallel v2 rebuild. See [architecture/adr/
 | MatchPrep | 4 | open | open | ☐ | yes | `/match-prep` |
 | Dashboard | 4 | open | open | n/a (no own tables) | yes | `/dashboard` |
 | Calendar | 4 | open | open | n/a (no own tables) | yes | `/calendar` |
-| Stats | 5 | — | — | ☐ | ☐ | `/v2/usage-stats` |
+| Stats | 5 | open | open | ☐ | yes | `/usage-stats` |
 
 ## V2 preview nav
 
