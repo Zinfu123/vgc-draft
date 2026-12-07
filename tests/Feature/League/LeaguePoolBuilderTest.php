@@ -27,7 +27,7 @@ function poolBuilderLeague(?User $owner = null, LeagueStatus $status = LeagueSta
     ]);
 }
 
-function poolBuilderDex(string $name, float $dex, ?string $showdownId = null, bool $inGame = true): Pokedex
+function poolBuilderDex(string $name, float $dex, ?string $showdownId = null, bool $inGame = true, string $versionGroupSlug = 'scarlet-violet'): Pokedex
 {
     $pokedex = Pokedex::query()->create([
         'nationaldex_id' => $dex,
@@ -40,7 +40,7 @@ function poolBuilderDex(string $name, float $dex, ?string $showdownId = null, bo
     if ($inGame) {
         PokemonVersionData::factory()->create([
             'pokedex_id' => $pokedex->id,
-            'version_group_id' => VersionGroup::query()->where('slug', 'scarlet-violet')->firstOrFail()->id,
+            'version_group_id' => VersionGroup::query()->where('slug', $versionGroupSlug)->firstOrFail()->id,
             'showdown_species_id' => $showdownId ?? str_replace('-', '', $name),
             'hp' => 100,
         ]);
@@ -223,4 +223,76 @@ it('loads a published template and another league pool as starting points', func
     $this->actingAs($owner)
         ->getJson(route('leagues.admin.pool-builder.league-source', ['league' => $league->id, 'source' => $someoneElses->id]))
         ->assertForbidden();
+});
+
+it('imports the filled-in spreadsheet template by its columns and skips blank costs', function () {
+    $owner = User::factory()->create();
+    $league = poolBuilderLeague($owner);
+    $hands = poolBuilderDex('iron-hands', 992);
+    $incineroar = poolBuilderDex('incineroar', 727);
+    poolBuilderDex('amoonguss', 591);
+
+    $text = "\u{FEFF}name,cost,type1,type2,bst,generation\n"
+        ."iron-hands,15,Fighting,Electric,570,9\n"
+        ."amoonguss,,Grass,Poison,464,5\n"
+        ."\"incineroar\",18,Fire,Dark,530,7\n"
+        ."missingno,4,Normal,,0,1\n"
+        .'iron-hands,abc,Fighting,Electric,570,9';
+
+    $response = $this->actingAs($owner)
+        ->postJson(route('leagues.admin.pool-builder.parse', ['league' => $league->id]), ['text' => $text])
+        ->assertSuccessful();
+
+    expect(collect($response->json('matched'))->map(fn ($m) => [$m['pokedex_id'], $m['cost']])->all())
+        ->toBe([[$hands->id, 15], [$incineroar->id, 18]])
+        ->and($response->json('skipped_blank'))->toBe(1)
+        ->and(collect($response->json('unmatched'))->pluck('line')->all())->toBe([5, 6]);
+});
+
+it('folds mega forms into their base species in the catalog, pastes and templates', function () {
+    $owner = User::factory()->create();
+    $league = poolBuilderLeague($owner);
+    $charizard = poolBuilderDex('charizard', 6);
+    $megaX = poolBuilderDex('charizard-mega-x', 6.1);
+    poolBuilderDex('kyogre-primal', 382.1);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.pool-builder', ['league' => $league->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('catalog', 1)
+            ->where('catalog.0.id', $charizard->id));
+
+    $this->actingAs($owner)
+        ->postJson(route('leagues.admin.pool-builder.parse', ['league' => $league->id]), ['text' => 'Charizard-Mega-X, 14'])
+        ->assertJsonPath('matched.0.pokedex_id', $charizard->id);
+
+    $template = LeaguePokemonTemplate::query()->create(['name' => 'Megas', 'slug' => 'megas']);
+    LeaguePokemonTemplateRow::query()->create(['league_pokemon_template_id' => $template->id, 'pokedex_id' => $megaX->id, 'cost' => 16]);
+
+    $this->actingAs($owner)
+        ->getJson(route('leagues.admin.pool-builder.template-source', ['league' => $league->id, 'template' => $template->id]))
+        ->assertExactJson(['rows' => [['pokedex_id' => $charizard->id, 'cost' => 16]]]);
+});
+
+it('filters the catalog by another regulation when asked', function () {
+    $owner = User::factory()->create();
+    $league = poolBuilderLeague($owner);
+    poolBuilderDex('incineroar', 727);
+    $champions = poolBuilderDex('garchomp', 445, versionGroupSlug: 'champions-reg-ma');
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.pool-builder', ['league' => $league->id, 'regulation' => 'champions-reg-ma']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('regulation', 'champions-reg-ma')
+            ->where('leagueRegulation', 'scarlet-violet')
+            ->where('gameName', 'Pokémon Champions')
+            ->has('regulations', 2)
+            ->has('catalog', 1)
+            ->where('catalog.0.id', $champions->id));
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.pool-builder', ['league' => $league->id, 'regulation' => 'not-a-regulation']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('regulation', 'scarlet-violet')
+            ->where('catalog.0.name', 'incineroar'));
 });

@@ -2,6 +2,7 @@
 
 namespace App\Modules\League\Services;
 
+use App\Enums\PokemonGame;
 use App\Models\User;
 use App\Modules\League\Enums\LeagueStagingStatus;
 use App\Modules\League\Enums\LeagueStatus;
@@ -10,6 +11,7 @@ use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\League\Models\LeaguePokemonTemplate;
 use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokedex\Models\PokemonVersionData;
+use App\Modules\Pokedex\Models\VersionGroup;
 use App\Modules\Pokedex\Services\DraftPoolPokedexResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -39,14 +41,14 @@ class LeaguePoolBuilderService
     }
 
     /**
-     * Every draftable species for the league's game (canonical pool rows only), plus any
+     * Every draftable species for a regulation (the league's own by default, canonical pool rows only), plus any
      * Pokémon already in the pool that the game data does not list.
      *
      * @return list<array{id: int, name: string, nationaldex_id: float, sprite_url: string|null, type1: string|null, type2: string|null, bst: int|null, generation: int|null, legal: bool}>
      */
-    public function catalog(League $league): array
+    public function catalog(League $league, ?VersionGroup $versionGroup = null): array
     {
-        $versionGroup = $league->versionGroup();
+        $versionGroup ??= $league->versionGroup();
 
         /** @var Collection<int, PokemonVersionData> $versionRows */
         $versionRows = $versionGroup === null
@@ -66,7 +68,7 @@ class LeaguePoolBuilderService
                 continue;
             }
 
-            $key = $this->pokedexResolver->canonicalName((string) $pokedex->name);
+            $key = $this->draftKey((string) $pokedex->name);
             $isExact = strtolower((string) $pokedex->name) === $key;
             if (isset($statsByKey[$key]) && ($statsByKey[$key]['exact'] || ! $isExact)) {
                 continue;
@@ -95,7 +97,7 @@ class LeaguePoolBuilderService
 
         $entries = [];
         foreach ($canonicalRows as $pokedex) {
-            $stats = $statsByKey[$this->pokedexResolver->canonicalName((string) $pokedex->name)] ?? null;
+            $stats = $statsByKey[$this->draftKey((string) $pokedex->name)] ?? null;
             $entries[] = $this->catalogEntry($pokedex, $stats, true);
         }
         foreach ($extraRows as $pokedex) {
@@ -174,6 +176,7 @@ class LeaguePoolBuilderService
             if ($pokemon === null) {
                 continue;
             }
+            $pokemon = $this->foldToDraftSpecies($pokemon);
 
             $id = (int) $pokemon->id;
             $costByPokedexId[$id] = max($costByPokedexId[$id] ?? 0, (int) $row->cost);
@@ -198,18 +201,23 @@ class LeaguePoolBuilderService
     /**
      * Parse pasted spreadsheet rows such as "Iron Hands, 15", "15\tIron Hands" or "Iron Hands - 15".
      * Two numbers on a line are read as "nationaldex_id, cost" to match the existing CSV format.
+     * When the first line is a header naming a Pokémon column and a cost column (as in the exported
+     * template), those columns are used and rows with a blank cost are skipped.
      *
-     * @return array{matched: list<array{line: int, input: string, pokedex_id: int, name: string, cost: int}>, unmatched: list<array{line: int, input: string, reason: string}>}
+     * @return array{matched: list<array{line: int, input: string, pokedex_id: int, name: string, cost: int}>, unmatched: list<array{line: int, input: string, reason: string}>, skipped_blank: int}
      */
     public function parsePaste(string $text): array
     {
+        $text = preg_replace('/^\xEF\xBB\xBF/', '', $text) ?? $text;
         $lines = preg_split('/\r\n|\r|\n/', $text) ?: [];
         if (count($lines) > self::MAX_PASTE_LINES) {
             throw new InvalidArgumentException('Paste at most '.self::MAX_PASTE_LINES.' lines at a time.');
         }
 
+        $columns = $this->headerColumns($lines);
         $matched = [];
         $unmatched = [];
+        $skippedBlank = 0;
 
         foreach ($lines as $index => $rawLine) {
             $line = trim($rawLine);
@@ -218,14 +226,39 @@ class LeaguePoolBuilderService
             }
 
             $lineNumber = $index + 1;
-            $parsed = $this->splitLine($line);
 
-            if ($parsed === null) {
-                if ($lineNumber > 1 || $matched !== [] || $unmatched !== []) {
-                    $unmatched[] = ['line' => $lineNumber, 'input' => $line, 'reason' => 'No cost found on this line.'];
+            if ($columns !== null) {
+                if ($index <= $columns['header_index']) {
+                    continue;
                 }
 
-                continue;
+                $fields = array_map('trim', str_getcsv($rawLine, $columns['delimiter'], '"', ''));
+                $identifier = (string) ($fields[$columns['name']] ?? '');
+                $rawCost = (string) ($fields[$columns['cost']] ?? '');
+
+                if ($rawCost === '') {
+                    $skippedBlank++;
+
+                    continue;
+                }
+
+                if (preg_match('/^\d+$/', $rawCost) !== 1 || $identifier === '') {
+                    $unmatched[] = ['line' => $lineNumber, 'input' => $line, 'reason' => 'The cost must be a whole number.'];
+
+                    continue;
+                }
+
+                $parsed = [$identifier, (int) $rawCost];
+            } else {
+                $parsed = $this->splitLine($line);
+
+                if ($parsed === null) {
+                    if ($lineNumber > 1 || $matched !== [] || $unmatched !== []) {
+                        $unmatched[] = ['line' => $lineNumber, 'input' => $line, 'reason' => 'No cost found on this line.'];
+                    }
+
+                    continue;
+                }
             }
 
             [$identifier, $cost] = $parsed;
@@ -248,7 +281,44 @@ class LeaguePoolBuilderService
             ];
         }
 
-        return ['matched' => $matched, 'unmatched' => $unmatched];
+        return ['matched' => $matched, 'unmatched' => $unmatched, 'skipped_blank' => $skippedBlank];
+    }
+
+    /**
+     * Find a header row naming a Pokémon column and a cost column.
+     *
+     * @param  list<string>  $lines
+     * @return array{header_index: int, delimiter: string, name: int, cost: int}|null
+     */
+    private function headerColumns(array $lines): ?array
+    {
+        foreach ($lines as $index => $rawLine) {
+            if (trim($rawLine) === '') {
+                continue;
+            }
+
+            $delimiter = substr_count($rawLine, "\t") > 0 ? "\t" : (substr_count($rawLine, ';') > substr_count($rawLine, ',') ? ';' : ',');
+            $headers = array_map(fn (string $h): string => Str::lower(trim($h)), str_getcsv($rawLine, $delimiter, '"', ''));
+
+            $nameColumn = null;
+            $costColumn = null;
+            foreach ($headers as $position => $header) {
+                if ($nameColumn === null && in_array($header, ['name', 'pokemon', 'pokémon', 'species'], true)) {
+                    $nameColumn = $position;
+                }
+                if ($costColumn === null && in_array($header, ['cost', 'points', 'pts', 'price', 'value'], true)) {
+                    $costColumn = $position;
+                }
+            }
+
+            if ($nameColumn === null || $costColumn === null || count($headers) < 3) {
+                return null;
+            }
+
+            return ['header_index' => $index, 'delimiter' => $delimiter, 'name' => $nameColumn, 'cost' => $costColumn];
+        }
+
+        return null;
     }
 
     /**
@@ -392,7 +462,7 @@ class LeaguePoolBuilderService
     {
         $pokemon = $this->pokedexResolver->resolveByName($name);
         if ($pokemon !== null) {
-            return $pokemon;
+            return $this->foldToDraftSpecies($pokemon);
         }
 
         $showdownId = preg_replace('/[^a-z0-9]/', '', Str::lower(Str::ascii($name))) ?? '';
@@ -402,7 +472,56 @@ class LeaguePoolBuilderService
 
         $versionRow = PokemonVersionData::query()->where('showdown_species_id', $showdownId)->with('pokedex')->first();
 
-        return $versionRow?->pokedex === null ? null : $this->pokedexResolver->resolvePokedex($versionRow->pokedex);
+        $resolved = $versionRow?->pokedex === null ? null : $this->pokedexResolver->resolvePokedex($versionRow->pokedex);
+
+        return $resolved === null ? null : $this->foldToDraftSpecies($resolved);
+    }
+
+    /**
+     * Draft pools list a species once: Mega and Primal forms are drafted as their base species,
+     * on top of the forms the resolver already folds (e.g. Rotom appliances).
+     */
+    public function draftKey(string $pokedexName): string
+    {
+        $key = $this->pokedexResolver->canonicalName($pokedexName);
+
+        return preg_replace('/-(mega(-[xyz])?|primal)$/', '', $key) ?? $key;
+    }
+
+    private function foldToDraftSpecies(Pokedex $pokemon): Pokedex
+    {
+        $key = $this->draftKey((string) $pokemon->name);
+        if ($key === strtolower((string) $pokemon->name)) {
+            return $pokemon;
+        }
+
+        return $this->canonicalRowsForKeys([$key])->first() ?? $pokemon;
+    }
+
+    /**
+     * Regulations (version groups) that have Pokémon data loaded, for the builder's "legal in" filter.
+     *
+     * @return list<array{id: int, slug: string, name: string}>
+     */
+    public function regulationOptions(): array
+    {
+        $labels = [];
+        foreach (PokemonGame::cases() as $game) {
+            $labels[$game->versionGroupSlug()] = $game->label();
+        }
+
+        return VersionGroup::query()
+            ->whereIn('id', PokemonVersionData::query()->select('version_group_id')->distinct())
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'slug', 'name'])
+            ->map(fn (VersionGroup $group): array => [
+                'id' => (int) $group->id,
+                'slug' => (string) $group->slug,
+                'name' => $labels[$group->slug] ?? (string) $group->name,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -430,7 +549,7 @@ class LeaguePoolBuilderService
         $rows = Pokedex::query()->get(['id', 'name', 'nationaldex_id', 'sprite_url', 'type1', 'type2']);
 
         return $this->pickCanonical($rows->filter(
-            fn (Pokedex $row): bool => $this->pokedexResolver->canonicalName((string) $row->name) === strtolower((string) $row->name)
+            fn (Pokedex $row): bool => $this->draftKey((string) $row->name) === strtolower((string) $row->name)
         ));
     }
 

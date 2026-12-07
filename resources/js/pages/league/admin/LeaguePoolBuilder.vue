@@ -76,6 +76,12 @@ interface LeagueOption {
     pool_count: number;
 }
 
+interface RegulationOption {
+    id: number;
+    slug: string;
+    name: string;
+}
+
 interface SourceRow {
     pokedex_id: number;
     cost: number;
@@ -113,6 +119,9 @@ const props = defineProps<{
     minimumDrafts: number | null;
     templates: TemplateOption[];
     copyableLeagues: LeagueOption[];
+    regulations: RegulationOption[];
+    regulation: string | null;
+    leagueRegulation: string | null;
 }>();
 
 const PAGE_SIZE = 100;
@@ -429,7 +438,17 @@ const pasteText = ref('');
 const pasteReplace = ref(false);
 const pasteChecking = ref(false);
 const pasteError = ref<string | null>(null);
-const pasteResult = ref<{ matched: PasteMatch[]; unmatched: PasteMiss[] } | null>(null);
+const pasteResult = ref<{ matched: PasteMatch[]; unmatched: PasteMiss[]; skipped_blank: number } | null>(null);
+
+async function onPasteFile(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) {
+        return;
+    }
+    pasteText.value = await file.text();
+    pasteResult.value = null;
+    await checkPaste();
+}
 
 function openPaste(): void {
     pasteOpen.value = true;
@@ -491,20 +510,63 @@ function savePool(): void {
     );
 }
 
+function csvCell(value: string | number | null | undefined): string {
+    const text = value === null || value === undefined ? '' : String(value);
+
+    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function downloadCsv(lines: string[], suffix: string): void {
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${props.league.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${suffix}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
+const selectedRegulation = ref(props.regulation ?? '');
+const regulationLoading = ref(false);
+const viewingOtherRegulation = computed(() => !!props.leagueRegulation && props.regulation !== props.leagueRegulation);
+const leagueRegulationName = computed(() => props.regulations.find((r) => r.slug === props.leagueRegulation)?.name ?? null);
+
+function changeRegulation(): void {
+    router.get(
+        route('leagues.admin.pool-builder', { league: props.league.id }),
+        selectedRegulation.value && selectedRegulation.value !== props.leagueRegulation ? { regulation: selectedRegulation.value } : {},
+        {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            only: ['catalog', 'gameName', 'regulation'],
+            onStart: () => {
+                regulationLoading.value = true;
+            },
+            onFinish: () => {
+                regulationLoading.value = false;
+            },
+        },
+    );
+}
+
+function downloadTemplate(): void {
+    const lines = ['name,cost,type1,type2,bst,generation'];
+    for (const c of props.catalog) {
+        const type2 = c.type2 && c.type2 !== '-' ? c.type2 : '';
+        lines.push([c.name, workingCosts.value.get(c.id) ?? '', c.type1, type2, c.bst, c.generation].map(csvCell).join(','));
+    }
+    downloadCsv(lines, `pool-template-${props.regulation ?? 'game'}`);
+}
+
 function exportCsv(): void {
     const lines = ['name,cost'];
     const entries = [...workingCosts.value.entries()]
         .map(([id, cost]) => ({ name: catalogById.value.get(id)?.name ?? String(id), cost }))
         .sort((a, b) => b.cost - a.cost || a.name.localeCompare(b.name));
     for (const e of entries) {
-        lines.push(`${e.name},${e.cost}`);
+        lines.push(`${csvCell(e.name)},${e.cost}`);
     }
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `${props.league.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-pool.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    downloadCsv(lines, 'pool');
 }
 
 function formatTypes(c: CatalogEntry): string {
@@ -534,6 +596,10 @@ function displayName(name: string): string {
                 </p>
             </div>
 
+            <div v-if="viewingOtherRegulation" class="rounded-md border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm" role="status">
+                Showing Pokémon legal in {{ gameName }}. This league plays {{ leagueRegulationName ?? 'a different regulation' }}, so pool Pokémon
+                outside {{ gameName }} are marked.
+            </div>
             <div v-if="!editable" class="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm" role="status">
                 The draft has started, so the pool is read-only now.
             </div>
@@ -565,12 +631,17 @@ function displayName(name: string): string {
                     <Button type="button" variant="outline" :disabled="!startSource || startLoading" @click="loadStartSource">
                         {{ startLoading ? 'Loading…' : 'Load' }}
                     </Button>
-                    <Button type="button" variant="outline" @click="openPaste">Paste from spreadsheet</Button>
+                    <Button type="button" variant="outline" @click="downloadTemplate">Download spreadsheet template</Button>
+                    <Button type="button" variant="outline" @click="openPaste">Import spreadsheet</Button>
                     <Button type="button" variant="outline" :disabled="workingCosts.size === 0" @click="exportCsv">Export CSV</Button>
                     <Button type="button" variant="ghost" class="text-destructive" :disabled="workingCosts.size === 0" @click="clearPool">
                         Clear pool
                     </Button>
                 </div>
+                <p class="text-xs text-muted-foreground">
+                    The template lists every Pokémon legal in {{ gameName ?? 'this game' }} with a cost column. Fill in costs in Excel or Google
+                    Sheets, leave a cost blank to keep that Pokémon out, then import the file.
+                </p>
                 <p v-if="startMessage" class="text-sm text-muted-foreground">{{ startMessage }}</p>
                 <p v-if="startError" class="text-sm text-destructive">{{ startError }}</p>
             </section>
@@ -602,6 +673,18 @@ function displayName(name: string): string {
             </section>
 
             <section class="flex flex-wrap items-center gap-2">
+                <select
+                    v-if="regulations.length > 1"
+                    v-model="selectedRegulation"
+                    :class="selectClass"
+                    :disabled="regulationLoading"
+                    aria-label="Legal in regulation"
+                    @change="changeRegulation"
+                >
+                    <option v-for="r in regulations" :key="r.slug" :value="r.slug">
+                        Legal in {{ r.name }}{{ r.slug === leagueRegulation ? ' (this league)' : '' }}
+                    </option>
+                </select>
                 <Input v-model="search" type="search" placeholder="Search Pokémon" class="w-48" aria-label="Search Pokémon" />
                 <select v-model="typeFilter" :class="selectClass" aria-label="Type">
                     <option value="">All types</option>
@@ -732,19 +815,20 @@ function displayName(name: string): string {
         <Dialog v-model:open="pasteOpen">
             <DialogContent class="max-h-[90vh] max-w-2xl overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Paste from a spreadsheet</DialogTitle>
+                    <DialogTitle>Import a spreadsheet</DialogTitle>
                     <DialogDescription>
                         One Pokémon per line with its cost, for example <code>Iron Hands, 15</code> or two columns copied from Google Sheets. Showdown
-                        names like <code>Urshifu-Rapid-Strike</code> work too.
+                        names like <code>Urshifu-Rapid-Strike</code> work too. You can also upload the filled-in template.
                     </DialogDescription>
                 </DialogHeader>
+                <Input type="file" accept=".csv,.tsv,.txt,text/csv" aria-label="Upload spreadsheet" @change="onPasteFile" />
                 <Textarea v-model="pasteText" :rows="10" placeholder="Flutter Mane, 20&#10;Incineroar, 18&#10;Amoonguss, 12" />
                 <p v-if="pasteError" class="text-sm text-destructive">{{ pasteError }}</p>
                 <div v-if="pasteResult" class="flex flex-col gap-2 text-sm">
                     <p>
                         <strong>{{ pasteResult.matched.length }}</strong> matched<template v-if="pasteResult.unmatched.length"
                             >, <strong class="text-destructive">{{ pasteResult.unmatched.length }}</strong> need fixing</template
-                        >.
+                        ><template v-if="pasteResult.skipped_blank">, {{ pasteResult.skipped_blank }} left blank</template>.
                     </p>
                     <ul v-if="pasteResult.unmatched.length" class="max-h-40 overflow-y-auto rounded-md border border-border p-2">
                         <li v-for="miss in pasteResult.unmatched" :key="miss.line">
