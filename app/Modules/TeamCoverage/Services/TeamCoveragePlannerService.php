@@ -21,7 +21,7 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
     ) {}
 
     /**
-     * @return array{versionGroups: mixed, defaultVersionSlug: string, typeOrder: list<string>, myTeams: list<array{id: int, name: string, league_id: int, league_name: string}>}
+     * @return array{versionGroups: mixed, defaultVersionSlug: string, typeOrder: list<string>, myTeams: list<array{id: int, name: string, league_id: int, league_name: string, opponents: list<array{id: int, name: string}>}>}
      */
     public function showProps(int $userId): array
     {
@@ -33,19 +33,33 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
         $selectedGroup = $versionGroups->firstWhere('slug', $defaultSlug)
             ?? $versionGroups->first();
 
-        $myTeams = Team::query()
+        $ownTeams = Team::query()
             ->where('user_id', $userId)
             ->notDropped()
             ->whereHas('league')
-            ->with('league')
+            ->with('league:id,name')
             ->orderByDesc('league_id')
             ->orderBy('name')
-            ->get()
+            ->get();
+
+        $opponentsByLeague = Team::query()
+            ->whereIn('league_id', $ownTeams->pluck('league_id')->unique()->all())
+            ->where('user_id', '!=', $userId)
+            ->notDropped()
+            ->orderBy('name')
+            ->get(['id', 'name', 'league_id'])
+            ->groupBy('league_id');
+
+        $myTeams = $ownTeams
             ->map(fn (Team $team): array => [
                 'id' => $team->id,
                 'name' => (string) $team->name,
                 'league_id' => (int) $team->league_id,
                 'league_name' => (string) ($team->league?->name ?? ''),
+                'opponents' => ($opponentsByLeague->get($team->league_id) ?? collect())
+                    ->map(fn (Team $opponent): array => ['id' => $opponent->id, 'name' => (string) $opponent->name])
+                    ->values()
+                    ->all(),
             ])
             ->values()
             ->all();
@@ -131,7 +145,7 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
     }
 
     /**
-     * @return array{team_id: int, league_id: int, version_group_slug: string, slots: list<array<string, mixed>>}
+     * @return array{team_id: int, team_name: string, league_id: int, version_group_slug: string, slots: list<array<string, mixed>>}
      */
     public function rosterPayload(int $teamId): array
     {
@@ -179,8 +193,9 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
             $slots[] = [
                 'league_pokemon_id' => $lp->id,
                 'pokedex_id' => $dex?->id,
-                'name' => (string) ($dex?->name ?? $lp->name),
+                'name' => (string) ($lp->name ?: ($dex?->name ?? '')),
                 'sprite_url' => $dex?->sprite_url,
+                'cost' => (int) $lp->cost,
                 'type1' => $type1,
                 'type2' => $type2,
             ];
@@ -188,6 +203,7 @@ class TeamCoveragePlannerService implements TeamCoveragePlanner
 
         return [
             'team_id' => $team->id,
+            'team_name' => (string) $team->name,
             'league_id' => $team->league_id,
             'version_group_slug' => $slug,
             'slots' => $slots,

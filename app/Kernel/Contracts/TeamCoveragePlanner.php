@@ -7,7 +7,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 interface TeamCoveragePlanner
 {
     /**
-     * @return array{versionGroups: mixed, defaultVersionSlug: string, typeOrder: list<string>, myTeams: list<array{id: int, name: string, league_id: int, league_name: string}>}
+     * @return array{versionGroups: mixed, defaultVersionSlug: string, typeOrder: list<string>, myTeams: list<array{id: int, name: string, league_id: int, league_name: string, opponents: list<array{id: int, name: string}>}>}
      */
     public function showProps(int $userId): array;
 
@@ -22,7 +22,7 @@ interface TeamCoveragePlanner
     public function learnsetPayload(int $pokedexId, ?string $gameSlug): array;
 
     /**
-     * @return array{team_id: int, league_id: int, version_group_slug: string, slots: list<array<string, mixed>>}
+     * @return array{team_id: int, team_name: string, league_id: int, version_group_slug: string, slots: list<array<string, mixed>>}
      */
     public function rosterPayload(int $teamId): array;
 }
