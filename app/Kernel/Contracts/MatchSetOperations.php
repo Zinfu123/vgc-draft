@@ -55,9 +55,12 @@ interface MatchSetOperations
     public function markMessagesRead(int $setId, int $userId): array;
 
     /**
+     * Offer the opponent one to three times to play.
+     *
+     * @param  list<string>  $proposedTimes  First choice first
      * @return array{set_id: int, flash: array{success: string}}
      */
-    public function storeScheduleRequest(int $setId, int $userId, string $proposedAt): array;
+    public function storeScheduleRequest(int $setId, int $userId, array $proposedTimes): array;
 
     /**
      * @param  array<string, mixed>  $validated

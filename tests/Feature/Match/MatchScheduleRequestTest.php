@@ -325,3 +325,111 @@ it('includes the league name on the match page so the page can link back to its 
             ->where('league.name', $league->name)
         );
 });
+
+it('lets a coach offer up to three times in one request', function () {
+    Http::fake();
+
+    ['user1' => $user1, 'set' => $set] = makeScheduleRequestFixture();
+
+    $times = [
+        now()->addDays(2)->startOfMinute()->format('Y-m-d\TH:i'),
+        now()->addDays(3)->startOfMinute()->format('Y-m-d\TH:i'),
+        now()->addDays(4)->startOfMinute()->format('Y-m-d\TH:i'),
+    ];
+
+    $this->actingAs($user1)
+        ->post(route('sets.schedule-request.store', ['set' => $set->id]), [
+            'proposed_times' => $times,
+        ])->assertRedirect(route('sets.show', ['set_id' => $set->id]));
+
+    $request = MatchScheduleRequest::query()->where('set_id', $set->id)->firstOrFail();
+
+    expect($request->offeredTimes())->toHaveCount(3)
+        ->and($request->offeredTimes()[0]->format('Y-m-d\TH:i'))->toBe($times[0])
+        ->and($request->offeredTimes()[2]->format('Y-m-d\TH:i'))->toBe($times[2]);
+});
+
+it('rejects more than three offered times', function () {
+    ['user1' => $user1, 'set' => $set] = makeScheduleRequestFixture();
+
+    $this->actingAs($user1)
+        ->post(route('sets.schedule-request.store', ['set' => $set->id]), [
+            'proposed_times' => collect(range(1, 4))->map(fn (int $day) => now()->addDays($day)->format('Y-m-d\TH:i'))->all(),
+        ])->assertSessionHasErrors('proposed_times');
+});
+
+it('lets the opponent pick one of the offered times', function () {
+    Http::fake();
+
+    ['user1' => $user1, 'user2' => $user2, 'set' => $set] = makeScheduleRequestFixture();
+
+    $first = now()->addDays(2)->startOfMinute();
+    $second = now()->addDays(3)->startOfMinute();
+
+    $scheduleRequest = MatchScheduleRequest::create([
+        'set_id' => $set->id,
+        'proposed_by_user_id' => $user1->id,
+        'proposed_at' => $first,
+        'alternative_times' => [$second->toIso8601String()],
+        'status' => ScheduleRequestStatus::Pending->value,
+    ]);
+
+    $this->actingAs($user2)
+        ->patch(route('sets.schedule-request.respond', ['scheduleRequest' => $scheduleRequest->id]), [
+            'action' => 'accept',
+            'accepted_at' => $second->toIso8601String(),
+        ])->assertRedirect(route('sets.show', ['set_id' => $set->id]));
+
+    expect($scheduleRequest->refresh()->status)->toBe(ScheduleRequestStatus::Accepted)
+        ->and($set->refresh()->scheduled_at->timestamp)->toBe($second->timestamp);
+});
+
+it('refuses to accept a time that was not offered', function () {
+    Http::fake();
+
+    ['user1' => $user1, 'user2' => $user2, 'set' => $set] = makeScheduleRequestFixture();
+
+    $scheduleRequest = MatchScheduleRequest::create([
+        'set_id' => $set->id,
+        'proposed_by_user_id' => $user1->id,
+        'proposed_at' => now()->addDays(2)->startOfMinute(),
+        'status' => ScheduleRequestStatus::Pending->value,
+    ]);
+
+    $this->actingAs($user2)
+        ->patch(route('sets.schedule-request.respond', ['scheduleRequest' => $scheduleRequest->id]), [
+            'action' => 'accept',
+            'accepted_at' => now()->addDays(6)->toIso8601String(),
+        ])->assertSessionHasErrors('accepted_at');
+
+    expect($scheduleRequest->refresh()->status)->toBe(ScheduleRequestStatus::Pending)
+        ->and($set->refresh()->scheduled_at)->toBeNull();
+});
+
+it('pings the opponent on discord and lists every offered time', function () {
+    Http::fake(['https://discord.com/api/webhooks/*' => Http::response([], 204)]);
+
+    ['user1' => $user1, 'user2' => $user2, 'set' => $set] = makeScheduleRequestFixture();
+
+    $this->actingAs($user1)
+        ->post(route('sets.schedule-request.store', ['set' => $set->id]), [
+            'proposed_times' => [
+                now()->addDays(2)->format('Y-m-d\TH:i'),
+                now()->addDays(3)->format('Y-m-d\TH:i'),
+            ],
+        ]);
+
+    Http::assertSent(function ($request) use ($user2) {
+        $body = json_encode($request->data());
+
+        return str_contains($body, '<@'.$user2->discord_id.'>')
+            && substr_count($body, '<t:') === 2;
+    });
+});
+
+it('posts the combined match result to the replay channel', function () {
+    ['set' => $set, 'league' => $league] = makeScheduleRequestFixture();
+
+    expect((new \App\Notifications\MatchResultNotification($set))->via($league))
+        ->toBe([\App\Notifications\Channels\DiscordReplayChannel::class]);
+});

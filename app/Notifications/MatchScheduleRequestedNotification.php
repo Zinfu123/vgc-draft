@@ -39,7 +39,10 @@ class MatchScheduleRequestedNotification extends Notification
         $team1 = $this->set->team1;
         $team2 = $this->set->team2;
 
-        $proposedTime = $this->scheduleRequest->proposed_at->format('D, M j \a\t g:i A T');
+        // Discord timestamps show in each reader's own time zone.
+        $proposedTime = collect($this->scheduleRequest->offeredTimes())
+            ->map(fn ($time): string => "<t:{$time->getTimestamp()}:F>")
+            ->implode("\n");
         $matchUrl = route('sets.show', ['set_id' => $this->set->id]);
 
         return [
@@ -51,7 +54,7 @@ class MatchScheduleRequestedNotification extends Notification
                     'color' => 0x5865F2,
                     'fields' => [
                         [
-                            'name' => '⏰ Proposed Time',
+                            'name' => count($this->scheduleRequest->offeredTimes()) > 1 ? '⏰ Proposed times (pick one)' : '⏰ Proposed Time',
                             'value' => $proposedTime,
                             'inline' => false,
                         ],

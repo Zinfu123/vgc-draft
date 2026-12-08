@@ -5,7 +5,9 @@ namespace App\Http\Requests\Match;
 use App\Modules\Matches\Enums\ScheduleRequestStatus;
 use App\Modules\Matches\Models\MatchScheduleRequest;
 use App\Modules\Teams\Models\Team;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class RespondMatchScheduleRequestRequest extends FormRequest
 {
@@ -61,7 +63,13 @@ class RespondMatchScheduleRequestRequest extends FormRequest
         ];
 
         if ($this->input('action') === 'reschedule') {
-            $baseRules['proposed_at'] = ['required', 'date', 'after:now'];
+            $baseRules['proposed_at'] = ['required_without:proposed_times', 'nullable', 'date', 'after:now'];
+            $baseRules['proposed_times'] = ['sometimes', 'array', 'min:1', 'max:3'];
+            $baseRules['proposed_times.*'] = ['required', 'date', 'after:now', 'distinct'];
+        }
+
+        if ($this->input('action') === 'accept') {
+            $baseRules['accepted_at'] = ['sometimes', 'nullable', 'date'];
         }
 
         return $baseRules;
@@ -76,5 +84,29 @@ class RespondMatchScheduleRequestRequest extends FormRequest
             'proposed_at.required' => 'Please select a new date and time for rescheduling.',
             'proposed_at.after' => 'The proposed time must be in the future.',
         ];
+    }
+
+    /**
+     * An accepted time has to be one of the times the request offered.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty() || $this->input('action') !== 'accept' || ! $this->filled('accepted_at')) {
+                return;
+            }
+
+            $scheduleRequest = MatchScheduleRequest::query()->find((int) $this->route('scheduleRequest'));
+            if ($scheduleRequest === null) {
+                return;
+            }
+
+            $chosen = CarbonImmutable::parse((string) $this->input('accepted_at'))->startOfMinute();
+            $offered = collect($scheduleRequest->offeredTimes())->contains(fn (CarbonImmutable $time): bool => $time->startOfMinute()->equalTo($chosen));
+
+            if (! $offered) {
+                $validator->errors()->add('accepted_at', 'Pick one of the times your opponent offered.');
+            }
+        });
     }
 }

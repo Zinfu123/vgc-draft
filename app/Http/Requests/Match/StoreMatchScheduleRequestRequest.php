@@ -33,7 +33,9 @@ class StoreMatchScheduleRequestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'proposed_at' => ['required', 'date', 'after:now'],
+            'proposed_at' => ['required_without:proposed_times', 'nullable', 'date', 'after:now'],
+            'proposed_times' => ['sometimes', 'array', 'min:1', 'max:3'],
+            'proposed_times.*' => ['required', 'date', 'after:now', 'distinct'],
         ];
     }
 
