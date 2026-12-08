@@ -403,6 +403,7 @@ const coverageHref = computed(
         </div>
 
         <div
+            v-if="form.isDirty || form.hasErrors || form.processing || form.recentlySuccessful"
             class="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-end gap-3 rounded-xl border bg-card/95 p-2.5 shadow-lg backdrop-blur md:bottom-4"
         >
             <p v-if="form.hasErrors" class="mr-auto text-sm text-destructive">{{ Object.values(form.errors).flat().join(' ') }}</p>
