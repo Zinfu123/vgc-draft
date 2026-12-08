@@ -3,6 +3,7 @@
 namespace App\Modules\Pokepaste\Actions;
 
 use App\Models\User;
+use App\Modules\Matches\Models\Set;
 use App\Modules\Playoffs\Models\PlayoffMatch;
 use App\Modules\Pokepaste\Models\SetTeamPokepaste;
 use App\Modules\Pokepaste\Services\EnsureSetTeamPokepasteSlotRows;
@@ -36,7 +37,7 @@ class ReadPlayoffMatchPokepasteSideSummariesAction
             return null;
         }
 
-        $record = SetTeamPokepaste::query()
+        $record = $this->linkedSetPaste($match, $teamId) ?? SetTeamPokepaste::query()
             ->where('matchable_type', PlayoffMatch::class)
             ->where('matchable_id', $match->id)
             ->where('team_id', $teamId)
@@ -79,5 +80,28 @@ class ReadPlayoffMatchPokepasteSideSummariesAction
         }
 
         return null;
+    }
+
+    /**
+     * Coaches now fill playoff team sheets on the match's linked set; use that sheet once it has Pokémon.
+     */
+    private function linkedSetPaste(PlayoffMatch $match, int $teamId): ?SetTeamPokepaste
+    {
+        $setId = Set::query()->where('playoff_match_id', $match->id)->value('id');
+        if ($setId === null) {
+            return null;
+        }
+
+        $record = SetTeamPokepaste::query()
+            ->where('matchable_type', Set::class)
+            ->where('matchable_id', $setId)
+            ->where('team_id', $teamId)
+            ->first();
+
+        if ($record === null || ! $record->pasteSlots()->whereNotNull('league_pokemon_id')->exists()) {
+            return null;
+        }
+
+        return $record;
     }
 }

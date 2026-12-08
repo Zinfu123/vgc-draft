@@ -9,6 +9,8 @@ use App\Modules\Matches\Models\Pool;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Matches\Models\SetGameResult;
 use App\Modules\Matches\Services\PoolSetStandingsAdjuster;
+use App\Modules\Playoffs\Models\PlayoffMatch;
+use App\Modules\Playoffs\Services\PlayoffBracketService;
 use App\Modules\Pokepaste\Actions\ImportSetTeamsFromShowdownReplayAction;
 use App\Modules\Pokepaste\Services\EnforceTeamMatchPokepasteChecker;
 use App\Modules\Teams\Models\Team;
@@ -132,6 +134,10 @@ class CreateEditSetsAction
             }
             if ($set->status !== 0) {
                 return false;
+            }
+
+            if ($set->isPlayoff()) {
+                return $this->reopenPlayoffSet($set);
             }
 
             if ($set->is_bye) {
@@ -319,6 +325,38 @@ class CreateEditSetsAction
         }
     }
 
+    /**
+     * Playoff sets don't touch regular-season standings: the result moves the winner along the bracket instead.
+     */
+    protected function advancePlayoffBracket(Set $set, int $team1Score, int $team2Score): void
+    {
+        SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
+
+        $match = PlayoffMatch::query()->find($set->playoff_match_id);
+        if ($match !== null && $match->winner_team_id === null) {
+            app(PlayoffBracketService::class)->recordResult($match, $team1Score, $team2Score, enforcePastes: false);
+        }
+
+        $league = League::find($set->league_id);
+        $set->load(['team1', 'team2']);
+        $league?->notify(new MatchResultNotification($set));
+    }
+
+    /**
+     * Reopening a playoff set rolls the bracket back; the bracket sync then reopens this set.
+     */
+    protected function reopenPlayoffSet(Set $set): bool
+    {
+        $match = PlayoffMatch::query()->find($set->playoff_match_id);
+        if ($match === null) {
+            return false;
+        }
+
+        app(PlayoffBracketService::class)->rollbackMatch($match);
+
+        return true;
+    }
+
     protected function clearReport(Set $set): void
     {
         $set->reported_by_team_id = null;
@@ -368,6 +406,12 @@ class CreateEditSetsAction
         $set->status = 0;
         $this->clearReport($set);
         $set->save();
+
+        if ($set->isPlayoff()) {
+            $this->advancePlayoffBracket($set, $team1Score, $team2Score);
+
+            return;
+        }
 
         $team1 = Team::where('id', $set->team1_id)->first();
         $team1->victory_points += $team1points;

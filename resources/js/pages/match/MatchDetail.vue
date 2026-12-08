@@ -131,6 +131,7 @@ interface Props {
     isParticipant?: boolean;
     pendingScheduleRequest?: PendingScheduleRequest | null;
     games?: MatchGame[];
+    playoffStage?: string | null;
 }
 
 const props = defineProps<Props>();
@@ -336,7 +337,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Leagues', href: '/leagues' },
     { title: props.league?.name ?? 'League', href: `/leagues/${props.set.league_id}` },
     { title: 'Matches', href: `/leagues/${props.set.league_id}/schedule` },
-    { title: `Round ${props.set.round}`, href: `/match/set/${props.set.id}` },
+    { title: props.playoffStage ?? `Round ${props.set.round}`, href: `/match/set/${props.set.id}` },
 ];
 </script>
 
@@ -391,6 +392,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
             <MatchScoreboard
                 :round="set.round"
+                :stage-label="playoffStage ?? null"
                 :team1="scoreboardTeam(set.team1)"
                 :team2="scoreboardTeam(set.team2)"
                 :team1-score="set.team1_score"

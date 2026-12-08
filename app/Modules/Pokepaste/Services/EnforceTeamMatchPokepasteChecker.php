@@ -43,6 +43,12 @@ class EnforceTeamMatchPokepasteChecker
             return false;
         }
 
+        // Coaches fill team sheets on the playoff match's linked set.
+        $linkedSet = Set::query()->where('playoff_match_id', $match->id)->first();
+        if ($linkedSet !== null && $this->poolSetBothSidesHaveData($linkedSet)) {
+            return true;
+        }
+
         foreach ([(int) $match->team1_id, (int) $match->team2_id] as $teamId) {
             $paste = SetTeamPokepaste::query()
                 ->where('matchable_type', PlayoffMatch::class)

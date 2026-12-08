@@ -147,9 +147,14 @@ class PlayoffBracketService
 
             $bySlot->put($match->slot, $match->fresh());
         }
+
+        app(PlayoffMatchSetSync::class)->syncPlayoff($playoff);
     }
 
-    public function recordResult(PlayoffMatch $match, int $team1Score, int $team2Score): void
+    /**
+     * @param  bool  $enforcePastes  False when the result comes from the linked set, which already checked its own team sheets.
+     */
+    public function recordResult(PlayoffMatch $match, int $team1Score, int $team2Score, bool $enforcePastes = true): void
     {
         if ($match->team1_id === null || $match->team2_id === null) {
             throw new InvalidArgumentException('Both teams must be assigned before recording a result.');
@@ -157,7 +162,7 @@ class PlayoffBracketService
 
         $league = $match->playoff?->league;
         $league?->loadMissing('matchConfig');
-        if ($league?->matchConfig?->require_team_match_pokepaste_before_results === true) {
+        if ($enforcePastes && $league?->matchConfig?->require_team_match_pokepaste_before_results === true) {
             if (! app(EnforceTeamMatchPokepasteChecker::class)->playoffMatchBothSidesHaveData($match)) {
                 throw new InvalidArgumentException('Both teams must submit their match teamsheet (Pokepaste) before a playoff result can be recorded.');
             }

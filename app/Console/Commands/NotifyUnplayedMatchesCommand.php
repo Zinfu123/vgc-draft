@@ -58,6 +58,7 @@ class NotifyUnplayedMatchesCommand extends Command
                 }
 
                 $unplayedSets = Set::query()
+                    ->regularSeason()
                     ->where('league_id', $league->id)
                     ->where('round', $roundNumber)
                     ->where('is_bye', false)
