@@ -41,15 +41,13 @@ class LeaguePoolBuilderService
     }
 
     /**
-     * Every draftable species for a regulation (the league's own by default, canonical pool rows only), plus any
-     * Pokémon already in the pool that the game data does not list.
+     * Every draftable species for a regulation (canonical pool rows only), plus any Pokémon already in the pool
+     * that the regulation does not list. With no regulation, or one with no game data loaded, every species is listed.
      *
      * @return list<array{id: int, name: string, nationaldex_id: float, sprite_url: string|null, type1: string|null, type2: string|null, bst: int|null, generation: int|null, legal: bool}>
      */
-    public function catalog(League $league, ?VersionGroup $versionGroup = null): array
+    public function catalog(League $league, ?VersionGroup $versionGroup): array
     {
-        $versionGroup ??= $league->versionGroup();
-
         /** @var Collection<int, PokemonVersionData> $versionRows */
         $versionRows = $versionGroup === null
             ? collect()
@@ -484,16 +482,16 @@ class LeaguePoolBuilderService
     }
 
     /**
-     * Regulations (version groups) that have Pokémon data loaded, for the builder's "legal in" filter.
+     * Every regulation (version group) for the builder's regulation filter, with whether its legal Pokémon are loaded.
      *
-     * @return list<array{id: int, slug: string, name: string}>
+     * @return list<array{id: int, slug: string, name: string, has_data: bool}>
      */
     public function regulationOptions(): array
     {
         $regulations = app(RegulationRegistry::class);
+        $loadedIds = PokemonVersionData::query()->distinct()->pluck('version_group_id')->map(fn ($id): int => (int) $id)->all();
 
         return VersionGroup::query()
-            ->whereIn('id', PokemonVersionData::query()->select('version_group_id')->distinct())
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get(['id', 'slug', 'name'])
@@ -501,6 +499,7 @@ class LeaguePoolBuilderService
                 'id' => (int) $group->id,
                 'slug' => (string) $group->slug,
                 'name' => $regulations->find((string) $group->slug)['name'] ?? (string) $group->name,
+                'has_data' => in_array((int) $group->id, $loadedIds, true),
             ])
             ->values()
             ->all();

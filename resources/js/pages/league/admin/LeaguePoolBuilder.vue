@@ -79,6 +79,7 @@ interface RegulationOption {
     id: number;
     slug: string;
     name: string;
+    has_data: boolean;
 }
 
 interface SourceRow {
@@ -100,7 +101,7 @@ interface PasteMiss {
     reason: string;
 }
 
-type ViewFilter = 'all' | 'in_pool' | 'not_in_pool' | 'changed';
+type ViewFilter = 'all' | 'in_pool' | 'not_in_pool' | 'not_legal' | 'changed';
 type SortKey = 'dex' | 'name' | 'cost' | 'bst';
 
 const props = defineProps<{
@@ -119,7 +120,8 @@ const props = defineProps<{
     templates: TemplateOption[];
     copyableLeagues: LeagueOption[];
     regulations: RegulationOption[];
-    regulation: string | null;
+    regulation: string;
+    regulationHasData: boolean;
     leagueRegulation: string | null;
 }>();
 
@@ -274,6 +276,9 @@ const filteredRows = computed<CatalogEntry[]>(() => {
             return false;
         }
         if (viewFilter.value === 'not_in_pool' && cost !== undefined) {
+            return false;
+        }
+        if (viewFilter.value === 'not_legal' && c.legal) {
             return false;
         }
         if (viewFilter.value === 'changed' && !isChanged(c.id)) {
@@ -524,20 +529,36 @@ function downloadCsv(lines: string[], suffix: string): void {
     URL.revokeObjectURL(link.href);
 }
 
-const selectedRegulation = ref(props.regulation ?? '');
+const ALL_REGULATIONS = 'all';
+const selectedRegulation = ref(props.regulation);
 const regulationLoading = ref(false);
+const showingAllPokemon = computed(() => props.regulation === ALL_REGULATIONS || !props.regulationHasData);
 const viewingOtherRegulation = computed(() => !!props.leagueRegulation && props.regulation !== props.leagueRegulation);
 const leagueRegulationName = computed(() => props.regulations.find((r) => r.slug === props.leagueRegulation)?.name ?? null);
+const notLegalCount = computed(() => props.catalog.filter((c) => !c.legal).length);
+
+watch(
+    () => props.regulation,
+    (value) => {
+        selectedRegulation.value = value;
+    },
+);
+
+watch(notLegalCount, (count) => {
+    if (count === 0 && viewFilter.value === 'not_legal') {
+        viewFilter.value = 'all';
+    }
+});
 
 function changeRegulation(): void {
     router.get(
         route('leagues.admin.pool-builder', { league: props.league.id }),
-        selectedRegulation.value && selectedRegulation.value !== props.leagueRegulation ? { regulation: selectedRegulation.value } : {},
+        selectedRegulation.value === props.leagueRegulation ? {} : { regulation: selectedRegulation.value },
         {
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            only: ['catalog', 'gameName', 'regulation'],
+            only: ['catalog', 'gameName', 'regulation', 'regulationHasData'],
             onStart: () => {
                 regulationLoading.value = true;
             },
@@ -554,7 +575,7 @@ function downloadTemplate(): void {
         const type2 = c.type2 && c.type2 !== '-' ? c.type2 : '';
         lines.push([c.name, workingCosts.value.get(c.id) ?? '', c.type1, type2, c.bst, c.generation].map(csvCell).join(','));
     }
-    downloadCsv(lines, `pool-template-${props.regulation ?? 'game'}`);
+    downloadCsv(lines, `pool-template-${showingAllPokemon.value ? 'all-pokemon' : props.regulation}`);
 }
 
 function exportCsv(): void {
@@ -588,15 +609,41 @@ function displayName(name: string): string {
             <div class="border-b border-border pb-3">
                 <h2 class="text-xl font-semibold">Pool Builder</h2>
                 <p class="mt-0.5 text-sm text-muted-foreground">
-                    Every Pokémon available in {{ gameName ?? "this league's game" }} is listed below. Type a cost to add a Pokémon to the pool, or
-                    clear the cost to take it out. Nothing changes until you save.
+                    {{ showingAllPokemon ? 'Every Pokémon is listed below.' : `Every Pokémon legal in ${gameName} is listed below.` }} Type a cost to
+                    add a Pokémon to the pool, or clear the cost to take it out. Nothing changes until you save.
                 </p>
             </div>
 
-            <div v-if="viewingOtherRegulation" class="rounded-md border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm" role="status">
-                Showing Pokémon legal in {{ gameName }}. This league plays {{ leagueRegulationName ?? 'a different regulation' }}, so pool Pokémon
-                outside {{ gameName }} are marked.
-            </div>
+            <section class="flex flex-col gap-2 rounded-md border border-border p-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label for="pool-builder-regulation" class="font-semibold">Regulation</label>
+                    <select
+                        id="pool-builder-regulation"
+                        v-model="selectedRegulation"
+                        :class="selectClass"
+                        :disabled="regulationLoading"
+                        @change="changeRegulation"
+                    >
+                        <option v-for="r in regulations" :key="r.slug" :value="r.slug" :disabled="!r.has_data && r.slug !== regulation">
+                            {{ r.name }}{{ r.slug === leagueRegulation ? ' (this league)' : '' }}{{ r.has_data ? '' : ' (no Pokémon data)' }}
+                        </option>
+                        <option :value="ALL_REGULATIONS">All Pokémon (no regulation filter)</option>
+                    </select>
+                    <span v-if="regulationLoading" class="text-sm text-muted-foreground">Loading…</span>
+                    <span v-else class="text-sm text-muted-foreground">{{ catalog.length }} Pokémon</span>
+                </div>
+                <p v-if="regulation !== ALL_REGULATIONS && !regulationHasData" class="text-sm text-amber-600 dark:text-amber-400" role="status">
+                    The legal Pokémon for {{ gameName ?? 'this regulation' }} aren't loaded yet, so every Pokémon is shown. Pick another regulation to
+                    filter the list.
+                </p>
+                <p v-else-if="viewingOtherRegulation && regulation !== ALL_REGULATIONS" class="text-sm text-muted-foreground" role="status">
+                    This league plays {{ leagueRegulationName ?? 'a different regulation' }}. Pool Pokémon that aren't legal in {{ gameName }} are
+                    still listed and marked.
+                </p>
+                <p v-else-if="regulation !== ALL_REGULATIONS" class="text-sm text-muted-foreground">
+                    Only Pokémon legal in {{ gameName }} are listed. Pool Pokémon outside it are still listed and marked.
+                </p>
+            </section>
             <div v-if="!editable" class="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm" role="status">
                 The draft has started, so the pool is read-only now.
             </div>
@@ -636,8 +683,8 @@ function displayName(name: string): string {
                     </Button>
                 </div>
                 <p class="text-xs text-muted-foreground">
-                    The template lists every Pokémon legal in {{ gameName ?? 'this game' }} with a cost column. Fill in costs in Excel or Google
-                    Sheets, leave a cost blank to keep that Pokémon out, then import the file.
+                    The template lists every Pokémon {{ showingAllPokemon ? '' : `legal in ${gameName} ` }}with a cost column. Fill in costs in Excel
+                    or Google Sheets, leave a cost blank to keep that Pokémon out, then import the file.
                 </p>
                 <p v-if="startMessage" class="text-sm text-muted-foreground">{{ startMessage }}</p>
                 <p v-if="startError" class="text-sm text-destructive">{{ startError }}</p>
@@ -670,18 +717,6 @@ function displayName(name: string): string {
             </section>
 
             <section class="flex flex-wrap items-center gap-2">
-                <select
-                    v-if="regulations.length > 1"
-                    v-model="selectedRegulation"
-                    :class="selectClass"
-                    :disabled="regulationLoading"
-                    aria-label="Legal in regulation"
-                    @change="changeRegulation"
-                >
-                    <option v-for="r in regulations" :key="r.slug" :value="r.slug">
-                        Legal in {{ r.name }}{{ r.slug === leagueRegulation ? ' (this league)' : '' }}
-                    </option>
-                </select>
                 <Input v-model="search" type="search" placeholder="Search Pokémon" class="w-48" aria-label="Search Pokémon" />
                 <select v-model="typeFilter" :class="selectClass" aria-label="Type">
                     <option value="">All types</option>
@@ -695,6 +730,7 @@ function displayName(name: string): string {
                     <option value="all">All Pokémon</option>
                     <option value="in_pool">In pool</option>
                     <option value="not_in_pool">Not in pool</option>
+                    <option v-if="notLegalCount > 0" value="not_legal">Not legal in {{ gameName }} ({{ notLegalCount }})</option>
                     <option value="changed">Unsaved changes</option>
                 </select>
                 <select v-model="sortKey" :class="selectClass" aria-label="Sort by">
@@ -761,7 +797,7 @@ function displayName(name: string): string {
                                 <div class="flex items-center gap-2">
                                     <img v-if="row.sprite_url" :src="row.sprite_url" :alt="row.name" class="size-8 shrink-0" loading="lazy" />
                                     <span>{{ displayName(row.name) }}</span>
-                                    <span v-if="!row.legal" class="rounded bg-muted px-1.5 py-0.5 text-xs">Not in {{ gameName ?? 'game' }}</span>
+                                    <span v-if="!row.legal" class="rounded bg-muted px-1.5 py-0.5 text-xs">Not in {{ gameName }}</span>
                                     <span v-if="lockedById.has(row.id)" class="rounded bg-muted px-1.5 py-0.5 text-xs">{{
                                         lockedById.get(row.id)
                                     }}</span>
