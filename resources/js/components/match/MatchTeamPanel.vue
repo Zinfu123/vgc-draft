@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TeamLogo from '@/components/league/TeamLogo.vue';
 import PokemonCard from '@/components/pokemon/PokemonCard.vue';
 import { Link } from '@inertiajs/vue3';
 
@@ -18,7 +19,7 @@ interface TeamPokemon {
 interface Team {
     id: number;
     name: string;
-    logo: string;
+    logo: string | null;
     showdown_username?: string | null;
     user: {
         id: number;
@@ -38,12 +39,7 @@ defineProps<{
     <div class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <!-- Team info header -->
         <Link :href="`/teams/${team.id}`" class="flex flex-col items-center gap-2 p-4 transition-colors hover:bg-accent/50">
-            <img
-                v-if="team.logo"
-                :src="team.logo"
-                :alt="`${team.name} logo`"
-                class="size-16 rounded-full object-cover"
-            />
+            <TeamLogo :name="team.name" :logo="team.logo" size-class="size-16 text-xl" />
             <div class="text-center">
                 <p class="text-xl font-bold">{{ team.name }}</p>
                 <p class="text-sm text-muted-foreground">Coach: {{ team.user.name }}</p>
@@ -57,12 +53,12 @@ defineProps<{
 
         <!-- Divider -->
         <div class="border-t border-border px-4 py-2">
-            <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pokémon</p>
+            <p class="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Pokémon</p>
         </div>
 
         <!-- Pokemon grid -->
         <div class="p-4">
-            <div class="grid grid-cols-3 gap-3">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <PokemonCard
                     v-for="pokemon in team.pokemon"
                     :key="pokemon.id"
