@@ -5,16 +5,17 @@ namespace App\Kernel\Contracts;
 interface UsageStatsPages
 {
     /**
-     * Props for the league-wide usage stats page (top 500 by draft picks, plus chart series).
+     * Props for the usage stats page (top 500 by draft picks, plus chart series), across all
+     * leagues or, when $regulation is a regulation slug with stats, only leagues on that regulation.
      *
-     * @return array{meta: array<string, mixed>, rows: list<array<string, mixed>>, charts: array<string, list<mixed>>}
+     * @return array{filters: array{regulation: string}, regulations: list<array{slug: string, name: string}>, meta: array<string, mixed>, rows: list<array<string, mixed>>, charts: array<string, list<mixed>>}
      */
-    public function indexPageProps(): array;
+    public function indexPageProps(string $regulation = ''): array;
 
     /**
      * Props for one Pokémon's usage page, or null when the Pokémon does not exist.
      *
-     * @return array{pokemon: array<string, mixed>, stat: array<string, mixed>|null, games: list<array<string, mixed>>}|null
+     * @return array{filters: array{regulation: string}, regulations: list<array{slug: string, name: string}>, pokemon: array<string, mixed>, stat: array<string, mixed>|null, games: list<array<string, mixed>>}|null
      */
-    public function showPageProps(int $pokedexId): ?array;
+    public function showPageProps(int $pokedexId, string $regulation = ''): ?array;
 }
