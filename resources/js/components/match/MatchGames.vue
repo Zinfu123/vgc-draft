@@ -30,7 +30,7 @@ const sides = ['team1', 'team2'] as const;
 <template>
     <section class="rounded-xl border border-border bg-card p-4 sm:p-6">
         <h2 class="font-semibold">Games</h2>
-        <p class="mb-4 text-sm text-muted-foreground">What each team brought, read from the replays. Faded Pokémon fainted.</p>
+        <p class="mb-4 text-sm text-muted-foreground">Pokémon that took the field in each game, read from the replays. Faded ones fainted.</p>
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <article v-for="game in props.games" :key="game.game_number" class="overflow-hidden rounded-lg border border-border">
                 <header class="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
