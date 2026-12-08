@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import DraftCurrentActorCard from '@/components/draft/DraftCurrentActorCard.vue';
-import DraftLastActionCard from '@/components/draft/DraftLastActionCard.vue';
-import DraftOrderStrip from '@/components/draft/DraftOrderStrip.vue';
 import DraftPicksPanel from '@/components/draft/DraftPicksPanel.vue';
 import DraftPokemonActionDialog from '@/components/draft/DraftPokemonActionDialog.vue';
 import DraftPokemonBoard from '@/components/draft/DraftPokemonBoard.vue';
@@ -19,6 +16,7 @@ import type {
     LatestDraftAction,
     DraftBoardPokemon as Pokemon,
 } from '@/components/draft/draftRoomTypes';
+import DraftStatusBar from '@/components/draft/DraftStatusBar.vue';
 import DraftTeamsPanel from '@/components/draft/DraftTeamsPanel.vue';
 import DraftWishlistPanel, { type WishlistRowPokemon } from '@/components/draft/DraftWishlistPanel.vue';
 import PokemonFilter, { type PokemonFilters } from '@/components/draft/PokemonFilter.vue';
@@ -227,7 +225,6 @@ const currentActorName = computed(() => (isBanPhase.value ? (props.currentBanner
 
 const orderSlots = computed(() => (isBanPhase.value ? props.banOrders : props.draftOrders));
 const orderRoundNumber = computed(() => (isBanPhase.value ? (props.banOrders[0]?.round_number ?? 1) : (props.draft?.round_number ?? 1)));
-const currentActorTeamId = computed(() => (isBanPhase.value ? props.currentBanner?.team?.id : props.currentPicker?.team?.id) ?? null);
 
 const isClickable = (pokemon: Pokemon) => {
     if (isSubmitting.value || pokemon.banned || pokemon.is_drafted) return false;
@@ -247,6 +244,9 @@ const statusCardProps = computed(() => ({
     currentPicker: props.currentPicker,
     draft: props.draft,
     draftConfig: props.draftConfig,
+    latestAction: latestAction.value,
+    orderSlots: orderSlots.value,
+    orderRoundNumber: orderRoundNumber.value,
 }));
 
 const boardProps = computed(() => ({
@@ -571,17 +571,7 @@ const submitAction = () => {
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="overview" class="mt-4 space-y-4">
-                    <div class="grid grid-cols-1 gap-4">
-                        <DraftCurrentActorCard v-bind="statusCardProps" />
-                        <DraftLastActionCard :action="latestAction" />
-                    </div>
-                    <DraftOrderStrip
-                        v-if="orderSlots.length > 0"
-                        :is-ban-phase="isBanPhase"
-                        :round-number="orderRoundNumber"
-                        :slots="orderSlots"
-                        :current-team-id="currentActorTeamId"
-                    />
+                    <DraftStatusBar v-bind="statusCardProps" />
                 </TabsContent>
                 <TabsContent value="board" class="mt-4 space-y-4">
                     <PokemonFilter v-model="filters" :pokemon="props.pokemon" :is-ban-phase="isBanPhase" :min-cost-to-ban="minCostToBan" />
@@ -612,18 +602,8 @@ const submitAction = () => {
 
             <!-- Desktop: main column + wishlist sidebar -->
             <div v-if="!isMobile" class="flex flex-col gap-6 lg:flex-row lg:items-start">
-                <div class="min-w-0 flex-1 space-y-6">
-                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <DraftCurrentActorCard v-bind="statusCardProps" />
-                        <DraftLastActionCard :action="latestAction" />
-                    </div>
-                    <DraftOrderStrip
-                        v-if="orderSlots.length > 0"
-                        :is-ban-phase="isBanPhase"
-                        :round-number="orderRoundNumber"
-                        :slots="orderSlots"
-                        :current-team-id="currentActorTeamId"
-                    />
+                <div class="min-w-0 flex-1 space-y-4">
+                    <DraftStatusBar v-bind="statusCardProps" />
                     <PokemonFilter v-model="filters" :pokemon="props.pokemon" :is-ban-phase="isBanPhase" :min-cost-to-ban="minCostToBan" />
                     <DraftPokemonBoard v-bind="boardProps" :touch="false" @select="openActionDialog" />
                 </div>
@@ -647,10 +627,10 @@ const submitAction = () => {
             </div>
         </div>
 
-        <!-- Sticky Points Card -->
+        <!-- Phone: floating points card (desktop shows points in the header) -->
         <div
-            v-if="userTeamData"
-            class="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-lg md:bottom-4 dark:border-white/10 dark:bg-gray-800"
+            v-if="userTeamData && isMobile"
+            class="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-white/10 dark:bg-gray-800"
         >
             <div class="flex flex-col items-center">
                 <div class="flex items-center gap-2">
@@ -667,6 +647,17 @@ const submitAction = () => {
                 <ArrowUp class="size-4" />
             </button>
         </div>
+
+        <button
+            v-if="!isMobile"
+            type="button"
+            class="fixed right-6 bottom-6 z-50 flex size-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-lg transition-colors hover:text-foreground"
+            title="Back to top"
+            aria-label="Back to top"
+            @click="scrollToTop"
+        >
+            <ArrowUp class="size-4" />
+        </button>
 
         <DraftPokemonActionDialog
             v-model:open="isDialogOpen"

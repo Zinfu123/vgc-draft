@@ -92,13 +92,13 @@ const hideSuggestions = () => {
 </script>
 
 <template>
-    <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-gray-800/50">
+    <div class="rounded-xl border border-gray-200 bg-gray-50 p-3 sm:p-4 dark:border-white/10 dark:bg-gray-800/50">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
             <!-- Name search with autocomplete -->
             <div class="relative min-w-0 flex-[2]">
                 <Label for="pokemon-name-filter" class="mb-1 block">Search Pokémon</Label>
                 <div class="relative">
-                    <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
+                    <Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" />
                     <input
                         id="pokemon-name-filter"
                         ref="nameInputRef"
@@ -110,13 +110,13 @@ const hideSuggestions = () => {
                         placeholder="Search by name…"
                         autocomplete="off"
                         spellcheck="false"
-                        class="flex h-9 w-full rounded-md border border-input bg-transparent py-1 pl-9 pr-8 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        class="flex h-9 w-full rounded-md border border-input bg-transparent py-1 pr-8 pl-9 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                     />
                     <button
                         v-if="nameProp"
                         type="button"
                         @click="clearName"
-                        class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-gray-400 transition-colors hover:text-gray-700 dark:hover:text-gray-200"
+                        class="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-gray-400 transition-colors hover:text-gray-700 dark:hover:text-gray-200"
                         aria-label="Clear search"
                     >
                         <X class="size-4" />
@@ -125,7 +125,7 @@ const hideSuggestions = () => {
                     <!-- Suggestions dropdown -->
                     <ul
                         v-if="showSuggestions && suggestions.length > 0"
-                        class="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-auto rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-gray-800"
+                        class="absolute top-full right-0 left-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-gray-800"
                     >
                         <li
                             v-for="p in suggestions"
@@ -154,16 +154,10 @@ const hideSuggestions = () => {
         </div>
 
         <!-- Legend -->
-        <div class="mt-3 flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
-            <span class="flex items-center gap-1.5">
-                <span class="inline-block size-3 rounded-full bg-green-500"></span>Available
-            </span>
-            <span class="flex items-center gap-1.5">
-                <span class="inline-block size-3 rounded-full bg-red-500"></span>Banned
-            </span>
-            <span class="flex items-center gap-1.5">
-                <span class="inline-block size-3 rounded-full bg-gray-400"></span>Drafted
-            </span>
+        <div class="mt-2 flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
+            <span class="flex items-center gap-1.5"> <span class="inline-block size-3 rounded-full bg-green-500"></span>Available </span>
+            <span class="flex items-center gap-1.5"> <span class="inline-block size-3 rounded-full bg-red-500"></span>Banned </span>
+            <span class="flex items-center gap-1.5"> <span class="inline-block size-3 rounded-full bg-gray-400"></span>Drafted </span>
             <span v-if="isBanPhase" class="flex items-center gap-1.5 text-orange-600 dark:text-orange-400">
                 <ShieldBan class="size-3" />Min ban cost: {{ minCostToBan }}
             </span>
