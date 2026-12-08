@@ -22,6 +22,11 @@ use InvalidArgumentException;
 
 class LeaguePoolPagesService implements LeaguePoolPages
 {
+    /**
+     * Pool builder regulation filter value that lists every Pokémon.
+     */
+    public const ALL_REGULATIONS = 'all';
+
     public function __construct(
         private LeaguePoolBuilderService $poolBuilder,
         private LeagueDetailLayoutDataAction $leagueDetailLayoutDataAction,
@@ -156,21 +161,25 @@ class LeaguePoolPagesService implements LeaguePoolPages
         $league = $this->leagueForAdmin($leagueId, $user);
 
         $leagueVersionGroup = $league->versionGroup();
-        $regulations = $this->poolBuilder->regulationOptions();
+        $regulations = collect($this->poolBuilder->regulationOptions());
 
-        $versionGroup = $regulationSlug !== '' && collect($regulations)->contains('slug', $regulationSlug)
-            ? VersionGroup::query()->where('slug', $regulationSlug)->first()
-            : $leagueVersionGroup;
-        $regulationName = collect($regulations)->firstWhere('slug', $versionGroup?->slug)['name'] ?? $versionGroup?->name;
+        $showAll = $regulationSlug === self::ALL_REGULATIONS;
+        $versionGroup = match (true) {
+            $showAll => null,
+            $regulationSlug !== '' && $regulations->contains('slug', $regulationSlug) => VersionGroup::query()->where('slug', $regulationSlug)->first(),
+            default => $leagueVersionGroup,
+        };
+        $selected = $versionGroup === null ? null : $regulations->firstWhere('slug', $versionGroup->slug);
 
         return [
             ...($this->leagueDetailLayoutDataAction)($league),
             'catalog' => $this->poolBuilder->catalog($league, $versionGroup),
             'pool' => $this->poolBuilder->poolState($league),
             'editable' => $this->poolBuilder->isPoolEditable($league),
-            'gameName' => $regulationName,
-            'regulations' => $regulations,
-            'regulation' => $versionGroup?->slug,
+            'gameName' => $selected['name'] ?? $versionGroup?->name,
+            'regulations' => $regulations->values()->all(),
+            'regulation' => $versionGroup?->slug ?? self::ALL_REGULATIONS,
+            'regulationHasData' => (bool) ($selected['has_data'] ?? false),
             'leagueRegulation' => $leagueVersionGroup?->slug,
             'draftPoints' => $league->draftConfig?->draft_points,
             'minimumDrafts' => $league->draftConfig?->minimum_drafts,
