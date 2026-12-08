@@ -14,7 +14,8 @@ withDefaults(defineProps<{ breadcrumbs?: BreadcrumbItem[] }>(), {
             <slot name="nav" />
         </AppTopNav>
         <DraftStartedBanner />
-        <main class="flex w-full flex-1 flex-col overflow-x-hidden">
+        <!-- overflow-x-clip (not hidden) so position: sticky inside pages keeps working. -->
+        <main class="flex w-full flex-1 flex-col overflow-x-clip">
             <slot />
         </main>
     </div>
