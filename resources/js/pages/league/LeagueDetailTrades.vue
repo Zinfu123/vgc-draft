@@ -201,6 +201,8 @@ const offeredCostSum = computed(() => faGive.value.reduce((sum, m) => sum + (m.c
 const requestedPoolCostSum = computed(() => faGet.value.reduce((sum, m) => sum + (m.cost ?? 0), 0));
 const faTradeTokenCost = computed(() => faForm.requested_pokemon_ids.length);
 const faPointsShortfall = computed(() => Math.max(0, requestedPoolCostSum.value - offeredCostSum.value));
+/** Draft points returned when the dropped Pokémon cost more than the pickups. */
+const faPointsRefund = computed(() => Math.max(0, offeredCostSum.value - requestedPoolCostSum.value));
 const faCanCoverShortfall = computed(() => faPointsShortfall.value === 0 || (props.userTeam?.draft_points ?? 0) >= faPointsShortfall.value);
 const faHasEnoughTrades = computed(() => faTradeTokenCost.value <= (props.userTeam?.trades ?? 0));
 const faTradeValid = computed(() => faForm.requested_pokemon_ids.length > 0 && faCanCoverShortfall.value && faHasEnoughTrades.value);
@@ -536,11 +538,19 @@ const stickySummaryClass = 'sticky bottom-[calc(4.25rem+env(safe-area-inset-bott
                     :class="stickySummaryClass"
                     class="-mx-4 -mb-4 border-t border-border bg-card/95 p-4 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 md:rounded-b-xl"
                 >
-                    <TradeSwap give-label="You drop" get-label="You pick up" :give="faGive" :get="faGet" :give-points="faPointsShortfall" />
+                    <TradeSwap
+                        give-label="You drop"
+                        get-label="You pick up"
+                        :give="faGive"
+                        :get="faGet"
+                        :give-points="faPointsShortfall"
+                        :get-points="faPointsRefund"
+                    />
                     <p v-for="message in generalErrors" :key="message" class="mt-3 text-sm text-destructive" role="alert">{{ message }}</p>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
                         <p class="text-xs text-muted-foreground">
                             Drop {{ offeredCostSum }} pts · pick up {{ requestedPoolCostSum }} pts
+                            <template v-if="faPointsRefund > 0"> · {{ faPointsRefund }} draft pts back</template>
                             <template v-if="faPointsShortfall > 0 && faCanCoverShortfall"> · {{ faPointsShortfall }} draft pts spent</template>
                             <span v-else-if="!faCanCoverShortfall" class="text-destructive">
                                 · needs {{ faPointsShortfall }} draft pts (you have {{ userTeam.draft_points }})</span
@@ -656,6 +666,7 @@ const stickySummaryClass = 'sticky bottom-[calc(4.25rem+env(safe-area-inset-bott
             :give="faGive"
             :get="faGet"
             :give-points="faPointsShortfall"
+            :get-points="faPointsRefund"
             :processing="faForm.processing"
             @confirm="submitFaTrade"
         />
