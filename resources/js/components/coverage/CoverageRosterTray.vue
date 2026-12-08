@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { LoadedRoster, RosterMon } from '@/components/coverage/coverageTypes';
+import { displayName, type LoadedRoster, type RosterMon } from '@/components/coverage/coverageTypes';
 import { onPokemonSpriteError, resolvePokemonSprite } from '@/lib/pokemonSprite';
 import { Check } from 'lucide-vue-next';
 
@@ -30,7 +30,7 @@ defineEmits<{ toggle: [mon: RosterMon] }>();
                     "
                     :disabled="mon.pokedex_id === null || (full && !selectedDexIds.includes(mon.pokedex_id))"
                     :aria-pressed="mon.pokedex_id !== null && selectedDexIds.includes(mon.pokedex_id)"
-                    :title="mon.cost !== undefined ? `${mon.name} · ${mon.cost} pts` : mon.name"
+                    :title="mon.cost !== undefined ? `${displayName(mon.name)} · ${mon.cost} pts` : displayName(mon.name)"
                     @click="$emit('toggle', mon)"
                 >
                     <img
@@ -40,7 +40,7 @@ defineEmits<{ toggle: [mon: RosterMon] }>();
                         loading="lazy"
                         @error="onPokemonSpriteError($event, mon.name)"
                     />
-                    <span class="w-full truncate text-center text-[10px] leading-tight">{{ mon.name }}</span>
+                    <span class="w-full truncate text-center text-[10px] leading-tight">{{ displayName(mon.name) }}</span>
                     <Check
                         v-if="mon.pokedex_id !== null && selectedDexIds.includes(mon.pokedex_id)"
                         class="absolute top-0.5 right-0.5 size-3 text-primary"
