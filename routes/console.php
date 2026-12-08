@@ -44,3 +44,14 @@ Schedule::command('draft:tick-timers')
         ->whereIn('drafts.status', [1, 2])
         ->where('draft_config.pick_timer_enabled', true)
         ->exists());
+
+Schedule::command('matches:flag-overdue')
+    ->name('matches-flag-overdue')
+    ->dailyAt('00:30')
+    ->timezone('America/New_York')
+    ->withoutOverlapping(10);
+
+Schedule::command('leagues:wrap-up-seasons')
+    ->name('leagues-wrap-up-seasons')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10);

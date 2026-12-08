@@ -1,15 +1,12 @@
 <?php
 
-use App\Modules\Pokedex\Models\AbilityGenerationData;
 use App\Modules\Pokedex\Models\Pokedex;
-use App\Modules\Pokedex\Models\PokemonGenerationData;
 use App\Modules\Pokedex\Models\VersionGroup;
 use App\Modules\Pokedex\Services\PokedexFilterService;
-use Illuminate\Support\Facades\DB;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('filters by generation using pokemon_generation_data and version_groups', function () {
+it('filters by generation using pokemon_version_data and version_groups', function () {
     $versionGroup = VersionGroup::query()->firstOrFail();
 
     $withData = Pokedex::query()->create([
@@ -28,10 +25,7 @@ it('filters by generation using pokemon_generation_data and version_groups', fun
         'sprite_url' => null,
     ]);
 
-    PokemonGenerationData::factory()->create([
-        'pokedex_id' => $withData->id,
-        'version_group_id' => $versionGroup->id,
-    ]);
+    seedShowdownVersionData($withData->id, $versionGroup->id);
 
     $service = new PokedexFilterService;
 
@@ -128,14 +122,7 @@ it('filters by ability for the selected game version', function () {
         'sprite_url' => null,
     ]);
 
-    AbilityGenerationData::query()->create([
-        'pokedex_id' => $withAbility->id,
-        'version_group_id' => $versionGroup->id,
-        'pokeapi_ability_id' => 65,
-        'ability_name' => 'overgrow',
-        'slot' => 1,
-        'is_hidden' => false,
-    ]);
+    seedShowdownVersionData($withAbility->id, $versionGroup->id, [], [['slug' => 'overgrow']]);
 
     $service = new PokedexFilterService;
     $results = $service->paginate(50, [
@@ -167,24 +154,8 @@ it('filters by move in learnset for the selected game version', function () {
         'sprite_url' => null,
     ]);
 
-    PokemonGenerationData::factory()->create([
-        'pokedex_id' => $withMove->id,
-        'version_group_id' => $versionGroup->id,
-        'learnset' => [
-            ['move_id' => 89, 'move_name' => 'earthquake', 'method' => 'machine', 'level' => 0],
-        ],
-    ]);
-
-    DB::table('pokeapi_move_cache')->insert([
-        'id' => 89,
-        'name' => 'earthquake',
-        'type_slug' => 'ground',
-        'damage_class' => 'physical',
-        'power' => 100,
-        'accuracy' => 100,
-        'ailment_name' => null,
-        'short_effect_en' => null,
-        'updated_at' => now(),
+    seedShowdownVersionData($withMove->id, $versionGroup->id, [], [], [
+        ['slug' => 'earthquake', 'name' => 'Earthquake', 'type_slug' => 'ground', 'power' => 100, 'accuracy' => 100],
     ]);
 
     $service = new PokedexFilterService;
@@ -208,14 +179,7 @@ it('lists ability options for a version group', function () {
         'sprite_url' => null,
     ]);
 
-    AbilityGenerationData::query()->create([
-        'pokedex_id' => $pokedex->id,
-        'version_group_id' => $versionGroup->id,
-        'pokeapi_ability_id' => 65,
-        'ability_name' => 'overgrow',
-        'slot' => 1,
-        'is_hidden' => false,
-    ]);
+    seedShowdownVersionData($pokedex->id, $versionGroup->id, [], [['slug' => 'overgrow']]);
 
     expect(PokedexFilterService::abilityFilterOptionsForVersionGroup($versionGroup->id))
         ->toContain('overgrow');

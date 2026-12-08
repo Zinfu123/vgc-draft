@@ -6,6 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class DraftConfig extends Model
 {
+    /**
+     * Draft points each team starts with when a league does not set its own budget.
+     */
+    public const DEFAULT_DRAFT_POINTS = 110;
+
     protected $table = 'draft_config';
 
     protected $fillable = [

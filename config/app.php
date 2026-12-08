@@ -17,6 +17,33 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Site Admins
+    |--------------------------------------------------------------------------
+    |
+    | Comma-separated emails (SITE_ADMIN_EMAILS) or Discord user ids
+    | (SITE_ADMIN_DISCORD_IDS) allowed to manage site-wide data such as the
+    | public Pokémon pool template catalog.
+    |
+    */
+
+    'site_admin_emails' => array_values(array_filter(array_map('trim', explode(',', (string) env('SITE_ADMIN_EMAILS', ''))))),
+
+    'site_admin_discord_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('SITE_ADMIN_DISCORD_IDS', ''))))),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Feedback link
+    |--------------------------------------------------------------------------
+    |
+    | Optional URL (form, Discord channel, mailto:) shown as "Send feedback"
+    | in the account menu. Leave empty to hide the link.
+    |
+    */
+
+    'feedback_url' => env('FEEDBACK_URL') ?: null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

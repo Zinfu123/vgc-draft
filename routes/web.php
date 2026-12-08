@@ -1,28 +1,31 @@
 <?php
 
 /* Define Controllers */
-use App\Modules\Calendar\Controllers\CalendarController;
-use App\Modules\Dashboard\Controllers\DashboardController;
-use App\Modules\League\Controllers\LeagueController;
-use App\Modules\League\Controllers\LeaguePokemonAdminController;
-use App\Modules\League\Controllers\LeaguePokemonController;
-use App\Modules\League\Controllers\PoolTemplateCatalogController;
-use App\Modules\Matches\Controllers\MatchConfigController;
-use App\Modules\Matches\Controllers\MatchMessageController;
-use App\Modules\Matches\Controllers\MatchScheduleRequestController;
-use App\Modules\Matches\Controllers\PoolController;
-use App\Modules\Matches\Controllers\SetController;
-use App\Modules\MatchPrep\Controllers\MatchPrepController;
-use App\Modules\Playoffs\Controllers\PlayoffController;
-use App\Modules\Pokepaste\Controllers\PokepasteController;
-use App\Modules\Stats\Controllers\PokemonUsageStatsController;
-use App\Modules\Trade\Controllers\TradeController;
-use App\Modules\V2\Draft\Http\Controllers\DraftController;
-use App\Modules\V2\Pokedex\Http\Controllers\PokedexAbilityController;
-use App\Modules\V2\Pokedex\Http\Controllers\PokedexController;
-use App\Modules\V2\Pokedex\Http\Controllers\PokedexItemController;
-use App\Modules\V2\TeamCoverage\Http\Controllers\TeamCoveragePlannerController;
-use App\Modules\V2\Teams\Http\Controllers\TeamController;
+use App\Modules\Calendar\Http\Controllers\CalendarController;
+use App\Modules\Dashboard\Http\Controllers\DashboardController;
+use App\Modules\Draft\Http\Controllers\DraftController;
+use App\Modules\League\Http\Controllers\LeagueController;
+use App\Modules\League\Http\Controllers\LeaguePokemonAdminController;
+use App\Modules\League\Http\Controllers\LeaguePokemonController;
+use App\Modules\League\Http\Controllers\LeaguePoolBuilderController;
+use App\Modules\League\Http\Controllers\OverdueMatchController;
+use App\Modules\League\Http\Controllers\PoolTemplateAdminController;
+use App\Modules\League\Http\Controllers\PoolTemplateCatalogController;
+use App\Modules\Matches\Http\Controllers\MatchConfigController;
+use App\Modules\Matches\Http\Controllers\MatchMessageController;
+use App\Modules\Matches\Http\Controllers\MatchScheduleRequestController;
+use App\Modules\Matches\Http\Controllers\PoolController;
+use App\Modules\Matches\Http\Controllers\SetController;
+use App\Modules\MatchPrep\Http\Controllers\MatchPrepController;
+use App\Modules\Playoffs\Http\Controllers\PlayoffController;
+use App\Modules\Pokedex\Http\Controllers\PokedexAbilityController;
+use App\Modules\Pokedex\Http\Controllers\PokedexController;
+use App\Modules\Pokedex\Http\Controllers\PokedexItemController;
+use App\Modules\Pokepaste\Http\Controllers\PokepasteController;
+use App\Modules\Stats\Http\Controllers\PokemonUsageStatsController;
+use App\Modules\TeamCoverage\Http\Controllers\TeamCoveragePlannerController;
+use App\Modules\Teams\Http\Controllers\TeamController;
+use App\Modules\Trade\Http\Controllers\TradeController;
 /* End Define Controllers */
 
 /* Dependencies */
@@ -52,15 +55,17 @@ Route::get('/match-prep/share/{share_uuid}', [MatchPrepController::class, 'showS
 // Pokemon Routes
 Route::get('pokedex', [PokedexController::class, 'index'])->middleware(['auth', 'verified'])->name('pokedex.index');
 Route::get('pokedex/abilities/{id}', [PokedexAbilityController::class, 'show'])
-    ->whereNumber('id')
     ->middleware(['auth', 'verified'])
     ->name('pokedex.abilities.show');
 Route::get('pokedex/items/{id}', [PokedexItemController::class, 'show'])
-    ->whereNumber('id')
     ->middleware(['auth', 'verified'])
     ->name('pokedex.items.show');
 Route::get('pokedex/{pokedex}', [PokedexController::class, 'show'])->middleware(['auth', 'verified'])->name('pokedex.show');
 
+Route::get('pool-templates/manage', [PoolTemplateAdminController::class, 'show'])->middleware(['auth', 'verified'])->name('pool-templates.manage');
+Route::post('pool-templates/manage/import', [PoolTemplateAdminController::class, 'import'])->middleware(['auth', 'verified'])->name('pool-templates.manage.import');
+Route::post('pool-templates/manage/from-league', [PoolTemplateAdminController::class, 'copyFromLeague'])->middleware(['auth', 'verified'])->name('pool-templates.manage.from-league');
+Route::patch('pool-templates/manage/{template}/published', [PoolTemplateAdminController::class, 'updatePublished'])->whereNumber('template')->middleware(['auth', 'verified'])->name('pool-templates.manage.published');
 Route::get('pool-templates', [PoolTemplateCatalogController::class, 'index'])->middleware(['auth', 'verified'])->name('pool-templates.index');
 Route::get('pool-templates/{slug}/preview', [PoolTemplateCatalogController::class, 'preview'])
     ->middleware(['auth', 'verified'])
@@ -68,7 +73,7 @@ Route::get('pool-templates/{slug}/preview', [PoolTemplateCatalogController::clas
     ->name('pool-templates.preview');
 
 Route::get('usage-stats', [PokemonUsageStatsController::class, 'index'])->middleware(['auth', 'verified'])->name('usage-stats.index');
-Route::get('usage-stats/{pokedex_id}', [PokemonUsageStatsController::class, 'show'])->middleware(['auth', 'verified'])->name('usage-stats.show');
+Route::get('usage-stats/{pokedex_id}', [PokemonUsageStatsController::class, 'show'])->whereNumber('pokedex_id')->middleware(['auth', 'verified'])->name('usage-stats.show');
 
 // League Routes
 Route::prefix('leagues')->group(function () {
@@ -76,6 +81,7 @@ Route::prefix('leagues')->group(function () {
     Route::get('/create-edit', [LeagueController::class, 'createEditShow'])->middleware(['auth', 'verified'])->name('leagues.create-edit');
     Route::get('/{league}', [LeagueController::class, 'show'])->middleware(['auth', 'verified'])->name('leagues.detail');
     Route::get('/{league}/dashboard', [LeagueController::class, 'showDashboard'])->middleware(['auth', 'verified'])->name('leagues.dashboard');
+    Route::get('/{league}/team', [LeagueController::class, 'showTeam'])->middleware(['auth', 'verified'])->name('leagues.team');
     Route::get('/{league}/rosters', [LeagueController::class, 'showTeams'])->middleware(['auth', 'verified'])->name('leagues.rosters');
     Route::get('/{league}/schedule', [LeagueController::class, 'showSchedule'])->middleware(['auth', 'verified'])->name('leagues.schedule');
     // Legacy redirects — keep named routes working for any existing links
@@ -106,11 +112,16 @@ Route::prefix('leagues')->group(function () {
     Route::post('/{league}/discord-webhook', [LeagueController::class, 'updateDiscordWebhook'])->middleware(['auth', 'verified'])->name('leagues.discord-webhook');
     Route::get('/{league}/admin', [LeagueController::class, 'showAdmin'])->middleware(['auth', 'verified'])->name('leagues.admin');
     Route::get('/{league}/admin/match-config', [LeagueController::class, 'showAdminMatchConfig'])->middleware(['auth', 'verified'])->name('leagues.admin.match-config');
+    Route::put('/{league}/admin/match-config', [MatchConfigController::class, 'update'])->middleware(['auth', 'verified'])->name('leagues.admin.match-config.update');
     Route::get('/{league}/admin/discord', [LeagueController::class, 'showAdminDiscord'])->middleware(['auth', 'verified'])->name('leagues.admin.discord');
     Route::get('/{league}/admin/trades', [LeagueController::class, 'showAdminTrades'])->middleware(['auth', 'verified'])->name('leagues.admin.trades');
     Route::get('/{league}/admin/winner', [LeagueController::class, 'showAdminWinner'])->middleware(['auth', 'verified'])->name('leagues.admin.winner');
     Route::get('/{league}/admin/reopen-match', [LeagueController::class, 'showAdminReopenMatch'])->middleware(['auth', 'verified'])->name('leagues.admin.reopen-match');
     Route::post('/{league}/admin/reopen-match', [LeagueController::class, 'reopenMatchSet'])->middleware(['auth', 'verified'])->name('leagues.admin.reopen-match.store');
+    Route::get('/{league}/admin/overdue-matches', [OverdueMatchController::class, 'show'])->middleware(['auth', 'verified'])->name('leagues.admin.overdue-matches');
+    Route::post('/{league}/admin/overdue-matches/forfeit', [OverdueMatchController::class, 'forfeit'])->middleware(['auth', 'verified'])->name('leagues.admin.overdue-matches.forfeit');
+    Route::post('/{league}/admin/overdue-matches/extend', [OverdueMatchController::class, 'extend'])->middleware(['auth', 'verified'])->name('leagues.admin.overdue-matches.extend');
+    Route::patch('/{league}/admin/overdue-matches/grace-days', [OverdueMatchController::class, 'updateGraceDays'])->middleware(['auth', 'verified'])->name('leagues.admin.overdue-matches.grace-days');
     Route::get('/{league}/admin/draft', [LeagueController::class, 'showAdminDraft'])->middleware(['auth', 'verified'])->name('leagues.admin.draft');
     Route::patch('/{league}/admin/draft-config', [LeagueController::class, 'updateDraftConfig'])->middleware(['auth', 'verified'])->name('leagues.admin.draft-config.update');
     Route::patch('/{league}/admin/draft-pick-order', [LeagueController::class, 'updateDraftPickOrder'])->middleware(['auth', 'verified'])->name('leagues.admin.draft-pick-order.update');
@@ -132,12 +143,15 @@ Route::prefix('leagues')->group(function () {
     Route::delete('/{league}/admin/pokemon-pool/{leaguePokemon}', [LeaguePokemonAdminController::class, 'destroy'])->middleware(['auth', 'verified'])->name('leagues.admin.pokemon-pool.destroy');
     Route::post('/{league}/admin/pokemon-pool', [LeaguePokemonAdminController::class, 'store'])->middleware(['auth', 'verified'])->name('leagues.admin.pokemon-pool.store');
     Route::post('/{league}/admin/pokemon-pool/import-csv', [LeaguePokemonAdminController::class, 'importCsv'])->middleware(['auth', 'verified'])->name('leagues.admin.pokemon-pool.import-csv');
+    Route::get('/{league}/admin/pool-builder', [LeaguePoolBuilderController::class, 'show'])->whereNumber('league')->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder');
+    Route::put('/{league}/admin/pool-builder', [LeaguePoolBuilderController::class, 'save'])->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder.save');
+    Route::post('/{league}/admin/pool-builder/parse', [LeaguePoolBuilderController::class, 'parsePaste'])->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder.parse');
+    Route::get('/{league}/admin/pool-builder/templates/{template}', [LeaguePoolBuilderController::class, 'templateSource'])->whereNumber('template')->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder.template-source');
+    Route::get('/{league}/admin/pool-builder/leagues/{source}', [LeaguePoolBuilderController::class, 'leagueSource'])->whereNumber('source')->middleware(['auth', 'verified'])->name('leagues.admin.pool-builder.league-source');
     Route::get('/{league}/admin/pokedex-search', [LeaguePokemonAdminController::class, 'pokedexSearch'])->middleware(['auth', 'verified'])->name('leagues.admin.pokedex-search');
-    Route::get('/{league}/pokemon', [LeaguePokemonController::class, 'read'])->middleware(['auth', 'verified'])->name('leagues.pokemon');
+    Route::get('/{league}/pokemon', [LeaguePokemonController::class, 'read'])->whereNumber('league')->middleware(['auth', 'verified'])->name('leagues.pokemon');
     Route::post('/pokemon', [LeaguePokemonController::class, 'create'])->middleware(['auth', 'verified'])->name('leagues.pokemon.create');
     Route::get('/{league}/pools', [PoolController::class, 'index'])->middleware(['auth', 'verified'])->name('leagues.pools');
-    Route::get('/{league}/match-config', [MatchConfigController::class, 'createEditShow'])->middleware(['auth', 'verified'])->name('leagues.match-config.show');
-    Route::post('/{league}/match-config/create-edit-show', [MatchConfigController::class, 'createEditShow'])->middleware(['auth', 'verified'])->name('leagues.match-config.create-edit-show');
 });
 
 // Team Routes
@@ -182,24 +196,23 @@ Route::prefix('match')->group(function () {
 
 });
 
-Route::get('/pokepaste/{pokepaste}', [PokepasteController::class, 'show'])->name('pokepaste.show');
+Route::get('/pokepaste/{pokepaste}', [PokepasteController::class, 'show'])->whereNumber('pokepaste')->name('pokepaste.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::put('/pokepaste/{pokepaste}', [PokepasteController::class, 'update'])->name('pokepaste.update');
-    Route::patch('/pokepaste/{pokepaste}/details-visible', [PokepasteController::class, 'updateDetailsVisible'])->name('pokepaste.update-details-visible');
-    Route::post('/pokepaste/{pokepaste}/parse', [PokepasteController::class, 'parse'])->name('pokepaste.parse');
+    Route::put('/pokepaste/{pokepaste}', [PokepasteController::class, 'update'])->whereNumber('pokepaste')->name('pokepaste.update');
+    Route::patch('/pokepaste/{pokepaste}/details-visible', [PokepasteController::class, 'updateDetailsVisible'])->whereNumber('pokepaste')->name('pokepaste.update-details-visible');
+    Route::post('/pokepaste/{pokepaste}/parse', [PokepasteController::class, 'parse'])->whereNumber('pokepaste')->name('pokepaste.parse');
 });
 
 Route::prefix('pools')->group(function () {
     Route::post('/create', [PoolController::class, 'create'])->middleware(['auth', 'verified'])->name('pools.create');
-    Route::get('/{pool_id}', [PoolController::class, 'show'])->middleware(['auth', 'verified'])->name('pools.detail');
     Route::post('/assign-teams-to-pools', [PoolController::class, 'assignTeamsToPools'])->middleware(['auth', 'verified'])->name('pools.assign-teams-to-pools');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/match-prep', [MatchPrepController::class, 'index'])->name('match-prep.index');
-    Route::put('/match-prep/{set}', [MatchPrepController::class, 'update'])->name('match-prep.update');
-    Route::post('/match-prep/{set}/share', [MatchPrepController::class, 'updateShare'])->name('match-prep.share');
+    Route::put('/match-prep/{set}', [MatchPrepController::class, 'update'])->whereNumber('set')->name('match-prep.update');
+    Route::post('/match-prep/{set}/share', [MatchPrepController::class, 'updateShare'])->whereNumber('set')->name('match-prep.share');
 
     Route::prefix('team-coverage')->name('team-coverage.')->group(function () {
         Route::get('/', [TeamCoveragePlannerController::class, 'show'])->name('index');
@@ -217,4 +230,3 @@ Broadcast::routes();
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
-require __DIR__.'/v2.php';

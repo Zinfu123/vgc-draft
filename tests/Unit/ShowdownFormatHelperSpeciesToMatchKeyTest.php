@@ -25,3 +25,20 @@ it('does not change unrelated species keys', function () {
     expect(ShowdownFormatHelper::speciesToMatchKey('Pikachu'))->toBe('pikachu');
     expect(ShowdownFormatHelper::speciesToMatchKey('Chien-Pao'))->toBe('chien-pao');
 });
+
+it('keeps each rotom form as its own species', function (string $raw, string $expectedKey) {
+    expect(ShowdownFormatHelper::speciesToMatchKey($raw))->toBe($expectedKey);
+})->with([
+    'base' => ['Rotom', 'rotom'],
+    'wash' => ['Rotom-Wash', 'rotom-wash'],
+    'heat' => ['Rotom-Heat', 'rotom-heat'],
+    'frost' => ['Rotom-Frost', 'rotom-frost'],
+    'mow' => ['Rotom-Mow', 'rotom-mow'],
+    'fan' => ['Rotom-Fan', 'rotom-fan'],
+]);
+
+it('lets rotom forms fall back to base rotom when matching a roster', function () {
+    expect(ShowdownFormatHelper::speciesRosterMatchKeys('Rotom-Wash'))->toBe(['rotom-wash', 'rotom'])
+        ->and(ShowdownFormatHelper::speciesRosterMatchKeys('Rotom'))->toBe(['rotom'])
+        ->and(ShowdownFormatHelper::speciesRosterMatchKeys('Tatsugiri-Curly'))->toBe(['tatsugiri']);
+});

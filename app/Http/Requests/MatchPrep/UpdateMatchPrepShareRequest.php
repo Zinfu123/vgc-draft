@@ -2,21 +2,23 @@
 
 namespace App\Http\Requests\MatchPrep;
 
-use App\Modules\Matches\Models\Set;
+use App\Http\Requests\Concerns\ResolvesRouteSet;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateMatchPrepShareRequest extends FormRequest
 {
+    use ResolvesRouteSet;
+
     public function authorize(): bool
     {
         $user = $this->user();
-        $set = $this->route('set');
-
-        if ($user === null || ! $set instanceof Set) {
+        if ($user === null) {
             return false;
         }
+
+        $set = $this->routeSet();
 
         return Team::query()
             ->where('user_id', $user->id)

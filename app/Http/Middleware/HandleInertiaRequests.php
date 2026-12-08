@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Actions\GetNotificationDataAction;
-use App\Kernel\Support\V2PreviewNav;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -50,6 +49,7 @@ class HandleInertiaRequests extends Middleware
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),
+                'isSiteAdmin' => $request->user()?->can('site-admin') ?? false,
             ],
             'ziggy' => [
                 ...(new Ziggy)->toArray(),
@@ -57,13 +57,10 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'awsUrl' => config('filesystems.disks.s3.url'),
+            'feedbackUrl' => config('app.feedback_url'),
             'notifications' => fn () => $request->user()
                 ? app(GetNotificationDataAction::class)($request->user())
                 : null,
-            'v2Preview' => fn (): array => [
-                'visible' => V2PreviewNav::isVisible(),
-                'links' => V2PreviewNav::links(),
-            ],
         ];
     }
 }

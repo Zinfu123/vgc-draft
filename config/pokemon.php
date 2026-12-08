@@ -2,69 +2,71 @@
 
 return [
 
-    'pokeapi_url' => env('POKEAPI_URL', 'https://pokeapi.co/api/v2'),
-
     'default_version_group_slug' => env('POKEMON_DEFAULT_VERSION_GROUP', 'scarlet-violet'),
 
     'default_league_generation' => (int) env('POKEMON_DEFAULT_LEAGUE_GENERATION', 9),
 
-    'default_league_game' => env('POKEMON_DEFAULT_LEAGUE_GAME', 'scarlet_violet'),
+    'default_league_regulation' => env('POKEMON_DEFAULT_LEAGUE_REGULATION', 'scarlet-violet'),
 
     /*
-    | When importing held items from PokeAPI, an item in the "held-items" category is kept if any
-    | flavor_text_entries references one of these version_group slugs. Sword/Shield is included for
-    | Scarlet/Violet because many competitive items only have SWSH flavor text in PokeAPI but exist in SV.
-    | Items with no flavor text (e.g. some Gen IX entries) are still imported.
+    | Every game version / regulation the app knows, keyed by version group slug.
+    | Source of truth is config/regulations.json, which scripts/showdown/generate.mjs
+    | also reads. Adding a regulation = one entry there, then
+    | `php artisan pokemon:setup-regulation <slug> --generate`.
+    |
+    | Fields: name, game (PokemonGame family), generation, mod (@pkmn/mods id or
+    | null), modVersion + frozen (past regulations are pinned to the @pkmn/mods
+    | release where they were current), mechanics (tera/mega/dynamax), sortOrder,
+    | showdownFormatKey (usage-stats sync; null leaves the DB value alone) and
+    | selectable (offered when creating a league).
     */
-    'version_group_held_item_flavor_slugs' => [
-        'scarlet-violet' => [
-            'scarlet-violet',
-            'the-teal-mask',
-            'the-indigo-disk',
-            'sword-shield',
+    'regulations' => collect(json_decode((string) file_get_contents(__DIR__.'/regulations.json'), true, flags: JSON_THROW_ON_ERROR))
+        ->keyBy('slug')
+        ->all(),
+
+    /*
+    | Directory (relative to the project root) of draft boards used for regulation
+    | templates instead of the tiers below: one `<version-group-slug>.csv` with a
+    | `pokemon,cost` row per draftable Pokémon (pokedex names, Megas included).
+    | Currently Drafteon's public Champions boards.
+    */
+    'regulation_template_boards_path' => 'database/data/pool-templates/drafteon',
+
+    /*
+    | Starting costs for generated regulation pool templates
+    | (`league:pokemon-template-from-regulation`). A Pokémon costs the highest
+    | tier it reaches: by Showdown ladder usage % for the regulation, or by base
+    | stat total (its strongest form, Megas included). Everything else costs
+    | `minimum_cost`. Tiers are [threshold, cost] pairs, highest threshold first.
+    */
+    'regulation_template_costs' => [
+        'usage_percent_tiers' => [
+            [20.0, 18],
+            [10.0, 15],
+            [5.0, 12],
+            [2.0, 9],
+            [0.5, 6],
         ],
-        'champions' => [
-            'champions',
-            'scarlet-violet',
-            'the-teal-mask',
-            'the-indigo-disk',
-            'sword-shield',
+        'base_stat_total_tiers' => [
+            [600, 8],
+            [530, 5],
+            [470, 3],
         ],
+        'minimum_cost' => 1,
     ],
 
-    /**
-     * PokeAPI `item-category` id for "Held items" (misc pocket). Always merged when using pocket-based
-     * enumeration (see `pokeapi_held_item_category_ids` and `pokeapi_held_item_pocket_ids`).
-     */
-    'pokeapi_held_item_category_id' => (int) env('POKEMON_POKEAPI_HELD_ITEM_CATEGORY_ID', 12),
+    /*
+    | Directory (relative to the project root) holding the generated Showdown CSVs.
+    | Produced by `npm run showdown:generate` and consumed by `pokemon:ingest-showdown`.
+    */
+    'showdown_data_path' => 'database/data/showdown',
 
-    /**
-     * When non-empty, only these `item-category` IDs are used to enumerate items (full override).
-     * When empty, categories are the union of `pokeapi_held_item_category_id` and every category listed
-     * on each `item-pocket` in `pokeapi_held_item_pocket_ids` (default: Berries pocket only).
-     */
-    'pokeapi_held_item_category_ids' => array_values(array_filter(array_map(
-        'intval',
-        explode(',', (string) env('POKEMON_POKEAPI_HELD_ITEM_CATEGORY_IDS', ''))
-    ))),
-
-    /**
-     * PokeAPI `item-pocket` ids merged into enumeration when `pokeapi_held_item_category_ids` is empty.
-     * 5 = Berries. Add 7 for Battle Items (X items, etc.) if needed. Held items stay under category 12 above.
-     */
-    'pokeapi_held_item_pocket_ids' => array_values(array_filter(array_map(
-        'intval',
-        explode(',', (string) env('POKEMON_POKEAPI_HELD_ITEM_POCKET_IDS', '5'))
-    ))),
-
-    /**
-     * Extra `item-category` ids merged when `pokeapi_held_item_category_ids` is empty (not from pockets).
-     * 13 = choice, 15 = bad-held-items (Flame Orb, Toxic Orb, Sticky Barb, …), 17 = plates,
-     * 18 = species-specific, 19 = type-enhancement (Charcoal, Magnet, etc.).
-     */
-    'pokeapi_held_item_extra_category_ids' => array_values(array_filter(array_map(
-        'intval',
-        explode(',', (string) env('POKEMON_POKEAPI_HELD_ITEM_EXTRA_CATEGORY_IDS', '13,15,17,18,19'))
-    ))),
+    /*
+    | Showdown data source per version group slug, derived from the registry above.
+    | Slugs listed here are the ones `pokemon:ingest-showdown` knows how to load.
+    */
+    'version_group_sources' => collect(json_decode((string) file_get_contents(__DIR__.'/regulations.json'), true, flags: JSON_THROW_ON_ERROR))
+        ->mapWithKeys(fn (array $regulation): array => [$regulation['slug'] => ['mod' => $regulation['mod'], 'gen' => $regulation['generation']]])
+        ->all(),
 
 ];

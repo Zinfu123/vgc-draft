@@ -4,34 +4,34 @@ use App\Models\User;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('redirects v2 team coverage index to production route', function () {
+it('no longer serves the v2 team coverage index preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/team-coverage')
-        ->assertRedirect('/team-coverage');
+        ->assertNotFound();
 });
 
-it('redirects v2 team coverage pokedex search to production route', function () {
+it('no longer serves the v2 team coverage pokedex search preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/team-coverage/pokedex-search?search=pika')
-        ->assertRedirect('/team-coverage/pokedex-search?search=pika');
+        ->assertNotFound();
 });
 
-it('redirects v2 team coverage learnset to production route', function () {
+it('no longer serves the v2 team coverage learnset preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/team-coverage/pokedex/25/learnset?game=scarlet-violet')
-        ->assertRedirect('/team-coverage/pokedex/25/learnset?game=scarlet-violet');
+        ->assertNotFound();
 });
 
-it('redirects v2 team coverage roster to production route', function () {
+it('no longer serves the v2 team coverage roster preview path', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/v2/team-coverage/teams/1/roster')
-        ->assertRedirect('/team-coverage/teams/1/roster');
+        ->assertNotFound();
 });

@@ -1,0 +1,67 @@
+[
+    {
+        "slug": "scarlet-violet",
+        "name": "Pokémon Scarlet & Violet",
+        "game": "scarlet_violet",
+        "generation": 9,
+        "mod": null,
+        "modVersion": null,
+        "frozen": false,
+        "mechanics": ["tera"],
+        "sortOrder": 100,
+        "showdownFormatKey": null,
+        "selectable": true
+    },
+    {
+        "slug": "champions-reg-ma",
+        "name": "Pokémon Champions (Reg MA)",
+        "game": "champions",
+        "generation": 9,
+        "mod": "champions",
+        "modVersion": "0.10.10",
+        "frozen": true,
+        "mechanics": ["mega"],
+        "sortOrder": 200,
+        "showdownFormatKey": null,
+        "selectable": true
+    },
+    {
+        "slug": "champions-reg-mb",
+        "name": "Pokémon Champions (Reg MB)",
+        "game": "champions",
+        "generation": 9,
+        "mod": "champions",
+        "modVersion": "0.10.11",
+        "frozen": true,
+        "mechanics": ["mega"],
+        "sortOrder": 300,
+        "showdownFormatKey": null,
+        "selectable": true
+    },
+    {
+        "slug": "champions-reg-mc",
+        "name": "Pokémon Champions (Reg MC)",
+        "game": "champions",
+        "generation": 9,
+        "mod": "champions",
+        "modVersion": "0.11.0",
+        "frozen": true,
+        "mechanics": ["mega"],
+        "sortOrder": 400,
+        "showdownFormatKey": null,
+        "selectable": true
+    },
+    {
+        "slug": "champions-reg-md",
+        "name": "Pokémon Champions (Reg MD)",
+        "game": "champions",
+        "generation": 9,
+        "mod": "champions",
+        "modVersion": "0.11.2",
+        "frozen": false,
+        "mechanics": ["mega"],
+        "sortOrder": 500,
+        "showdownFormatKey": null,
+        "selectable": true
+    }
+]

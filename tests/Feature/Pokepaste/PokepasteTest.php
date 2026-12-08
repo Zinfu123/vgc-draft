@@ -9,11 +9,9 @@ use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Pool;
 use App\Modules\Matches\Models\Set;
-use App\Modules\Pokedex\Models\AbilityGenerationData;
 use App\Modules\Pokedex\Models\Pokedex;
-use App\Modules\Pokedex\Models\PokemonGenerationData;
 use App\Modules\Pokedex\Models\VersionGroup;
-use App\Modules\Pokedex\Models\VersionGroupHeldItem;
+use App\Modules\Pokedex\Models\VersionGroupItem;
 use App\Modules\Pokepaste\Models\SetTeamPokepaste;
 use App\Modules\Pokepaste\Models\SetTeamPokepasteSlot;
 use App\Modules\Pokepaste\Services\EnsureSetTeamPokepasteSlotRows;
@@ -22,7 +20,6 @@ use App\Modules\Pokepaste\Services\ShowdownTeamExporter;
 use App\Modules\Pokepaste\Support\PokepasteSlotDefaults;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -36,7 +33,7 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
  *     set: Set,
  *     leaguePokemon: array<int, LeaguePokemon>,
  *     versionGroup: VersionGroup,
- *     heldItems: array<int, VersionGroupHeldItem>
+ *     heldItems: array<int, VersionGroupItem>
  * }
  */
 function createLeagueTeamWithSixDraftedPokemonAndMatch(): array
@@ -120,19 +117,19 @@ function createLeagueTeamWithSixDraftedPokemonAndMatch(): array
 
     $heldItems = [];
     foreach (range(1, 6) as $i) {
-        $heldItems[] = VersionGroupHeldItem::create([
+        $heldItems[] = VersionGroupItem::create([
             'version_group_id' => $versionGroup->id,
-            'pokeapi_item_id' => 2000 + $i,
+            'item_slug' => 'test-item-'.$i,
             'name' => 'test-item-'.$i,
             'display_name_en' => 'Leftovers '.$i,
         ]);
     }
 
-    $learnset = [
-        ['move_id' => 33, 'move_name' => 'tackle', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 45, 'move_name' => 'growl', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 10, 'move_name' => 'scratch', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 52, 'move_name' => 'ember', 'method' => 'level-up', 'level' => 1],
+    $moves = [
+        ['slug' => 'tackle', 'name' => 'Tackle'],
+        ['slug' => 'growl', 'name' => 'Growl'],
+        ['slug' => 'scratch', 'name' => 'Scratch'],
+        ['slug' => 'ember', 'name' => 'Ember'],
     ];
 
     $leaguePokemon = [];
@@ -143,23 +140,13 @@ function createLeagueTeamWithSixDraftedPokemonAndMatch(): array
             'type1' => 'Normal',
         ]);
 
-        PokemonGenerationData::factory()->create([
-            'pokedex_id' => $pd->id,
-            'version_group_id' => $versionGroup->id,
-            'ability_primary_pokeapi_id' => 51,
-            'ability_secondary_pokeapi_id' => null,
-            'ability_hidden_pokeapi_id' => null,
-            'learnset' => $learnset,
-        ]);
-
-        AbilityGenerationData::query()->create([
-            'pokedex_id' => $pd->id,
-            'version_group_id' => $versionGroup->id,
-            'pokeapi_ability_id' => 51,
-            'ability_name' => 'keen-eye',
-            'slot' => 1,
-            'is_hidden' => false,
-        ]);
+        seedShowdownVersionData(
+            $pd->id,
+            $versionGroup->id,
+            [],
+            [['slug' => 'keeneye', 'name' => 'Keen Eye']],
+            $moves,
+        );
 
         $leaguePokemon[] = LeaguePokemon::create([
             'league_id' => $league->id,
@@ -185,7 +172,7 @@ function createLeagueTeamWithSixDraftedPokemonAndMatch(): array
 
 /**
  * @param  array<int, LeaguePokemon>  $leaguePokemon
- * @param  array<int, VersionGroupHeldItem>  $heldItems
+ * @param  array<int, VersionGroupItem>  $heldItems
  * @return array<int, array<string, mixed>>
  */
 function buildValidSlots(array $leaguePokemon, array $heldItems): array
@@ -631,34 +618,36 @@ it('lets the owner open edit mode with a query flag', function () {
         );
 });
 
-it('accepts showdown ability labels that differ only in title casing from imported game data', function () {
+it('accepts showdown ability labels that differ only in casing from the canonical ability name', function () {
     $data = createLeagueTeamWithSixDraftedPokemonAndMatch();
     $firstLp = $data['leaguePokemon'][0];
-    AbilityGenerationData::query()
+
+    \Illuminate\Support\Facades\DB::table('pokemon_version_abilities')
         ->where('pokedex_id', $firstLp->pokedex_id)
         ->where('version_group_id', $data['versionGroup']->id)
         ->delete();
 
-    AbilityGenerationData::query()->create([
+    \App\Modules\Pokedex\Models\Ability::query()->firstOrCreate(['slug' => 'swordofruin'], [
+        'name' => 'Sword of Ruin',
+        'num' => 0,
+        'short_effect' => null,
+        'effect' => null,
+        'gen' => 9,
+    ]);
+
+    \Illuminate\Support\Facades\DB::table('pokemon_version_abilities')->insert([
         'pokedex_id' => $firstLp->pokedex_id,
         'version_group_id' => $data['versionGroup']->id,
-        'pokeapi_ability_id' => 297,
-        'ability_name' => 'sword-of-ruin',
+        'ability_slug' => 'swordofruin',
+        'ability_name' => 'Sword of Ruin',
         'slot' => 1,
         'is_hidden' => false,
+        'created_at' => now(),
+        'updated_at' => now(),
     ]);
 
-    PokemonGenerationData::query()
-        ->where('pokedex_id', $firstLp->pokedex_id)
-        ->where('version_group_id', $data['versionGroup']->id)
-        ->update([
-            'ability_primary_pokeapi_id' => 297,
-            'ability_secondary_pokeapi_id' => null,
-            'ability_hidden_pokeapi_id' => null,
-        ]);
-
     $slots = buildValidSlots($data['leaguePokemon'], $data['heldItems']);
-    $slots[0]['ability'] = 'Sword of Ruin';
+    $slots[0]['ability'] = 'SWORD OF RUIN';
 
     $pokepaste = coachPokepasteRecord($data);
 
@@ -671,56 +660,7 @@ it('accepts showdown ability labels that differ only in title casing from import
         ->where('slot_index', 0)
         ->first();
     expect($row)->not->toBeNull();
-    expect($row->ability)->toBe('Sword Of Ruin');
-});
-
-it('accepts an ability from generation data pokeapi ids when ability rows are missing', function () {
-    Http::fake([
-        '*/ability/287/' => Http::response([
-            'id' => 287,
-            'name' => 'beads-of-ruin',
-            'effect_entries' => [
-                [
-                    'language' => ['name' => 'en'],
-                    'effect' => 'Test.',
-                    'short_effect' => 'Test.',
-                ],
-            ],
-        ]),
-    ]);
-
-    $data = createLeagueTeamWithSixDraftedPokemonAndMatch();
-    $firstLp = $data['leaguePokemon'][0];
-
-    AbilityGenerationData::query()
-        ->where('pokedex_id', $firstLp->pokedex_id)
-        ->where('version_group_id', $data['versionGroup']->id)
-        ->delete();
-
-    PokemonGenerationData::query()
-        ->where('pokedex_id', $firstLp->pokedex_id)
-        ->where('version_group_id', $data['versionGroup']->id)
-        ->update([
-            'ability_primary_pokeapi_id' => 287,
-            'ability_secondary_pokeapi_id' => null,
-            'ability_hidden_pokeapi_id' => null,
-        ]);
-
-    $slots = buildValidSlots($data['leaguePokemon'], $data['heldItems']);
-    $slots[0]['ability'] = 'Beads of Ruin';
-
-    $pokepaste = coachPokepasteRecord($data);
-
-    $this->actingAs($data['coach'])
-        ->put(route('pokepaste.update', ['pokepaste' => $pokepaste->public_id]), ['slots' => $slots])
-        ->assertRedirect(route('pokepaste.show', ['pokepaste' => $pokepaste->public_id, 'edit' => 1]));
-
-    $row = SetTeamPokepasteSlot::query()
-        ->where('set_team_pokepaste_id', $pokepaste->id)
-        ->where('slot_index', 0)
-        ->first();
-    expect($row)->not->toBeNull();
-    expect($row->ability)->toBe('Beads Of Ruin');
+    expect($row->ability)->toBe('Sword of Ruin');
 });
 
 it('saves a valid six-mon paste for the match and team', function () {
@@ -1047,11 +987,11 @@ function createChampionsLeagueTeamWithMatch(): array
 
     $versionGroup = VersionGroup::query()->where('slug', 'champions-reg-ma')->firstOrFail();
 
-    $learnset = [
-        ['move_id' => 33, 'move_name' => 'tackle', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 45, 'move_name' => 'growl', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 10, 'move_name' => 'scratch', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 52, 'move_name' => 'ember', 'method' => 'level-up', 'level' => 1],
+    $moves = [
+        ['slug' => 'tackle', 'name' => 'Tackle'],
+        ['slug' => 'growl', 'name' => 'Growl'],
+        ['slug' => 'scratch', 'name' => 'Scratch'],
+        ['slug' => 'ember', 'name' => 'Ember'],
     ];
 
     $leaguePokemon = [];
@@ -1062,27 +1002,19 @@ function createChampionsLeagueTeamWithMatch(): array
             'type1' => 'Normal',
         ]);
 
-        PokemonGenerationData::factory()->create([
-            'pokedex_id' => $pd->id,
-            'version_group_id' => $versionGroup->id,
-            'learnset' => $learnset,
-            'mechanics' => [
+        seedShowdownVersionData(
+            $pd->id,
+            $versionGroup->id,
+            ['mechanics' => [
                 'tera_capable' => false,
                 'mega' => true,
                 'z_move' => false,
                 'dynamax' => false,
                 'gmax' => false,
-            ],
-        ]);
-
-        AbilityGenerationData::query()->create([
-            'pokedex_id' => $pd->id,
-            'version_group_id' => $versionGroup->id,
-            'pokeapi_ability_id' => 51,
-            'ability_name' => 'keen-eye',
-            'slot' => 1,
-            'is_hidden' => false,
-        ]);
+            ]],
+            [['slug' => 'keeneye', 'name' => 'Keen Eye']],
+            $moves,
+        );
 
         $leaguePokemon[] = LeaguePokemon::create([
             'league_id' => $league->id,
@@ -1180,4 +1112,21 @@ it('accepts champions league slots without a tera_type', function () {
         ->first();
     expect($saved)->not->toBeNull();
     expect($saved->tera_type)->toBeNull();
+});
+
+it('matches a rotom form in a paste to a roster that lists base rotom', function () {
+    $data = createLeagueTeamWithSixDraftedPokemonAndMatch();
+    $data['leaguePokemon'][0]->pokemon->update(['name' => 'rotom']);
+    $data['leaguePokemon'][0]->update(['name' => 'rotom']);
+    $slots = buildValidSlots($data['leaguePokemon'], $data['heldItems']);
+    $paste = (new ShowdownTeamExporter)->export($slots, $data['versionGroup']);
+    $paste = preg_replace('/^Rotom\b/mi', 'Rotom-Wash', $paste, 1);
+    expect($paste)->toContain('Rotom-Wash');
+    $pokepaste = coachPokepasteRecord($data);
+
+    $response = $this->actingAs($data['coach'])
+        ->postJson(route('pokepaste.parse', ['pokepaste' => $pokepaste->public_id]), ['paste' => $paste]);
+
+    $response->assertOk();
+    expect($response->json('ok'))->toBeTrue();
 });

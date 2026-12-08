@@ -10,7 +10,6 @@ use App\Modules\MatchPrep\Models\MatchPrepNote;
 use App\Modules\MatchPrep\Support\MatchPrepNotePayload;
 use App\Modules\Shared\Actions\LogoToUrlAction;
 use App\Modules\Teams\Models\Team;
-use Illuminate\Http\Request;
 
 class ReadMatchPrepIndexPayloadAction
 {
@@ -22,12 +21,11 @@ class ReadMatchPrepIndexPayloadAction
     /**
      * @return array<string, mixed>
      */
-    public function __invoke(User $user, Request $request): array
+    public function __invoke(User $user, int $selectedLeagueId = 0): array
     {
         $listLeagues = new ListUserLeaguesForPrepAction;
         $leagues = $listLeagues($user->id);
 
-        $selectedLeagueId = $request->integer('league_id');
         if ($selectedLeagueId === 0 && $leagues !== []) {
             $selectedLeagueId = (int) $leagues[0]['id'];
         }

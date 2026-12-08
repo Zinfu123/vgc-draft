@@ -80,17 +80,16 @@ const onCancelClick = () => {
                     </template>
                 </DialogDescription>
             </DialogHeader>
-            <div v-if="props.pickError" class="flex items-start gap-2 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive dark:bg-destructive/20">
+            <div
+                v-if="props.pickError"
+                class="flex items-start gap-2 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive dark:bg-destructive/20"
+            >
                 <AlertTriangle class="mt-0.5 size-4 shrink-0" />
                 <span>{{ props.pickError }}</span>
             </div>
-            <div v-if="props.selectedPokemon" class="flex flex-col items-center gap-4 py-4">
-                <div class="w-48">
+            <div v-if="props.selectedPokemon" class="flex justify-center py-2">
+                <div class="w-56">
                     <PokemonCard :pokemon="props.selectedPokemon" />
-                </div>
-                <div class="text-center">
-                    <p class="text-lg font-semibold capitalize">{{ props.selectedPokemon.name }}</p>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Cost: {{ props.selectedPokemon.cost }}</p>
                 </div>
             </div>
             <DialogFooter class="flex flex-col gap-2 sm:flex-row sm:justify-end">

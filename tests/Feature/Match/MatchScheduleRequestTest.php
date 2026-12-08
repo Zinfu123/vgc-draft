@@ -312,3 +312,16 @@ it('sends a discord notification when a time request is accepted', function () {
 
     Http::assertSentCount(1);
 });
+
+it('includes the league name on the match page so the page can link back to its league', function () {
+    ['user1' => $user1, 'set' => $set, 'league' => $league] = makeScheduleRequestFixture();
+
+    $this->actingAs($user1)
+        ->get(route('sets.show', ['set_id' => $set->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('match/MatchDetail')
+            ->where('league.id', $league->id)
+            ->where('league.name', $league->name)
+        );
+});

@@ -3,6 +3,7 @@ import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Head } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { onPokemonSpriteError, resolvePokemonSprite } from '@/lib/pokemonSprite';
 
 interface League {
     id: number;
@@ -117,8 +118,7 @@ const cardThemes = [
 ];
 
 function spriteUrl(pokemon: KillLeader): string {
-    if (pokemon.sprite_url) return pokemon.sprite_url;
-    return `https://raw.githubusercontent.com/Autumnchi/coloured-home-sprites/main/${pokemon.name}.png`;
+    return resolvePokemonSprite(pokemon);
 }
 
 function differentialClass(diff: number): string {
@@ -181,6 +181,7 @@ function formatAvgKoPerGame(value: number | null): string {
                             <img
                                 v-if="pokemon.sprite_url || pokemon.name"
                                 :src="spriteUrl(pokemon)"
+                                @error="onPokemonSpriteError($event, pokemon.name)"
                                 :alt="pokemon.name ?? ''"
                                 class="-mb-4 -mr-2 h-36 w-36 object-contain drop-shadow-lg"
                                 loading="lazy"
@@ -260,6 +261,7 @@ function formatAvgKoPerGame(value: number | null): string {
                                         <img
                                             v-if="pokemon.sprite_url || pokemon.name"
                                             :src="spriteUrl(pokemon)"
+                                            @error="onPokemonSpriteError($event, pokemon.name)"
                                             :alt="pokemon.name ?? ''"
                                             class="h-8 w-8 object-contain"
                                             loading="lazy"
@@ -311,6 +313,7 @@ function formatAvgKoPerGame(value: number | null): string {
                             <img
                                 v-if="topFiveDamage[0]"
                                 :src="spriteUrl(topFiveDamage[0])"
+                                @error="onPokemonSpriteError($event, topFiveDamage[0].name)"
                                 :alt="topFiveDamage[0].name ?? ''"
                                 class="h-32 w-32 object-contain drop-shadow-lg"
                                 loading="lazy"
@@ -327,6 +330,7 @@ function formatAvgKoPerGame(value: number | null): string {
                                 <div class="relative flex-shrink-0">
                                     <img
                                         :src="spriteUrl(pokemon)"
+                                        @error="onPokemonSpriteError($event, pokemon.name)"
                                         :alt="pokemon.name ?? ''"
                                         class="h-10 w-10 object-contain"
                                         loading="lazy"

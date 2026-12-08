@@ -18,10 +18,10 @@ interface PokedexPages
     /**
      * @return array<string, mixed>
      */
-    public function abilityProps(int $id): array;
+    public function abilityProps(int|string $id): array;
 
     /**
      * @return array<string, mixed>
      */
-    public function itemProps(int $id): array;
+    public function itemProps(int|string $id): array;
 }

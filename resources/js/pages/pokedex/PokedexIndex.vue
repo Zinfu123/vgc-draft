@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue';
 import PokemonCard from '@/components/pokemon/PokemonCard.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -164,7 +165,7 @@ function pokemonShowHref(id: number): string {
     <Head title="Pokedex" />
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6">
-            <h1 class="text-2xl font-bold tracking-tight">Pokedex</h1>
+            <PageHeader eyebrow="Reference" title="Pokédex" description="Search Pokémon by name, type and game version." />
 
             <form
                 class="flex max-w-full flex-col gap-4 overflow-x-auto rounded-lg border border-border bg-card p-4 shadow-sm md:flex-row md:flex-wrap md:items-end"
@@ -182,9 +183,7 @@ function pokemonShowHref(id: number): string {
                         class="flex h-11 min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none md:h-9 md:min-h-9 md:py-1 md:text-sm"
                         @change="onGameChange()"
                     >
-                        <option v-for="vg in versionGroups" :key="vg.id" :value="vg.slug">
-                            {{ vg.name }} (Gen {{ vg.generation }})
-                        </option>
+                        <option v-for="vg in versionGroups" :key="vg.id" :value="vg.slug">{{ vg.name }} (Gen {{ vg.generation }})</option>
                     </select>
                 </div>
                 <div class="grid min-w-[180px] gap-2">
@@ -262,7 +261,9 @@ function pokemonShowHref(id: number): string {
                         <option :value="72">72</option>
                     </select>
                 </div>
-                <Button type="submit" variant="secondary" class="min-h-11 w-full touch-manipulation md:mb-0 md:h-9 md:min-h-9 md:w-auto">Apply</Button>
+                <Button type="submit" variant="secondary" class="min-h-11 w-full touch-manipulation md:mb-0 md:h-9 md:min-h-9 md:w-auto"
+                    >Apply</Button
+                >
             </form>
 
             <p class="text-xs text-muted-foreground">Dropdown filters apply immediately. Use Apply for name, ability, and move text fields.</p>
@@ -273,11 +274,9 @@ function pokemonShowHref(id: number): string {
                 learnsets.
             </p>
 
-            <p v-if="pokemon.total > 0" class="text-sm text-muted-foreground">
-                Showing {{ pokemon.data.length }} of {{ pokemon.total }} Pokémon
-            </p>
+            <p v-if="pokemon.total > 0" class="text-sm text-muted-foreground">Showing {{ pokemon.data.length }} of {{ pokemon.total }} Pokémon</p>
 
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
                 <Link v-for="row in pokemon.data" :key="row.id" :href="pokemonShowHref(row.id)" class="transition-opacity hover:opacity-90">
                     <PokemonCard :pokemon="row" />
                 </Link>

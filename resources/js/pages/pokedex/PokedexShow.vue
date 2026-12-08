@@ -16,17 +16,20 @@ interface VersionGroupRow {
 }
 
 interface AbilityRow {
-    pokeapi_ability_id: number;
+    pokeapi_ability_id: number | null;
+    ability_slug?: string | null;
     ability_name: string;
+    ability_display?: string | null;
     slot: number;
     is_hidden: boolean;
 }
 
 interface LearnsetMove {
-    move_id: number;
+    move_id?: number | null;
+    move_slug?: string | null;
     move_name: string;
-    method: string;
-    level: number;
+    method?: string | null;
+    level?: number | null;
     type_slug?: string | null;
     damage_class?: string | null;
     power?: number | null;
@@ -43,9 +46,9 @@ interface GameDataPayload {
     spe: number;
     type1: string;
     type2: string | null;
-    ability_primary_pokeapi_id: number | null;
-    ability_secondary_pokeapi_id: number | null;
-    ability_hidden_pokeapi_id: number | null;
+    ability_primary_pokeapi_id?: number | null;
+    ability_secondary_pokeapi_id?: number | null;
+    ability_hidden_pokeapi_id?: number | null;
     abilities: AbilityRow[];
     learnset: LearnsetMove[];
     mechanics: Record<string, boolean>;
@@ -93,6 +96,25 @@ function formatItemName(slug: string): string {
         .split('-')
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' ');
+}
+
+function abilityLinkTarget(a: AbilityRow): string | number {
+    return a.ability_slug ?? a.pokeapi_ability_id ?? '';
+}
+
+function abilityKey(a: AbilityRow): string {
+    return `${a.ability_slug ?? a.pokeapi_ability_id ?? a.ability_name}-${a.slot}`;
+}
+
+function learnsetKey(m: LearnsetMove): string {
+    return `${m.move_slug ?? m.move_id ?? m.move_name}-${m.method ?? ''}-${m.level ?? ''}`;
+}
+
+function methodLabel(method: string): string {
+    if (method === 'other') {
+        return 'Moves';
+    }
+    return method.replaceAll('-', ' ');
 }
 
 function switchVersion(slug: string) {
@@ -188,12 +210,12 @@ function switchVersion(slug: string) {
                         <section class="space-y-2">
                             <h2 class="text-lg font-semibold">Abilities</h2>
                             <ul class="list-inside list-disc text-sm">
-                                <li v-for="a in gameData.abilities" :key="a.pokeapi_ability_id + '-' + a.slot">
+                                <li v-for="a in gameData.abilities" :key="abilityKey(a)">
                                     <Link
-                                        :href="route('pokedex.abilities.show', a.pokeapi_ability_id)"
+                                        :href="route('pokedex.abilities.show', abilityLinkTarget(a))"
                                         class="font-medium text-primary underline-offset-4 hover:underline"
                                     >
-                                        {{ formatItemName(a.ability_name) }}
+                                        {{ a.ability_display ?? formatItemName(a.ability_name) }}
                                     </Link>
                                     <span v-if="a.is_hidden" class="text-muted-foreground"> (hidden)</span>
                                 </li>
@@ -219,10 +241,10 @@ function switchVersion(slug: string) {
                             <h2 class="text-lg font-semibold">Learnset</h2>
                             <div v-for="(entries, method) in learnsetByMethod" :key="method" class="space-y-1">
                                 <h3 class="text-sm font-medium capitalize text-muted-foreground">
-                                    {{ method.replaceAll('-', ' ') }}
+                                    {{ methodLabel(method) }}
                                 </h3>
                                 <ul class="max-h-64 overflow-y-auto rounded border border-border px-2 py-1">
-                                    <LearnsetMoveRow v-for="m in entries" :key="m.move_id + '-' + m.method + '-' + m.level" :move="m" />
+                                    <LearnsetMoveRow v-for="m in entries" :key="learnsetKey(m)" :move="m" />
                                 </ul>
                             </div>
                         </section>

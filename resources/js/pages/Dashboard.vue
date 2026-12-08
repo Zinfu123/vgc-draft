@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import EmptyState from '@/components/EmptyState.vue';
 import LeagueCarousel from '@/components/league/LeagueCarousel.vue';
+import PageHeader from '@/components/PageHeader.vue';
 import { Card, CardContent } from '@/components/ui/card';
-import { isReverbBroadcastClientConfigured } from '@/lib/broadcasting';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { isReverbBroadcastClientConfigured } from '@/lib/broadcasting';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useEchoNotification } from '@laravel/echo-vue';
@@ -112,9 +113,7 @@ const page = usePage();
 const userId = page.props.auth?.user?.id;
 
 const authUser = computed(() => page.props.auth?.user as { id?: number; discord_id?: string | null; discord_avatar_url?: string | null } | undefined);
-const needsDiscordReauth = computed(() =>
-    !!authUser.value?.discord_id && !authUser.value?.discord_avatar_url,
-);
+const needsDiscordReauth = computed(() => !!authUser.value?.discord_id && !authUser.value?.discord_avatar_url);
 
 const upcomingEvents = computed(() => {
     if (!props.calendarEvents) {
@@ -198,72 +197,17 @@ if (isReverbBroadcastClientConfigured && userId) {
             <span>Your Discord avatar is missing — click here to re-authenticate with Discord and update your profile.</span>
         </a>
         <div class="flex flex-col gap-8 p-4 pb-10 sm:p-6">
-            <section>
-                <h2 class="mb-4 text-2xl font-bold">{{ props.userName }}'s Stats</h2>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                    <Card>
-                        <CardContent class="flex flex-col items-center gap-2 pt-6 text-center">
-                            <div class="flex items-end gap-4">
-                                <div class="flex flex-col items-center gap-1">
-                                    <span class="text-2xl font-bold tabular-nums">{{ props.userStats.gold_medals }}</span>
-                                    <span class="text-3xl">🥇</span>
-                                </div>
-                                <div class="flex flex-col items-center gap-1">
-                                    <span class="text-2xl font-bold tabular-nums">{{ props.userStats.silver_medals }}</span>
-                                    <span class="text-3xl">🥈</span>
-                                </div>
-                                <div class="flex flex-col items-center gap-1">
-                                    <span class="text-2xl font-bold tabular-nums">{{ props.userStats.bronze_medals }}</span>
-                                    <span class="text-3xl">🥉</span>
-                                </div>
-                            </div>
-                            <span class="text-sm text-muted-foreground">Medals</span>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
-                            <span class="text-4xl font-bold tabular-nums">{{ props.userStats.game_wins }} – {{ props.userStats.game_losses }}</span>
-                            <span class="text-sm text-muted-foreground">Game Record</span>
-                            <span class="text-xs text-muted-foreground">{{ winPct(props.userStats.game_wins, props.userStats.game_losses) }}</span>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
-                            <span class="text-4xl font-bold tabular-nums">{{ props.userStats.set_wins }} – {{ props.userStats.set_losses }}</span>
-                            <span class="text-sm text-muted-foreground">Set Record</span>
-                            <span class="text-xs text-muted-foreground">{{ winPct(props.userStats.set_wins, props.userStats.set_losses) }}</span>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
-                            <span class="text-4xl font-bold tabular-nums">
-                                {{ props.userStats.playoff_game_wins }} – {{ props.userStats.playoff_game_losses }}
-                            </span>
-                            <span class="text-sm text-muted-foreground">Playoff game record</span>
-                            <span class="text-xs text-muted-foreground">
-                                {{ winPct(props.userStats.playoff_game_wins, props.userStats.playoff_game_losses) }}
-                            </span>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
-                            <span class="text-4xl font-bold tabular-nums">
-                                {{ props.userStats.playoff_set_wins }} – {{ props.userStats.playoff_set_losses }}
-                            </span>
-                            <span class="text-sm text-muted-foreground">Playoff set record</span>
-                            <span class="text-xs text-muted-foreground">
-                                {{ winPct(props.userStats.playoff_set_wins, props.userStats.playoff_set_losses) }}
-                            </span>
-                        </CardContent>
-                    </Card>
-                </div>
-            </section>
+            <PageHeader
+                eyebrow="Home"
+                :title="`Welcome back, ${props.userName}`"
+                description="Your leagues, what's coming up, and how you're doing."
+            />
 
-            <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
                 <section>
-                    <h2 class="mb-4 text-2xl font-bold">My Active Leagues</h2>
+                    <h2 class="mb-4 text-xl font-bold">My active leagues</h2>
                     <template v-if="sortedActiveLeagues.length > 0">
-                        <div class="grid grid-cols-3 gap-4 *:w-full">
+                        <div class="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4 *:w-full">
                             <LeagueCarousel :leagues="visibleActiveLeagues" />
                         </div>
                         <div v-if="activeLeaguesPageCount > 1" class="mt-3 flex items-center justify-between">
@@ -292,9 +236,9 @@ if (isReverbBroadcastClientConfigured && userId) {
                 </section>
 
                 <section>
-                    <h2 class="mb-4 text-2xl font-bold">My Past Leagues</h2>
+                    <h2 class="mb-4 text-xl font-bold">My past leagues</h2>
                     <template v-if="sortedPastLeagues.length > 0">
-                        <div class="grid grid-cols-3 gap-4 *:w-full">
+                        <div class="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4 *:w-full">
                             <LeagueCarousel :leagues="visiblePastLeagues" />
                         </div>
                         <div v-if="pastLeaguesPageCount > 1" class="mt-3 flex items-center justify-between">
@@ -325,11 +269,11 @@ if (isReverbBroadcastClientConfigured && userId) {
 
             <section>
                 <div class="mb-4 flex items-center justify-between">
-                    <h2 class="text-2xl font-bold">Upcoming Events</h2>
-                    <Link :href="route('calendar.index')" class="text-primary text-sm font-medium hover:underline">View calendar →</Link>
+                    <h2 class="text-xl font-bold">Upcoming events</h2>
+                    <Link :href="route('calendar.index')" class="text-sm font-medium text-primary hover:underline">View calendar →</Link>
                 </div>
                 <div v-if="upcomingEvents === null" class="grid animate-pulse grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    <div v-for="i in 3" :key="i" class="h-16 rounded-lg bg-muted"></div>
+                    <div v-for="i in 3" :key="i" class="h-16 rounded-lg bg-foreground/8"></div>
                 </div>
                 <template v-else-if="upcomingEvents.length > 0">
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -338,8 +282,8 @@ if (isReverbBroadcastClientConfigured && userId) {
                             v-for="(event, idx) in upcomingEvents"
                             :key="idx"
                             v-bind="event.set_id ? { href: route('sets.show', { set_id: event.set_id }) } : {}"
-                            class="border-border bg-card flex items-start gap-3 rounded-lg border p-3 shadow-sm"
-                            :class="event.set_id ? 'hover:bg-accent transition-colors cursor-pointer' : ''"
+                            class="flex items-start gap-3 rounded-lg border border-border bg-card p-3 shadow-sm"
+                            :class="event.set_id ? 'cursor-pointer transition-colors hover:bg-accent' : ''"
                         >
                             <span
                                 class="mt-1 h-3 w-3 shrink-0 rounded-full"
@@ -350,8 +294,8 @@ if (isReverbBroadcastClientConfigured && userId) {
                                 }"
                             ></span>
                             <div class="min-w-0">
-                                <p class="text-sm font-medium text-foreground truncate">{{ event.label }}</p>
-                                <p class="text-muted-foreground mt-0.5 text-xs">
+                                <p class="truncate text-sm font-medium text-foreground">{{ event.label }}</p>
+                                <p class="mt-0.5 text-xs text-muted-foreground">
                                     {{
                                         event.date.toLocaleString(undefined, {
                                             weekday: 'short',
@@ -370,7 +314,68 @@ if (isReverbBroadcastClientConfigured && userId) {
             </section>
 
             <section>
-                <h2 class="mb-4 text-2xl font-bold">Open Leagues</h2>
+                <h2 class="mb-4 text-xl font-bold">Your record</h2>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                    <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
+                        <CardContent class="flex flex-col items-center gap-2 pt-6 text-center">
+                            <div class="flex items-end gap-4">
+                                <div class="flex flex-col items-center gap-1">
+                                    <span class="text-2xl font-bold tabular-nums">{{ props.userStats.gold_medals }}</span>
+                                    <span class="text-3xl">🥇</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1">
+                                    <span class="text-2xl font-bold tabular-nums">{{ props.userStats.silver_medals }}</span>
+                                    <span class="text-3xl">🥈</span>
+                                </div>
+                                <div class="flex flex-col items-center gap-1">
+                                    <span class="text-2xl font-bold tabular-nums">{{ props.userStats.bronze_medals }}</span>
+                                    <span class="text-3xl">🥉</span>
+                                </div>
+                            </div>
+                            <span class="text-sm text-muted-foreground">Medals</span>
+                        </CardContent>
+                    </Card>
+                    <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
+                        <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
+                            <span class="text-4xl font-bold tabular-nums">{{ props.userStats.game_wins }} – {{ props.userStats.game_losses }}</span>
+                            <span class="text-sm text-muted-foreground">Game Record</span>
+                            <span class="text-xs text-muted-foreground">{{ winPct(props.userStats.game_wins, props.userStats.game_losses) }}</span>
+                        </CardContent>
+                    </Card>
+                    <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
+                        <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
+                            <span class="text-4xl font-bold tabular-nums">{{ props.userStats.set_wins }} – {{ props.userStats.set_losses }}</span>
+                            <span class="text-sm text-muted-foreground">Set Record</span>
+                            <span class="text-xs text-muted-foreground">{{ winPct(props.userStats.set_wins, props.userStats.set_losses) }}</span>
+                        </CardContent>
+                    </Card>
+                    <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
+                        <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
+                            <span class="text-4xl font-bold tabular-nums">
+                                {{ props.userStats.playoff_game_wins }} – {{ props.userStats.playoff_game_losses }}
+                            </span>
+                            <span class="text-sm text-muted-foreground">Playoff game record</span>
+                            <span class="text-xs text-muted-foreground">
+                                {{ winPct(props.userStats.playoff_game_wins, props.userStats.playoff_game_losses) }}
+                            </span>
+                        </CardContent>
+                    </Card>
+                    <Card class="border-border/80 bg-gradient-to-b from-primary/[0.06] to-card">
+                        <CardContent class="flex flex-col items-center gap-1 pt-6 text-center">
+                            <span class="text-4xl font-bold tabular-nums">
+                                {{ props.userStats.playoff_set_wins }} – {{ props.userStats.playoff_set_losses }}
+                            </span>
+                            <span class="text-sm text-muted-foreground">Playoff set record</span>
+                            <span class="text-xs text-muted-foreground">
+                                {{ winPct(props.userStats.playoff_set_wins, props.userStats.playoff_set_losses) }}
+                            </span>
+                        </CardContent>
+                    </Card>
+                </div>
+            </section>
+
+            <section>
+                <h2 class="mb-4 text-xl font-bold">Open leagues</h2>
                 <div v-if="props.openLeagues.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
                     <LeagueCarousel :leagues="props.openLeagues" />
                 </div>

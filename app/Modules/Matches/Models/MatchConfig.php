@@ -19,6 +19,7 @@ class MatchConfig extends Model
         'require_team_match_pokepaste_before_results',
         'require_replays_before_results',
         'auto_complete_set_from_replays',
+        'overdue_grace_days',
     ];
 
     /**
@@ -31,6 +32,7 @@ class MatchConfig extends Model
             'require_team_match_pokepaste_before_results' => 'boolean',
             'require_replays_before_results' => 'boolean',
             'auto_complete_set_from_replays' => 'boolean',
+            'overdue_grace_days' => 'integer',
         ];
     }
 }

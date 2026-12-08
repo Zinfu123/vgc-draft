@@ -45,6 +45,7 @@ it('creates a default pool when a league is created', function () {
     expect($league)->not->toBeNull();
     expect($league->pokemon_generation)->toBe(9);
     expect($league->pokemon_game)->toBe(PokemonGame::ScarletViolet);
+    expect($league->regulation)->toBe('scarlet-violet');
     expect($league->draftConfig->minimum_drafts)->toBe(10);
 
     $pool = Pool::where('league_id', $league->id)->first();
@@ -107,15 +108,24 @@ it('rejects invalid discord webhook urls when creating a league', function () {
     ]))->assertSessionHasErrors('discord_webhook_url');
 });
 
-it('rejects a league when the game does not match the generation', function () {
+it('rejects a league when the regulation does not match the generation', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)->post('/leagues', baseLeagueCreatePayload([
         'name' => 'Bad League',
         'minimum_drafts' => 1,
         'pokemon_generation' => 1,
-        'pokemon_game' => PokemonGame::ScarletViolet->value,
-    ]))->assertSessionHasErrors('pokemon_game');
+        'regulation' => 'scarlet-violet',
+    ]))->assertSessionHasErrors('regulation');
+});
+
+it('rejects a regulation that is not in the regulation list', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/leagues', baseLeagueCreatePayload([
+        'name' => 'Unknown Regulation League',
+        'regulation' => 'champions-reg-zz',
+    ]))->assertSessionHasErrors('regulation');
 });
 
 it('rejects an invalid playoff bracket size when creating a league', function () {
@@ -167,26 +177,29 @@ it('renders the league create wizard page', function () {
             ->where('playoff_format', PlayoffFormat::SingleElimination->value)
             ->where('playoff_bracket_size', 4)
             ->where('require_showdown_username', false)
-            ->where('pokemon_game_options', fn (\Illuminate\Support\Collection $options) => $options
+            ->where('regulation', 'scarlet-violet')
+            ->where('regulation_options', fn (\Illuminate\Support\Collection $options) => $options
                 ->pluck('value')
-                ->contains(PokemonGame::Champions->value))
+                ->contains('champions-reg-md'))
             ->has('playoff_format_options')
             ->has('playoff_bracket_size_options'));
 });
 
-it('creates a league with Pokémon Champions selected', function () {
+it('creates a league with a Pokémon Champions regulation selected', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)->post('/leagues', baseLeagueCreatePayload([
         'name' => 'Champions Ruleset League',
         'minimum_drafts' => 10,
         'pokemon_generation' => 9,
-        'pokemon_game' => PokemonGame::Champions->value,
+        'regulation' => 'champions-reg-mc',
     ]))->assertRedirect();
 
     $league = \App\Modules\League\Models\League::where('name', 'Champions Ruleset League')->first();
     expect($league)->not->toBeNull();
     expect($league->pokemon_game)->toBe(PokemonGame::Champions);
+    expect($league->regulation)->toBe('champions-reg-mc');
+    expect($league->versionGroup()?->slug)->toBe('champions-reg-mc');
 });
 
 it('stores require_showdown_username when creating a league', function () {
@@ -258,4 +271,65 @@ it('includes the league status in the leagues index page data', function () {
                 ->etc()
             )
         );
+});
+
+function createLeagueOwnedBy(User $owner): \App\Modules\League\Models\League
+{
+    test()->actingAs($owner)->post('/leagues', baseLeagueCreatePayload([
+        'name' => 'Owned League',
+        'pokemon_generation' => 9,
+        'regulation' => 'scarlet-violet',
+    ]))->assertRedirect();
+
+    return \App\Modules\League\Models\League::query()->where('name', 'Owned League')->firstOrFail();
+}
+
+it('lets the league owner open the league settings page', function () {
+    $owner = User::factory()->create();
+    $league = createLeagueOwnedBy($owner);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.create-edit', ['command' => 'edit', 'league_id' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('league/LeagueCreateEdit')
+            ->where('league_name', 'Owned League'));
+});
+
+it('forbids other users from opening another league\'s settings page', function () {
+    $league = createLeagueOwnedBy(User::factory()->create());
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('leagues.create-edit', ['command' => 'edit', 'league_id' => $league->id]))
+        ->assertForbidden();
+});
+
+it('lets the league owner save league settings', function () {
+    $owner = User::factory()->create();
+    $league = createLeagueOwnedBy($owner);
+
+    $this->actingAs($owner)->post('/leagues', baseLeagueCreatePayload([
+        'command' => 'edit',
+        'league_id' => $league->id,
+        'name' => 'Renamed League',
+        'pokemon_generation' => 9,
+        'regulation' => 'scarlet-violet',
+        'playoff_bracket_size' => 4,
+    ]))->assertRedirect(route('leagues.dashboard', ['league' => $league->id]));
+
+    expect($league->fresh()->name)->toBe('Renamed League');
+});
+
+it('forbids other users from saving another league\'s settings', function () {
+    $league = createLeagueOwnedBy(User::factory()->create());
+
+    $this->actingAs(User::factory()->create())->post('/leagues', baseLeagueCreatePayload([
+        'command' => 'edit',
+        'league_id' => $league->id,
+        'name' => 'Hijacked League',
+        'pokemon_generation' => 9,
+        'regulation' => 'scarlet-violet',
+    ]))->assertForbidden();
+
+    expect($league->fresh()->name)->toBe('Owned League');
 });

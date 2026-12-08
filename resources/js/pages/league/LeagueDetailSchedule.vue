@@ -5,7 +5,6 @@ import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import LeagueMatches from '@/components/league/LeagueMatches.vue';
 import StandingsList from '@/components/league/StandingsList.vue';
 import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -184,7 +183,7 @@ type ScheduleTab = 'matches' | 'standings' | 'playoffs';
 
 const activeTab = ref<ScheduleTab>(props.scheduleView);
 
-// --- Playoffs bracket logic (mirrors LeagueDetailPlayoffs.vue) ---
+// --- Playoffs bracket logic ---
 
 const bracketSeedIds = ref<number[]>([]);
 

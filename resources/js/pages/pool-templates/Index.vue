@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 interface VersionGroupRef {
@@ -25,9 +26,10 @@ interface TemplateCard {
     } | null;
 }
 
-const props = defineProps<{
+defineProps<{
     templatesByGeneration: Record<string, Record<string, TemplateCard[]>>;
     versionGroups: VersionGroupRef[];
+    canManageTemplates?: boolean;
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -73,19 +75,27 @@ function closePreview(): void {
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Pool templates" />
         <div class="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-            <h1 class="mb-2 text-2xl font-bold">Published pool templates</h1>
-            <p class="text-muted-foreground mb-8 text-sm">
-                Templates are grouped by generation and game version. Preview loads JSON (species + cost) for the selected template.
-            </p>
+            <PageHeader
+                class="mb-8"
+                eyebrow="Reference"
+                title="Pool templates"
+                description="Published templates, grouped by generation and game version. Preview loads JSON (species + cost) for the selected template."
+            >
+                <template v-if="canManageTemplates" #actions>
+                    <Button as-child variant="outline" size="sm">
+                        <Link :href="route('pool-templates.manage')">Manage templates</Link>
+                    </Button>
+                </template>
+            </PageHeader>
 
-            <div v-if="Object.keys(templatesByGeneration).length === 0" class="text-muted-foreground text-sm">No published templates yet.</div>
+            <div v-if="Object.keys(templatesByGeneration).length === 0" class="text-sm text-muted-foreground">No published templates yet.</div>
 
             <div v-else class="flex flex-col gap-10">
                 <section v-for="(groups, gen) in templatesByGeneration" :key="gen">
                     <h2 class="mb-4 text-lg font-semibold">Generation {{ gen }}</h2>
                     <div class="flex flex-col gap-6">
                         <div v-for="(templates, vgName) in groups" :key="String(vgName)">
-                            <h3 class="text-muted-foreground mb-2 text-sm font-medium">{{ vgName }}</h3>
+                            <h3 class="mb-2 text-sm font-medium text-muted-foreground">{{ vgName }}</h3>
                             <ul class="flex flex-col gap-3">
                                 <li
                                     v-for="t in templates"
@@ -94,8 +104,8 @@ function closePreview(): void {
                                 >
                                     <div>
                                         <p class="font-medium">{{ t.name }}</p>
-                                        <p v-if="t.description" class="text-muted-foreground mt-1 text-sm">{{ t.description }}</p>
-                                        <p class="text-muted-foreground mt-1 text-xs">Slug: {{ t.slug }}</p>
+                                        <p v-if="t.description" class="mt-1 text-sm text-muted-foreground">{{ t.description }}</p>
+                                        <p class="mt-1 text-xs text-muted-foreground">Slug: {{ t.slug }}</p>
                                     </div>
                                     <div class="flex gap-2">
                                         <Button type="button" variant="outline" size="sm" @click="openPreview(t.slug)">Preview JSON</Button>
@@ -121,8 +131,8 @@ function closePreview(): void {
                     <Button type="button" variant="ghost" size="sm" @click="closePreview">Close</Button>
                 </div>
                 <div class="max-h-[calc(85vh-3rem)] overflow-auto p-4">
-                    <p v-if="previewLoading" class="text-muted-foreground text-sm">Loading…</p>
-                    <p v-else-if="previewError" class="text-destructive text-sm">{{ previewError }}</p>
+                    <p v-if="previewLoading" class="text-sm text-muted-foreground">Loading…</p>
+                    <p v-else-if="previewError" class="text-sm text-destructive">{{ previewError }}</p>
                     <pre v-else-if="previewJson" class="text-xs whitespace-pre-wrap">{{ previewJson }}</pre>
                 </div>
             </div>

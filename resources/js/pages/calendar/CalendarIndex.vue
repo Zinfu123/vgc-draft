@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
@@ -207,16 +208,11 @@ const weekDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     <AppLayout :breadcrumbs="breadcrumbs">
         <Head title="Calendar" />
         <div class="mx-auto w-full max-w-7xl px-4 pt-4 pb-10 sm:px-6 lg:px-8">
-            <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-                <div class="flex-1">
-                    <h1 class="text-2xl font-bold text-foreground">Calendar</h1>
-                    <p class="text-muted-foreground mt-1 text-sm">Draft days, match weeks, and your scheduled matches.</p>
-                </div>
-            </div>
+            <PageHeader class="mb-6" eyebrow="Schedule" title="Calendar" description="Draft days, match weeks, and your scheduled matches." />
 
             <div class="grid gap-6 lg:grid-cols-3">
                 <div class="lg:col-span-2">
-                    <div class="border-border bg-card rounded-lg border shadow-sm">
+                    <div class="rounded-lg border border-border bg-card shadow-sm">
                         <div class="flex items-center justify-between border-b border-border px-4 py-3">
                             <Button variant="outline" size="sm" @click="prevMonth">‹</Button>
                             <span class="text-sm font-semibold text-foreground">{{ monthLabel }}</span>
@@ -224,11 +220,7 @@ const weekDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                         </div>
 
                         <div class="grid grid-cols-7 border-b border-border">
-                            <div
-                                v-for="day in weekDayLabels"
-                                :key="day"
-                                class="py-2 text-center text-xs font-medium text-muted-foreground"
-                            >
+                            <div v-for="day in weekDayLabels" :key="day" class="py-2 text-center text-xs font-medium text-muted-foreground">
                                 {{ day }}
                             </div>
                         </div>
@@ -237,17 +229,13 @@ const weekDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                             <div
                                 v-for="(cell, idx) in daysInGrid"
                                 :key="idx"
-                                class="min-h-16 border-b border-r border-border p-1 last:border-r-0"
+                                class="min-h-16 border-r border-b border-border p-1 last:border-r-0"
                                 :class="{ 'bg-muted/20': !cell.isCurrentMonth }"
                             >
                                 <template v-if="cell.date">
                                     <div
                                         class="mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium"
-                                        :class="
-                                            isToday(cell.date)
-                                                ? 'bg-primary text-primary-foreground'
-                                                : 'text-foreground'
-                                        "
+                                        :class="isToday(cell.date) ? 'bg-primary text-primary-foreground' : 'text-foreground'"
                                     >
                                         {{ cell.date.getDate() }}
                                     </div>
@@ -314,14 +302,12 @@ const weekDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                 </div>
 
                 <div class="flex flex-col gap-4">
-                    <div class="border-border bg-card rounded-lg border shadow-sm">
+                    <div class="rounded-lg border border-border bg-card shadow-sm">
                         <div class="border-b border-border px-4 py-3">
                             <h2 class="text-sm font-semibold text-foreground">Upcoming (next 7 days)</h2>
                         </div>
                         <div class="px-4 py-3">
-                            <p v-if="upcomingEvents.length === 0" class="text-muted-foreground text-sm">
-                                No events in the next 7 days.
-                            </p>
+                            <p v-if="upcomingEvents.length === 0" class="text-sm text-muted-foreground">No events in the next 7 days.</p>
                             <ul v-else class="flex flex-col gap-3">
                                 <li v-for="(event, idx) in upcomingEvents" :key="idx" class="flex items-start gap-2">
                                     <span
@@ -334,13 +320,10 @@ const weekDayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                                         }"
                                     ></span>
                                     <div class="min-w-0">
-                                        <Link
-                                            :href="event.href"
-                                            class="text-sm font-medium text-foreground hover:underline"
-                                        >
+                                        <Link :href="event.href" class="text-sm font-medium text-foreground hover:underline">
                                             {{ event.label }}
                                         </Link>
-                                        <p class="text-muted-foreground text-xs">
+                                        <p class="text-xs text-muted-foreground">
                                             {{
                                                 event.date.toLocaleString(undefined, {
                                                     weekday: 'short',

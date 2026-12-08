@@ -7,9 +7,7 @@ use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Pool;
 use App\Modules\Matches\Models\Set;
-use App\Modules\Pokedex\Models\AbilityGenerationData;
 use App\Modules\Pokedex\Models\Pokedex;
-use App\Modules\Pokedex\Models\PokemonGenerationData;
 use App\Modules\Pokedex\Models\VersionGroup;
 use App\Modules\Pokepaste\Models\SetTeamPokepaste;
 use App\Modules\Pokepaste\Models\SetTeamPokepasteSlot;
@@ -109,11 +107,11 @@ function createSetWithTwoSixPokemonRosters(): array
     $versionGroup = VersionGroup::query()->where('slug', 'scarlet-violet')->first();
     expect($versionGroup)->not->toBeNull();
 
-    $learnset = [
-        ['move_id' => 33, 'move_name' => 'tackle', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 45, 'move_name' => 'growl', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 10, 'move_name' => 'scratch', 'method' => 'level-up', 'level' => 1],
-        ['move_id' => 52, 'move_name' => 'ember', 'method' => 'level-up', 'level' => 1],
+    $moves = [
+        ['slug' => 'tackle', 'name' => 'Tackle'],
+        ['slug' => 'growl', 'name' => 'Growl'],
+        ['slug' => 'scratch', 'name' => 'Scratch'],
+        ['slug' => 'ember', 'name' => 'Ember'],
     ];
 
     $team1PokemonIdsOrdered = [];
@@ -124,23 +122,13 @@ function createSetWithTwoSixPokemonRosters(): array
             'type1' => 'Normal',
         ]);
 
-        PokemonGenerationData::factory()->create([
-            'pokedex_id' => $pd->id,
-            'version_group_id' => $versionGroup->id,
-            'ability_primary_pokeapi_id' => 51,
-            'ability_secondary_pokeapi_id' => null,
-            'ability_hidden_pokeapi_id' => null,
-            'learnset' => $learnset,
-        ]);
-
-        AbilityGenerationData::query()->create([
-            'pokedex_id' => $pd->id,
-            'version_group_id' => $versionGroup->id,
-            'pokeapi_ability_id' => 51,
-            'ability_name' => 'keen-eye',
-            'slot' => 1,
-            'is_hidden' => false,
-        ]);
+        seedShowdownVersionData(
+            $pd->id,
+            $versionGroup->id,
+            [],
+            [['slug' => 'keeneye', 'name' => 'Keen Eye']],
+            $moves,
+        );
 
         $lp = LeaguePokemon::create([
             'league_id' => $league->id,
@@ -160,23 +148,13 @@ function createSetWithTwoSixPokemonRosters(): array
             'type1' => 'Normal',
         ]);
 
-        PokemonGenerationData::factory()->create([
-            'pokedex_id' => $pd->id,
-            'version_group_id' => $versionGroup->id,
-            'ability_primary_pokeapi_id' => 51,
-            'ability_secondary_pokeapi_id' => null,
-            'ability_hidden_pokeapi_id' => null,
-            'learnset' => $learnset,
-        ]);
-
-        AbilityGenerationData::query()->create([
-            'pokedex_id' => $pd->id,
-            'version_group_id' => $versionGroup->id,
-            'pokeapi_ability_id' => 51,
-            'ability_name' => 'keen-eye',
-            'slot' => 1,
-            'is_hidden' => false,
-        ]);
+        seedShowdownVersionData(
+            $pd->id,
+            $versionGroup->id,
+            [],
+            [['slug' => 'keeneye', 'name' => 'Keen Eye']],
+            $moves,
+        );
 
         $lp = LeaguePokemon::create([
             'league_id' => $league->id,

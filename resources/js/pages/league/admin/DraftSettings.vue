@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
-import CommissionerSubNav from '@/components/league/CommissionerSubNav.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -244,8 +243,6 @@ const confirmStartDraft = () => {
         <Head :title="`Draft Settings · ${league.name}`" />
 
         <div class="flex flex-col gap-8">
-            <CommissionerSubNav :league="league" />
-
             <div
                 v-if="flashSuccess"
                 class="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300"

@@ -11,7 +11,7 @@ const form = useForm({
     set_start_date: '',
     set_frequency: '',
     logo: null as File | null,
-    draft_points: 80 as number,
+    draft_points: 110 as number,
     minimum_drafts: 10 as number,
 });
 

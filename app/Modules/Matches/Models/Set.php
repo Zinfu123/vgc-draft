@@ -35,6 +35,9 @@ class Set extends Model
         'status',
         'is_bye',
         'scheduled_at',
+        'deadline_at',
+        'overdue_at',
+        'forfeit_team_id',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -53,6 +56,8 @@ class Set extends Model
         return [
             'is_bye' => 'boolean',
             'scheduled_at' => 'datetime',
+            'deadline_at' => 'datetime',
+            'overdue_at' => 'datetime',
         ];
     }
 

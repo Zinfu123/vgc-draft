@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\League;
 
+use App\Http\Requests\Concerns\ResolvesRouteLeague;
 use App\Modules\League\Models\League;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ImportLeaguePokemonCsvRequest extends FormRequest
 {
+    use ResolvesRouteLeague;
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -14,9 +17,8 @@ class ImportLeaguePokemonCsvRequest extends FormRequest
             return false;
         }
 
-        $league = $this->route('league');
-        if ($league instanceof League) {
-            return $user->can('admin', $league);
+        if ($this->route('league') !== null) {
+            return $user->can('admin', $this->routeLeague());
         }
 
         $leagueId = (int) $this->input('league_id');
@@ -34,7 +36,7 @@ class ImportLeaguePokemonCsvRequest extends FormRequest
             'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
         ];
 
-        if (! $this->route('league') instanceof League) {
+        if ($this->route('league') === null) {
             $rules['league_id'] = ['required', 'integer', 'exists:leagues,id'];
         }
 

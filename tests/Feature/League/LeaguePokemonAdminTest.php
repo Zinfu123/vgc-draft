@@ -229,3 +229,23 @@ it('forbids legacy league pokemon create for non-admins', function () {
         ])
         ->assertForbidden();
 });
+
+it('hides unpublished templates from league admins', function () {
+    [$league, $owner] = createLeagueWithAdmin();
+    $tpl = seedDexAndTemplate();
+    $tpl->update(['is_published' => false]);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.pokemon-pool', ['league' => $league->id]))
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->has('templates', 0));
+
+    $this->actingAs($owner)
+        ->getJson(route('leagues.admin.pokemon-templates.preview', ['league' => $league->id, 'template' => $tpl->id]))
+        ->assertNotFound();
+
+    $this->actingAs($owner)
+        ->post(route('leagues.admin.pokemon-templates.apply', ['league' => $league->id, 'template' => $tpl->id]))
+        ->assertNotFound();
+
+    expect(LeaguePokemon::query()->where('league_id', $league->id)->exists())->toBeFalse();
+});

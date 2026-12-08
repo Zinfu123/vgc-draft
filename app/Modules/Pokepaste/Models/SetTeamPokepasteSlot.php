@@ -3,7 +3,7 @@
 namespace App\Modules\Pokepaste\Models;
 
 use App\Modules\League\Models\LeaguePokemon;
-use App\Modules\Pokedex\Models\VersionGroupHeldItem;
+use App\Modules\Pokedex\Models\VersionGroupItem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -58,7 +58,7 @@ class SetTeamPokepasteSlot extends Model
 
     public function heldItem(): BelongsTo
     {
-        return $this->belongsTo(VersionGroupHeldItem::class, 'version_group_held_item_id');
+        return $this->belongsTo(VersionGroupItem::class, 'version_group_held_item_id');
     }
 
     /**

@@ -4,46 +4,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | V2 module migration
+    | Module providers
     |--------------------------------------------------------------------------
     |
-    | enabled: module folder names under app/Modules/V2/ with a routes.php file.
-    | preview_nav: show /v2 preview links in the app shell (local/staging).
+    | Module service providers registered by ModuleServiceProvider. Each one
+    | registers its module auditor for `php artisan module:audit`.
     |
     */
 
-    'v2' => [
-        'enabled' => [
-            'Pokedex',
-            'TeamCoverage',
-            'Teams',
-            'Draft',
-        ],
-
-        'providers' => [
-            App\Modules\V2\Pokedex\Providers\PokedexServiceProvider::class,
-            App\Modules\V2\TeamCoverage\Providers\TeamCoverageServiceProvider::class,
-            App\Modules\V2\Teams\Providers\TeamsServiceProvider::class,
-            App\Modules\V2\Draft\Providers\DraftServiceProvider::class,
-        ],
-
-        'preview_nav' => env('V2_PREVIEW_NAV', null),
-
-        'preview_routes' => [
-            'Pokedex' => '/pokedex',
-            'TeamCoverage' => '/team-coverage',
-            'Teams' => '/teams',
-            'Draft' => '/draft',
-            'Matches' => '/v2/match',
-            'Trade' => '/v2/leagues',
-            'Playoffs' => '/v2/leagues',
-            'League' => '/v2/leagues',
-            'Pokepaste' => '/v2/pokepaste',
-            'MatchPrep' => '/v2/match-prep',
-            'Dashboard' => '/v2/dashboard',
-            'Calendar' => '/v2/calendar',
-            'Stats' => '/v2/usage-stats',
-        ],
+    'providers' => [
+        App\Modules\Pokedex\Providers\PokedexServiceProvider::class,
+        App\Modules\TeamCoverage\Providers\TeamCoverageServiceProvider::class,
+        App\Modules\Teams\Providers\TeamsServiceProvider::class,
+        App\Modules\Draft\Providers\DraftServiceProvider::class,
+        App\Modules\Matches\Providers\MatchesServiceProvider::class,
+        App\Modules\Trade\Providers\TradeServiceProvider::class,
+        App\Modules\Playoffs\Providers\PlayoffsServiceProvider::class,
+        App\Modules\League\Providers\LeagueServiceProvider::class,
+        App\Modules\Pokepaste\Providers\PokepasteServiceProvider::class,
+        App\Modules\MatchPrep\Providers\MatchPrepServiceProvider::class,
+        App\Modules\Stats\Providers\StatsServiceProvider::class,
     ],
 
 ];

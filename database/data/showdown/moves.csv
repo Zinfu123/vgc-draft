@@ -1,0 +1,695 @@
+slug,name,num,type_slug,damage_class,power,accuracy,short_effect,gen
+absorb,Absorb,71,grass,special,20,100,User recovers 50% of the damage dealt.,1
+accelerock,Accelerock,709,rock,physical,40,100,Usually goes first.,7
+acid,Acid,51,poison,special,40,100,10% chance to lower the foe(s) Sp. Def by 1.,1
+acidarmor,Acid Armor,151,poison,status,,,Raises the user's Defense by 2.,1
+acidspray,Acid Spray,491,poison,special,40,100,100% chance to lower the target's Sp. Def by 2.,5
+acrobatics,Acrobatics,512,flying,physical,55,100,Power doubles if the user has no held item.,5
+acupressure,Acupressure,367,normal,status,,,Raises a random stat of the user or an ally by 2.,4
+aerialace,Aerial Ace,332,flying,physical,60,,This move does not check accuracy.,3
+aeroblast,Aeroblast,177,flying,special,100,95,High critical hit ratio.,2
+afteryou,After You,495,normal,status,,,The target makes its move right after the user.,5
+agility,Agility,97,psychic,status,,,Raises the user's Speed by 2.,1
+aircutter,Air Cutter,314,flying,special,60,95,High critical hit ratio. Hits adjacent foes.,3
+airslash,Air Slash,403,flying,special,75,95,30% chance to make the target flinch.,4
+alluringvoice,Alluring Voice,914,fairy,special,80,100,100% confuse target that had a stat rise this turn.,9
+allyswitch,Ally Switch,502,psychic,status,,,User and ally swap positions; using again can fail.,5
+amnesia,Amnesia,133,psychic,status,,,Raises the user's Sp. Def by 2.,1
+ancientpower,Ancient Power,246,rock,special,60,100,10% chance to raise all stats by 1 (not acc/eva).,2
+appleacid,Apple Acid,787,grass,special,90,100,100% chance to lower the target's Sp. Def by 1.,8
+aquacutter,Aqua Cutter,895,water,physical,70,100,High critical hit ratio.,9
+aquajet,Aqua Jet,453,water,physical,40,100,Usually goes first.,4
+aquaring,Aqua Ring,392,water,status,,,User recovers 1/16 max HP per turn.,4
+aquastep,Aqua Step,872,water,physical,80,100,100% chance to raise the user's Speed by 1.,9
+aquatail,Aqua Tail,401,water,physical,90,90,No additional effect.,4
+armorcannon,Armor Cannon,890,fire,special,120,100,Lowers the user's Defense and Sp. Def by 1.,9
+armthrust,Arm Thrust,292,fighting,physical,15,100,Hits 2-5 times in one turn.,3
+aromaticmist,Aromatic Mist,597,fairy,status,,,Raises an ally's Sp. Def by 1.,6
+assurance,Assurance,372,dark,physical,60,100,Power doubles if target was damaged this turn.,4
+astonish,Astonish,310,ghost,physical,30,100,30% chance to make the target flinch.,3
+astralbarrage,Astral Barrage,825,ghost,special,120,100,No additional effect. Hits adjacent foes.,8
+attackorder,Attack Order,454,bug,physical,90,100,High critical hit ratio.,4
+attract,Attract,213,normal,status,,100,A target of the opposite gender gets infatuated.,2
+aurasphere,Aura Sphere,396,fighting,special,80,,This move does not check accuracy.,4
+aurawheel,Aura Wheel,783,electric,physical,110,100,Morpeko: Electric; Hangry: Dark; 100% +1 Spe.,8
+aurorabeam,Aurora Beam,62,ice,special,65,100,10% chance to lower the target's Attack by 1.,1
+auroraveil,Aurora Veil,694,ice,status,,,"For 5 turns, damage to allies halved. Snow only.",7
+avalanche,Avalanche,419,ice,physical,60,100,Power doubles if user is damaged by the target.,4
+axekick,Axe Kick,853,fighting,physical,120,90,30% confusion. User loses 50% max HP if miss.,9
+babydolleyes,Baby-Doll Eyes,608,fairy,status,,100,Lowers the target's Attack by 1.,6
+banefulbunker,Baneful Bunker,661,poison,status,,,Protects from moves. Contact: poison.,7
+barbbarrage,Barb Barrage,839,poison,physical,60,100,50% psn. 2× power if target already poisoned.,9
+batonpass,Baton Pass,226,normal,status,,,"User switches, passing stat changes and more.",2
+beakblast,Beak Blast,690,flying,physical,120,100,Burns on contact with the user before it moves.,7
+beatup,Beat Up,251,dark,physical,,100,All healthy allies aid in damaging the target.,2
+behemothbash,Behemoth Bash,782,steel,physical,100,100,No additional effect.,8
+behemothblade,Behemoth Blade,781,steel,physical,100,100,No additional effect.,8
+belch,Belch,562,poison,special,120,90,Fails unless the user has eaten a Berry.,6
+bellydrum,Belly Drum,187,normal,status,,,User loses 50% max HP. Maximizes Attack.,2
+bind,Bind,20,normal,physical,15,85,Traps and damages the target for 4-5 turns.,1
+bite,Bite,44,dark,physical,60,100,30% chance to make the target flinch.,1
+bitterblade,Bitter Blade,891,fire,physical,90,100,User recovers 50% of the damage dealt.,9
+bittermalice,Bitter Malice,841,ghost,special,75,100,100% chance to lower the target's Attack by 1.,9
+blastburn,Blast Burn,307,fire,special,150,90,User cannot move next turn.,3
+blazekick,Blaze Kick,299,fire,physical,85,90,High critical hit ratio. 10% chance to burn.,3
+bleakwindstorm,Bleakwind Storm,846,flying,special,100,80,30% to lower foe(s) Speed by 1. Rain: can't miss.,9
+blizzard,Blizzard,59,ice,special,110,70,10% chance to freeze foe(s). Can't miss in Snow.,1
+block,Block,335,normal,status,,,Prevents the target from switching out.,3
+bloodmoon,Blood Moon,901,normal,special,140,100,Cannot be selected the turn after it's used.,9
+blueflare,Blue Flare,551,fire,special,130,85,20% chance to burn the target.,5
+bodypress,Body Press,776,fighting,physical,80,100,Uses user's Def stat as Atk in damage calculation.,8
+bodyslam,Body Slam,34,normal,physical,85,100,30% chance to paralyze the target.,1
+boltstrike,Bolt Strike,550,electric,physical,130,85,20% chance to paralyze the target.,5
+bonerush,Bone Rush,198,ground,physical,30,90,Hits 2-5 times in one turn.,2
+boomburst,Boomburst,586,normal,special,140,100,No additional effect. Hits adjacent Pokemon.,6
+bounce,Bounce,340,flying,physical,85,85,Bounces turn 1. Hits turn 2. 30% paralyze.,3
+branchpoke,Branch Poke,785,grass,physical,40,100,No additional effect.,8
+bravebird,Brave Bird,413,flying,physical,120,100,Has 33% recoil.,4
+breakingswipe,Breaking Swipe,784,dragon,physical,60,100,100% chance to lower the foe(s) Attack by 1.,8
+brickbreak,Brick Break,280,fighting,physical,75,100,"Destroys screens, unless the target is immune.",3
+brine,Brine,362,water,special,65,100,Power doubles if the target's HP is 50% or less.,4
+brutalswing,Brutal Swing,693,dark,physical,60,100,No additional effect. Hits adjacent Pokemon.,7
+bubblebeam,Bubble Beam,61,water,special,65,100,10% chance to lower the target's Speed by 1.,1
+bugbite,Bug Bite,450,bug,physical,60,100,User steals and eats the target's Berry.,4
+bugbuzz,Bug Buzz,405,bug,special,90,100,10% chance to lower the target's Sp. Def by 1.,4
+bulkup,Bulk Up,339,fighting,status,,,Raises the user's Attack and Defense by 1.,3
+bulldoze,Bulldoze,523,ground,physical,60,100,100% chance lower adjacent Pkmn Speed by 1.,5
+bulletpunch,Bullet Punch,418,steel,physical,40,100,Usually goes first.,4
+bulletseed,Bullet Seed,331,grass,physical,25,100,Hits 2-5 times in one turn.,3
+burningbulwark,Burning Bulwark,908,fire,status,,,Protects from damaging attacks. Contact: burn.,9
+burningjealousy,Burning Jealousy,807,fire,special,70,100,100% burns a target that had a stat rise this turn.,8
+burnup,Burn Up,682,fire,special,130,100,User's Fire type becomes typeless; must be Fire.,7
+calmmind,Calm Mind,347,psychic,status,,,Raises the user's Sp. Atk and Sp. Def by 1.,3
+ceaselessedge,Ceaseless Edge,845,dark,physical,65,90,Sets a layer of Spikes on the opposing side.,9
+celebrate,Celebrate,606,normal,status,,,No competitive use.,6
+charge,Charge,268,electric,status,,,"+1 SpD, user's next Electric move 2× power.",3
+chargebeam,Charge Beam,451,electric,special,50,90,70% chance to raise the user's Sp. Atk by 1.,4
+charm,Charm,204,fairy,status,,100,Lowers the target's Attack by 2.,2
+chillingwater,Chilling Water,886,water,special,50,100,100% chance to lower the target's Attack by 1.,9
+chillyreception,Chilly Reception,881,ice,status,,,Starts Snow. User switches out.,9
+chloroblast,Chloroblast,835,grass,special,150,95,User loses 50% max HP.,9
+circlethrow,Circle Throw,509,fighting,physical,60,90,Forces the target to switch to a random ally.,5
+clangingscales,Clanging Scales,691,dragon,special,110,100,Lowers the user's Defense by 1.,7
+clangoroussoul,Clangorous Soul,775,dragon,status,,,User loses 33% of its max HP. +1 to all stats.,8
+clearsmog,Clear Smog,499,poison,special,50,,Resets all of the target's stat stages to 0.,5
+closecombat,Close Combat,370,fighting,physical,120,100,Lowers the user's Defense and Sp. Def by 1.,4
+coaching,Coaching,811,fighting,status,,,Raises an ally's Attack and Defense by 1.,8
+coil,Coil,489,poison,status,,,"Raises user's Attack, Defense, accuracy by 1.",5
+collisioncourse,Collision Course,878,fighting,physical,100,100,Deals 1.3333x damage with supereffective hits.,9
+comeuppance,Comeuppance,894,dark,physical,,100,"If hit by an attack, returns 1.5× damage.",9
+confide,Confide,590,normal,status,,,Lowers the target's Sp. Atk by 1.,6
+confuseray,Confuse Ray,109,ghost,status,,100,Confuses the target.,1
+confusion,Confusion,93,psychic,special,50,100,10% chance to confuse the target.,1
+conversion,Conversion,160,normal,status,,,Changes user's type to match its first move.,1
+conversion2,Conversion 2,176,normal,status,,,Changes user's type to resist target's last move.,2
+copycat,Copycat,383,normal,status,,,Uses the last move used in the battle.,4
+corrosivegas,Corrosive Gas,810,poison,status,,100,Removes adjacent Pokemon's held items.,8
+cosmicpower,Cosmic Power,322,psychic,status,,,Raises the user's Defense and Sp. Def by 1.,3
+cottonguard,Cotton Guard,538,grass,status,,,Raises the user's Defense by 3.,5
+cottonspore,Cotton Spore,178,grass,status,,100,Lowers the target's Speed by 2.,2
+counter,Counter,68,fighting,physical,,100,"If hit by physical attack, returns double damage.",1
+courtchange,Court Change,756,normal,status,,100,Swaps user's field effects with the opposing side.,8
+covet,Covet,343,normal,physical,60,100,"If the user has no item, it steals the target's.",3
+crabhammer,Crabhammer,152,water,physical,100,95,High critical hit ratio.,1
+crosschop,Cross Chop,238,fighting,physical,100,80,High critical hit ratio.,2
+crosspoison,Cross Poison,440,poison,physical,70,100,High critical hit ratio. 10% chance to poison.,4
+crunch,Crunch,242,dark,physical,80,100,20% chance to lower the target's Defense by 1.,2
+crushclaw,Crush Claw,306,normal,physical,75,95,50% chance to lower the target's Defense by 1.,3
+crushgrip,Crush Grip,462,normal,physical,,100,More power the more HP the target has left.,4
+curse,Curse,174,ghost,status,,,"Curses if Ghost, else -1 Spe, +1 Atk, +1 Def.",2
+darkestlariat,Darkest Lariat,663,dark,physical,85,100,Ignores the target's stat stage changes.,7
+darkpulse,Dark Pulse,399,dark,special,80,100,20% chance to make the target flinch.,4
+darkvoid,Dark Void,464,dark,status,,50,Darkrai: Causes the foe(s) to fall asleep.,4
+dazzlinggleam,Dazzling Gleam,605,fairy,special,80,100,No additional effect. Hits adjacent foes.,6
+decorate,Decorate,777,fairy,status,,,Raises the target's Attack and Sp. Atk by 2.,8
+defendorder,Defend Order,455,bug,status,,,Raises the user's Defense and Sp. Def by 1.,4
+defensecurl,Defense Curl,111,normal,status,,,Raises the user's Defense by 1.,1
+defog,Defog,432,flying,status,,,-1 evasion; ends user and target hazards/terrain.,4
+destinybond,Destiny Bond,194,ghost,status,,,"If an opponent knocks out the user, it also faints.",2
+detect,Detect,197,fighting,status,,,Prevents moves from affecting the user this turn.,2
+diamondstorm,Diamond Storm,591,rock,physical,100,95,50% chance to raise user's Defense by 2.,6
+dig,Dig,91,ground,physical,80,100,"Digs underground turn 1, strikes turn 2.",1
+direclaw,Dire Claw,827,poison,physical,80,100,"30% chance to sleep, poison, or paralyze target.",9
+disable,Disable,50,normal,status,,100,"For 4 turns, disables the target's last move used.",1
+disarmingvoice,Disarming Voice,574,fairy,special,40,,This move does not check accuracy. Hits foes.,6
+discharge,Discharge,435,electric,special,80,100,30% chance to paralyze adjacent Pokemon.,4
+dive,Dive,291,water,physical,80,100,"Dives underwater turn 1, strikes turn 2.",3
+doodle,Doodle,867,normal,status,,100,User and ally's Abilities become target's Ability.,9
+doomdesire,Doom Desire,353,steel,special,140,100,Hits two turns after being used.,3
+doubleedge,Double-Edge,38,normal,physical,120,100,Has 33% recoil.,1
+doublehit,Double Hit,458,normal,physical,35,90,Hits 2 times in one turn.,4
+doublekick,Double Kick,24,fighting,physical,30,100,Hits 2 times in one turn.,1
+doubleshock,Double Shock,892,electric,physical,120,100,User's Electric type: typeless; must be Electric.,9
+doubleteam,Double Team,104,normal,status,,,Raises the user's evasiveness by 1.,1
+dracometeor,Draco Meteor,434,dragon,special,130,90,Lowers the user's Sp. Atk by 2.,4
+dragonascent,Dragon Ascent,620,flying,physical,120,100,Lowers the user's Defense and Sp. Def by 1.,6
+dragonbreath,Dragon Breath,225,dragon,special,60,100,30% chance to paralyze the target.,2
+dragoncheer,Dragon Cheer,913,dragon,status,,,"Ally: Crit ratio +1, or +2 if ally is Dragon type.",9
+dragonclaw,Dragon Claw,337,dragon,physical,80,100,No additional effect.,3
+dragondance,Dragon Dance,349,dragon,status,,,Raises the user's Attack and Speed by 1.,3
+dragondarts,Dragon Darts,751,dragon,physical,50,100,Hits twice. Doubles: Tries to hit each foe once.,8
+dragonenergy,Dragon Energy,820,dragon,special,150,100,Less power as user's HP decreases. Hits foe(s).,8
+dragonhammer,Dragon Hammer,692,dragon,physical,90,100,No additional effect.,7
+dragonpulse,Dragon Pulse,406,dragon,special,85,100,No additional effect.,4
+dragonrush,Dragon Rush,407,dragon,physical,100,75,20% chance to make the target flinch.,4
+dragontail,Dragon Tail,525,dragon,physical,60,90,Forces the target to switch to a random ally.,5
+drainingkiss,Draining Kiss,577,fairy,special,50,100,User recovers 75% of the damage dealt.,6
+drainpunch,Drain Punch,409,fighting,physical,75,100,User recovers 50% of the damage dealt.,4
+dreameater,Dream Eater,138,psychic,special,100,100,User gains 1/2 HP inflicted. Sleeping target only.,1
+drillpeck,Drill Peck,65,flying,physical,80,100,No additional effect.,1
+drillrun,Drill Run,529,ground,physical,80,95,High critical hit ratio.,5
+drumbeating,Drum Beating,778,grass,physical,80,100,100% chance to lower the target's Speed by 1.,8
+dualwingbeat,Dual Wingbeat,814,flying,physical,40,90,Hits 2 times in one turn.,8
+dynamaxcannon,Dynamax Cannon,744,dragon,special,100,100,No additional effect.,8
+dynamicpunch,Dynamic Punch,223,fighting,physical,100,50,100% chance to confuse the target.,2
+earthpower,Earth Power,414,ground,special,90,100,10% chance to lower the target's Sp. Def by 1.,4
+earthquake,Earthquake,89,ground,physical,100,100,Hits adjacent Pokemon. Double damage on Dig.,1
+echoedvoice,Echoed Voice,497,normal,special,40,100,Power increases when used on consecutive turns.,5
+eerieimpulse,Eerie Impulse,598,electric,status,,100,Lowers the target's Sp. Atk by 2.,6
+eeriespell,Eerie Spell,826,psychic,special,80,100,Removes 3 PP from the target's last move.,8
+electricterrain,Electric Terrain,604,electric,status,,,"5 turns. Grounded: +Electric power, can't sleep.",6
+electrify,Electrify,582,electric,status,,,Changes the target's move to Electric this turn.,6
+electroball,Electro Ball,486,electric,special,,100,More power the faster the user is than the target.,5
+electrodrift,Electro Drift,879,electric,special,100,100,Deals 1.3333x damage with supereffective hits.,9
+electroshot,Electro Shot,905,electric,special,130,100,"Raises Sp. Atk by 1, hits turn 2. Rain: no charge.",9
+electroweb,Electroweb,527,electric,special,55,95,100% chance to lower the foe(s) Speed by 1.,5
+ember,Ember,52,fire,special,40,100,10% chance to burn the target.,1
+encore,Encore,227,normal,status,,100,Target repeats its last move for its next 3 turns.,2
+endeavor,Endeavor,283,normal,physical,,100,Lowers the target's HP to the user's HP.,3
+endure,Endure,203,normal,status,,,User survives attacks this turn with at least 1 HP.,2
+energyball,Energy Ball,412,grass,special,90,100,10% chance to lower the target's Sp. Def by 1.,4
+entrainment,Entrainment,494,normal,status,,100,The target's Ability changes to match the user's.,5
+eruption,Eruption,284,fire,special,150,100,Less power as user's HP decreases. Hits foe(s).,3
+esperwing,Esper Wing,840,psychic,special,80,100,100% chance to raise user Speed by 1. High crit.,9
+expandingforce,Expanding Force,797,psychic,special,80,100,"User on Psychic Terrain: 1.5× power, hits foes.",8
+explosion,Explosion,153,normal,physical,250,100,Hits adjacent Pokemon. The user faints.,1
+extrasensory,Extrasensory,326,psychic,special,80,100,10% chance to make the target flinch.,3
+extremespeed,Extreme Speed,245,normal,physical,80,100,Nearly always goes first.,2
+facade,Facade,263,normal,physical,70,100,Power doubles if user is burn/poison/paralyzed.,3
+fairylock,Fairy Lock,587,fairy,status,,,Prevents all Pokemon from switching next turn.,6
+fairywind,Fairy Wind,584,fairy,special,40,100,No additional effect.,6
+fakeout,Fake Out,252,normal,physical,40,100,Hits first. First turn out only. 100% flinch chance.,3
+faketears,Fake Tears,313,dark,status,,100,Lowers the target's Sp. Def by 2.,3
+falsesurrender,False Surrender,793,dark,physical,80,,This move does not check accuracy.,8
+falseswipe,False Swipe,206,normal,physical,40,100,Always leaves the target with at least 1 HP.,2
+featherdance,Feather Dance,297,flying,status,,100,Lowers the target's Attack by 2.,3
+feint,Feint,364,normal,physical,30,100,"Nullifies Detect, Protect, and Quick/Wide Guard.",4
+fellstinger,Fell Stinger,565,bug,physical,50,100,Raises user's Attack by 3 if this KOes the target.,6
+ficklebeam,Fickle Beam,907,dragon,special,80,100,Has a 30% chance this move's power is doubled.,9
+fierydance,Fiery Dance,552,fire,special,80,100,50% chance to raise the user's Sp. Atk by 1.,5
+fierywrath,Fiery Wrath,822,dark,special,90,100,20% chance to make the foe(s) flinch.,8
+filletaway,Fillet Away,868,normal,status,,,"+2 Attack, Sp. Atk, Speed for 1/2 user's max HP.",9
+finalgambit,Final Gambit,515,fighting,special,,100,Does damage equal to the user's HP. User faints.,5
+fireblast,Fire Blast,126,fire,special,110,85,10% chance to burn the target.,1
+firefang,Fire Fang,424,fire,physical,65,95,10% chance to burn. 10% chance to flinch.,4
+firelash,Fire Lash,680,fire,physical,90,100,100% chance to lower the target's Defense by 1.,7
+firepledge,Fire Pledge,519,fire,special,80,100,Use with Grass or Water Pledge for added effect.,5
+firepunch,Fire Punch,7,fire,physical,75,100,10% chance to burn the target.,1
+firespin,Fire Spin,83,fire,special,35,85,Traps and damages the target for 4-5 turns.,1
+firstimpression,First Impression,660,bug,physical,100,100,Nearly always goes first. First turn out only.,7
+fissure,Fissure,90,ground,physical,,30,OHKOs the target. Fails if user is a lower level.,1
+flail,Flail,175,normal,physical,,100,More power the less HP the user has left.,2
+flamecharge,Flame Charge,488,fire,physical,50,100,100% chance to raise the user's Speed by 1.,5
+flamethrower,Flamethrower,53,fire,special,90,100,10% chance to burn the target.,1
+flamewheel,Flame Wheel,172,fire,physical,60,100,10% chance to burn the target. Thaws user.,2
+flareblitz,Flare Blitz,394,fire,physical,120,100,Has 33% recoil. 10% chance to burn. Thaws user.,4
+flashcannon,Flash Cannon,430,steel,special,80,100,10% chance to lower the target's Sp. Def by 1.,4
+flatter,Flatter,260,dark,status,,100,Raises the target's Sp. Atk by 1 and confuses it.,3
+fleurcannon,Fleur Cannon,705,fairy,special,130,90,Lowers the user's Sp. Atk by 2.,7
+fling,Fling,374,dark,physical,,100,Flings the user's item at the target. Power varies.,4
+flipturn,Flip Turn,812,water,physical,60,100,User switches out after damaging the target.,8
+floralhealing,Floral Healing,666,fairy,status,,,Heals the target by 50% of its max HP.,7
+flowertrick,Flower Trick,870,grass,physical,70,,Always results in a critical hit; no accuracy check.,9
+fly,Fly,19,flying,physical,90,95,"Flies up on first turn, then strikes the next turn.",1
+flyingpress,Flying Press,560,fighting,physical,100,95,Combines Flying in its type effectiveness.,6
+focusblast,Focus Blast,411,fighting,special,120,70,10% chance to lower the target's Sp. Def by 1.,4
+focusenergy,Focus Energy,116,normal,status,,,Raises the user's critical hit ratio by 2.,1
+focuspunch,Focus Punch,264,fighting,physical,150,100,Fails if the user takes damage before it hits.,3
+followme,Follow Me,266,normal,status,,,The foes' moves target the user on the turn used.,3
+forcepalm,Force Palm,395,fighting,physical,60,100,30% chance to paralyze the target.,4
+forestscurse,Forest's Curse,571,grass,status,,100,Adds Grass to the target's type(s).,6
+foulplay,Foul Play,492,dark,physical,95,100,Uses target's Attack stat in damage calculation.,5
+freezedry,Freeze-Dry,573,ice,special,70,100,Super effective on Water.,6
+freezeshock,Freeze Shock,553,ice,physical,140,90,Charges turn 1. Hits turn 2. 30% paralyze.,5
+freezingglare,Freezing Glare,821,psychic,special,90,100,10% chance to freeze the target.,8
+frenzyplant,Frenzy Plant,338,grass,special,150,90,User cannot move next turn.,3
+frostbreath,Frost Breath,524,ice,special,60,100,Always results in a critical hit.,5
+furyattack,Fury Attack,31,normal,physical,15,85,Hits 2-5 times in one turn.,1
+furycutter,Fury Cutter,210,bug,physical,40,95,"Power doubles with each hit, up to 160.",2
+furyswipes,Fury Swipes,154,normal,physical,18,80,Hits 2-5 times in one turn.,1
+fusionbolt,Fusion Bolt,559,electric,physical,100,100,Power doubles if used after Fusion Flare this turn.,5
+fusionflare,Fusion Flare,558,fire,special,100,100,Power doubles if used after Fusion Bolt this turn.,5
+futuresight,Future Sight,248,psychic,special,120,100,Hits two turns after being used.,2
+gastroacid,Gastro Acid,380,poison,status,,100,Nullifies the target's Ability.,4
+gigadrain,Giga Drain,202,grass,special,75,100,User recovers 50% of the damage dealt.,2
+gigaimpact,Giga Impact,416,normal,physical,150,90,User cannot move next turn.,4
+gigatonhammer,Gigaton Hammer,893,steel,physical,160,100,Cannot be selected the turn after it's used.,9
+glaciallance,Glacial Lance,824,ice,physical,120,100,No additional effect. Hits adjacent foes.,8
+glaciate,Glaciate,549,ice,special,65,95,100% chance to lower the foe(s) Speed by 1.,5
+glaiverush,Glaive Rush,862,dragon,physical,120,100,User takes sure-hit 2× damage until its next turn.,9
+glare,Glare,137,normal,status,,100,Paralyzes the target.,1
+grassknot,Grass Knot,447,grass,special,,100,More power the heavier the target.,4
+grasspledge,Grass Pledge,520,grass,special,80,100,Use with Fire or Water Pledge for added effect.,5
+grassyglide,Grassy Glide,803,grass,physical,55,100,User on Grassy Terrain: +1 priority.,8
+grassyterrain,Grassy Terrain,580,grass,status,,,"5 turns. Grounded: +Grass power, +1/16 max HP.",6
+gravapple,Grav Apple,788,grass,physical,90,100,Target: 100% -1 Def. During Gravity: 1.5× power.,8
+gravity,Gravity,356,psychic,status,,,"5 turns: no Ground immunities, 1.67× accuracy.",4
+growl,Growl,45,normal,status,,100,Lowers the foe(s) Attack by 1.,1
+growth,Growth,74,grass,status,,,Raises user's Attack and Sp. Atk by 1; 2 in Sun.,1
+guardsplit,Guard Split,470,psychic,status,,,Averages Defense and Sp. Def stats with target.,5
+guardswap,Guard Swap,385,psychic,status,,,Swaps Defense and Sp. Def changes with target.,4
+guillotine,Guillotine,12,normal,physical,,30,OHKOs the target. Fails if user is a lower level.,1
+gunkshot,Gunk Shot,441,poison,physical,120,80,30% chance to poison the target.,4
+gust,Gust,16,flying,special,40,100,"Power doubles during Bounce, Fly, and Sky Drop.",1
+gyroball,Gyro Ball,360,steel,physical,,100,More power the slower the user than the target.,4
+hammerarm,Hammer Arm,359,fighting,physical,100,90,Lowers the user's Speed by 1.,4
+happyhour,Happy Hour,603,normal,status,,,No competitive use.,6
+harden,Harden,106,normal,status,,,Raises the user's Defense by 1.,1
+hardpress,Hard Press,912,steel,physical,,100,More power the more HP the target has left.,9
+haze,Haze,114,ice,status,,,Eliminates all stat changes.,1
+headbutt,Headbutt,29,normal,physical,70,100,30% chance to make the target flinch.,1
+headlongrush,Headlong Rush,838,ground,physical,120,100,Lowers the user's Defense and Sp. Def by 1.,9
+headsmash,Head Smash,457,rock,physical,150,80,Has 1/2 recoil.,4
+healbell,Heal Bell,215,normal,status,,,Cures the user's party of all status conditions.,2
+healingwish,Healing Wish,361,psychic,status,,,User faints. Next hurt Pokemon is fully healed.,4
+healpulse,Heal Pulse,505,psychic,status,,,Heals the target by 50% of its max HP.,5
+heartswap,Heart Swap,391,psychic,status,,,Swaps all stat changes with target.,4
+heatcrash,Heat Crash,535,fire,physical,,100,More power the heavier the user than the target.,5
+heatwave,Heat Wave,257,fire,special,95,90,10% chance to burn the foe(s).,3
+heavyslam,Heavy Slam,484,steel,physical,,100,More power the heavier the user than the target.,5
+helpinghand,Helping Hand,270,normal,status,,,One adjacent ally's move power is 1.5× this turn.,3
+hex,Hex,506,ghost,special,65,100,Power doubles if the target has a status ailment.,5
+highhorsepower,High Horsepower,667,ground,physical,95,95,No additional effect.,7
+highjumpkick,High Jump Kick,136,fighting,physical,130,90,User is hurt by 50% of its max HP if it misses.,1
+honeclaws,Hone Claws,468,dark,status,,,Raises the user's Attack and accuracy by 1.,5
+hornattack,Horn Attack,30,normal,physical,65,100,No additional effect.,1
+horndrill,Horn Drill,32,normal,physical,,30,OHKOs the target. Fails if user is a lower level.,1
+hornleech,Horn Leech,532,grass,physical,75,100,User recovers 50% of the damage dealt.,5
+howl,Howl,336,normal,status,,,Raises the user's and ally's Attack by 1.,3
+hurricane,Hurricane,542,flying,special,110,70,30% chance to confuse target. Can't miss in rain.,5
+hydrocannon,Hydro Cannon,308,water,special,150,90,User cannot move next turn.,3
+hydropump,Hydro Pump,56,water,special,110,80,No additional effect.,1
+hydrosteam,Hydro Steam,876,water,special,80,100,During Sunny Day: 1.5x damage instead of half.,9
+hyperbeam,Hyper Beam,63,normal,special,150,90,User cannot move next turn.,1
+hyperdrill,Hyper Drill,887,normal,physical,100,100,Bypasses protection without breaking it.,9
+hyperspacefury,Hyperspace Fury,621,dark,physical,100,,Hoopa-U: Lowers user's Def by 1; breaks protect.,6
+hyperspacehole,Hyperspace Hole,593,psychic,special,80,,Breaks the target's protection for this turn.,6
+hypervoice,Hyper Voice,304,normal,special,90,100,No additional effect. Hits adjacent foes.,3
+hypnosis,Hypnosis,95,psychic,status,,60,Causes the target to fall asleep.,1
+icebeam,Ice Beam,58,ice,special,90,100,10% chance to freeze the target.,1
+iceburn,Ice Burn,554,ice,special,140,90,Charges turn 1. Hits turn 2. 30% burn.,5
+icefang,Ice Fang,423,ice,physical,65,95,10% chance to freeze. 10% chance to flinch.,4
+icehammer,Ice Hammer,665,ice,physical,100,90,Lowers the user's Speed by 1.,7
+icepunch,Ice Punch,8,ice,physical,75,100,10% chance to freeze the target.,1
+iceshard,Ice Shard,420,ice,physical,40,100,Usually goes first.,4
+icespinner,Ice Spinner,861,ice,physical,80,100,Ends the effects of terrain.,9
+iciclecrash,Icicle Crash,556,ice,physical,85,90,30% chance to make the target flinch.,5
+iciclespear,Icicle Spear,333,ice,physical,25,100,Hits 2-5 times in one turn.,3
+icywind,Icy Wind,196,ice,special,55,95,100% chance to lower the foe(s) Speed by 1.,2
+imprison,Imprison,286,psychic,status,,,No foe can use any move known by the user.,3
+incinerate,Incinerate,510,fire,special,60,100,Destroys the foe(s) Berry/Gem.,5
+infernalparade,Infernal Parade,844,ghost,special,65,100,30% burn. 2× power if target is already statused.,9
+inferno,Inferno,517,fire,special,100,50,100% chance to burn the target.,5
+infestation,Infestation,611,bug,special,20,100,Traps and damages the target for 4-5 turns.,6
+ingrain,Ingrain,275,grass,status,,,Traps/grounds user; heals 1/16 max HP per turn.,3
+instruct,Instruct,689,psychic,status,,,The target immediately uses its last used move.,7
+irondefense,Iron Defense,334,steel,status,,,Raises the user's Defense by 2.,3
+ironhead,Iron Head,442,steel,physical,80,100,20% chance to make the target flinch.,4
+irontail,Iron Tail,231,steel,physical,100,75,30% chance to lower the target's Defense by 1.,2
+ivycudgel,Ivy Cudgel,904,grass,physical,100,100,High critical hit ratio. Type depends on user's form.,9
+jawlock,Jaw Lock,746,dark,physical,80,100,Prevents both user and target from switching out.,8
+jetpunch,Jet Punch,857,water,physical,60,100,Usually goes first.,9
+judgment,Judgment,449,normal,special,100,100,Type varies based on the held Plate.,4
+junglehealing,Jungle Healing,816,grass,status,,,"User and allies: healed 1/4 max HP, status cured.",8
+kingsshield,King's Shield,588,steel,status,,,Protects from damaging attacks. Contact: -1 Atk.,6
+knockoff,Knock Off,282,dark,physical,65,100,1.5× damage if foe holds an item. Removes item.,3
+kowtowcleave,Kowtow Cleave,869,dark,physical,85,,This move does not check accuracy.,9
+lashout,Lash Out,808,dark,physical,75,100,2× power if the user had a stat lowered this turn.,8
+lastresort,Last Resort,387,normal,physical,140,100,Fails unless each known move has been used.,4
+lastrespects,Last Respects,854,ghost,physical,50,100,+50 power for each time a party member fainted.,9
+lavaplume,Lava Plume,436,fire,special,80,100,30% chance to burn adjacent Pokemon.,4
+leafage,Leafage,670,grass,physical,40,100,No additional effect.,7
+leafblade,Leaf Blade,348,grass,physical,90,100,High critical hit ratio.,3
+leafstorm,Leaf Storm,437,grass,special,130,90,Lowers the user's Sp. Atk by 2.,4
+leechlife,Leech Life,141,bug,physical,80,100,User recovers 50% of the damage dealt.,1
+leechseed,Leech Seed,73,grass,status,,90,1/8 of target's HP is restored to user every turn.,1
+leer,Leer,43,normal,status,,100,Lowers the foe(s) Defense by 1.,1
+lick,Lick,122,ghost,physical,30,100,30% chance to paralyze the target.,1
+lifedew,Life Dew,791,water,status,,,Heals the user and its allies by 1/4 their max HP.,8
+lightofruin,Light of Ruin,617,fairy,special,140,90,Has 1/2 recoil.,6
+lightscreen,Light Screen,113,psychic,status,,,"For 5 turns, special damage to allies is halved.",1
+liquidation,Liquidation,710,water,physical,85,100,20% chance to lower the target's Defense by 1.,7
+lockon,Lock-On,199,normal,status,,,User's next move will not miss the target.,2
+lowkick,Low Kick,67,fighting,physical,,100,More power the heavier the target.,1
+lowsweep,Low Sweep,490,fighting,physical,65,100,100% chance to lower the target's Speed by 1.,5
+luminacrash,Lumina Crash,855,psychic,special,80,100,100% chance to lower the target's Sp. Def by 2.,9
+lunarblessing,Lunar Blessing,849,psychic,status,,,"User and allies: healed 1/4 max HP, status cured.",9
+lunardance,Lunar Dance,461,psychic,status,,,"User faints. Next hurt Pkmn is cured, max HP/PP.",4
+lunge,Lunge,679,bug,physical,80,100,100% chance to lower the target's Attack by 1.,7
+lusterpurge,Luster Purge,295,psychic,special,95,100,50% chance to lower the target's Sp. Def by 1.,3
+machpunch,Mach Punch,183,fighting,physical,40,100,Usually goes first.,2
+magicalleaf,Magical Leaf,345,grass,special,60,,This move does not check accuracy.,3
+magicpowder,Magic Powder,750,psychic,status,,100,Changes the target's type to Psychic.,8
+magicroom,Magic Room,478,psychic,status,,,"For 5 turns, all held items have no effect.",5
+magmastorm,Magma Storm,463,fire,special,100,75,Traps and damages the target for 4-5 turns.,4
+magneticflux,Magnetic Flux,602,electric,status,,,"Raises Def, Sp. Def of allies with Plus/Minus by 1.",6
+magnetrise,Magnet Rise,393,electric,status,,,"For 5 turns, the user has immunity to Ground.",4
+makeitrain,Make It Rain,874,steel,special,120,95,Lowers the user's Sp. Atk by 2. Hits foe(s).,9
+malignantchain,Malignant Chain,919,poison,special,100,100,50% chance to badly poison the target.,9
+matchagotcha,Matcha Gotcha,902,grass,special,80,90,20% burn. Recovers 50% dmg dealt. Thaws foe(s).,9
+meanlook,Mean Look,212,normal,status,,,Prevents the target from switching out.,2
+megadrain,Mega Drain,72,grass,special,40,100,User recovers 50% of the damage dealt.,1
+megahorn,Megahorn,224,bug,physical,120,85,No additional effect.,2
+megakick,Mega Kick,25,normal,physical,120,75,No additional effect.,1
+megapunch,Mega Punch,5,normal,physical,80,85,No additional effect.,1
+memento,Memento,262,dark,status,,100,"Lowers target's Attack, Sp. Atk by 2. User faints.",3
+metalburst,Metal Burst,368,steel,physical,,100,"If hit by an attack, returns 1.5× damage.",4
+metalclaw,Metal Claw,232,steel,physical,50,95,10% chance to raise the user's Attack by 1.,2
+metalsound,Metal Sound,319,steel,status,,100,Lowers the target's Sp. Def by 2.,3
+meteorassault,Meteor Assault,794,fighting,physical,170,100,User cannot move next turn.,8
+meteorbeam,Meteor Beam,800,rock,special,120,90,Raises user's Sp. Atk by 1 on turn 1. Hits turn 2.,8
+meteormash,Meteor Mash,309,steel,physical,90,90,20% chance to raise the user's Attack by 1.,3
+metronome,Metronome,118,normal,status,,,Picks a random move.,1
+mightycleave,Mighty Cleave,910,rock,physical,95,100,Bypasses protection without breaking it.,9
+milkdrink,Milk Drink,208,normal,status,,,Heals the user by 50% of its max HP.,2
+mimic,Mimic,102,normal,status,,,The last move the target used replaces this one.,1
+minimize,Minimize,107,normal,status,,,Raises the user's evasiveness by 2.,1
+mirrorcoat,Mirror Coat,243,psychic,special,,100,"If hit by special attack, returns double damage.",2
+mist,Mist,54,ice,status,,,"For 5 turns, protects user's party from stat drops.",1
+mistball,Mist Ball,296,psychic,special,95,100,50% chance to lower the target's Sp. Atk by 1.,3
+mistyexplosion,Misty Explosion,802,fairy,special,100,100,User faints. User on Misty Terrain: 1.5× power.,8
+mistyterrain,Misty Terrain,581,fairy,status,,,"5 turns. Can't status,-Dragon power vs grounded.",6
+moonblast,Moonblast,585,fairy,special,95,100,10% chance to lower the target's Sp. Atk by 1.,6
+moongeistbeam,Moongeist Beam,714,ghost,special,100,100,Ignores the Abilities of other Pokemon.,7
+moonlight,Moonlight,236,fairy,status,,,Heals the user by a weather-dependent amount.,2
+morningsun,Morning Sun,234,normal,status,,,Heals the user by a weather-dependent amount.,2
+mortalspin,Mortal Spin,866,poison,physical,30,100,"Poisons foes, frees user from hazards/bind/leech.",9
+mountaingale,Mountain Gale,836,ice,physical,120,85,30% chance to make the target flinch.,9
+muddywater,Muddy Water,330,water,special,90,85,30% chance to lower the foe(s) accuracy by 1.,3
+mudshot,Mud Shot,341,ground,special,55,95,100% chance to lower the target's Speed by 1.,3
+mudslap,Mud-Slap,189,ground,special,20,100,100% chance to lower the target's accuracy by 1.,2
+mysticalfire,Mystical Fire,595,fire,special,75,100,100% chance to lower the target's Sp. Atk by 1.,6
+mysticalpower,Mystical Power,832,psychic,special,70,90,100% chance to raise the user's Sp. Atk by 1.,9
+nastyplot,Nasty Plot,417,dark,status,,,Raises the user's Sp. Atk by 2.,4
+nightdaze,Night Daze,539,dark,special,90,95,40% chance to lower the target's accuracy by 1.,5
+nightshade,Night Shade,101,ghost,special,,100,Does damage equal to the user's level.,1
+nightslash,Night Slash,400,dark,physical,70,100,High critical hit ratio.,4
+nobleroar,Noble Roar,568,normal,status,,100,Lowers the target's Attack and Sp. Atk by 1.,6
+noretreat,No Retreat,748,fighting,status,,,Raises all stats by 1 (not acc/eva). Traps user.,8
+nuzzle,Nuzzle,609,electric,physical,20,100,100% chance to paralyze the target.,6
+octolock,Octolock,753,fighting,status,,100,"Traps target, lowers Def and SpD by 1 each turn.",8
+orderup,Order Up,856,dragon,physical,80,100,Curly|Droopy|Stretchy eaten: +1 Atk|Def|Spe.,9
+originpulse,Origin Pulse,618,water,special,110,85,No additional effect. Hits adjacent foes.,6
+outrage,Outrage,200,dragon,physical,120,100,Lasts 2-3 turns. Confuses the user afterwards.,2
+overdrive,Overdrive,786,electric,special,80,100,No additional effect. Hits foe(s).,8
+overheat,Overheat,315,fire,special,130,90,Lowers the user's Sp. Atk by 2.,3
+painsplit,Pain Split,220,normal,status,,,Shares HP of user and target equally.,2
+paraboliccharge,Parabolic Charge,570,electric,special,65,100,User recovers 50% of the damage dealt.,6
+partingshot,Parting Shot,575,dark,status,,100,"Lowers target's Atk, Sp. Atk by 1. User switches.",6
+payback,Payback,371,dark,physical,50,100,Power doubles if the user moves after the target.,4
+payday,Pay Day,6,normal,physical,40,100,Scatters coins.,1
+peck,Peck,64,flying,physical,35,100,No additional effect.,1
+perishsong,Perish Song,195,normal,status,,,All active Pokemon will faint in 3 turns.,2
+petalblizzard,Petal Blizzard,572,grass,physical,90,100,No additional effect. Hits adjacent Pokemon.,6
+petaldance,Petal Dance,80,grass,special,120,100,Lasts 2-3 turns. Confuses the user afterwards.,1
+phantomforce,Phantom Force,566,ghost,physical,90,100,Disappears turn 1. Hits turn 2. Breaks protection.,6
+photongeyser,Photon Geyser,722,psychic,special,100,100,Physical if user's Atk > Sp. Atk. Ignores Abilities.,7
+pinmissile,Pin Missile,42,bug,physical,25,95,Hits 2-5 times in one turn.,1
+playnice,Play Nice,589,normal,status,,,Lowers the target's Attack by 1.,6
+playrough,Play Rough,583,fairy,physical,90,90,10% chance to lower the target's Attack by 1.,6
+pluck,Pluck,365,flying,physical,60,100,User steals and eats the target's Berry.,4
+poisonfang,Poison Fang,305,poison,physical,50,100,50% chance to badly poison the target.,3
+poisongas,Poison Gas,139,poison,status,,90,Poisons the foe(s).,1
+poisonjab,Poison Jab,398,poison,physical,80,100,30% chance to poison the target.,4
+poisonpowder,Poison Powder,77,poison,status,,75,Poisons the target.,1
+poisonsting,Poison Sting,40,poison,physical,15,100,30% chance to poison the target.,1
+poisontail,Poison Tail,342,poison,physical,50,100,High critical hit ratio. 10% chance to poison.,3
+pollenpuff,Pollen Puff,676,bug,special,90,100,"If the target is an ally, heals 50% of its max HP.",7
+poltergeist,Poltergeist,809,ghost,physical,110,90,Fails if the target has no held item.,8
+populationbomb,Population Bomb,860,normal,physical,20,90,Hits 10 times. Each hit can miss.,9
+pounce,Pounce,884,bug,physical,50,100,100% chance to lower the target's Speed by 1.,9
+pound,Pound,1,normal,physical,40,100,No additional effect.,1
+powdersnow,Powder Snow,181,ice,special,40,100,10% chance to freeze the foe(s).,2
+powergem,Power Gem,408,rock,special,80,100,No additional effect.,4
+powersplit,Power Split,471,psychic,status,,,Averages Attack and Sp. Atk stats with target.,5
+powerswap,Power Swap,384,psychic,status,,,Swaps Attack and Sp. Atk stat stages with target.,4
+powertrick,Power Trick,379,psychic,status,,,Switches user's Attack and Defense stats.,4
+powertrip,Power Trip,681,dark,physical,20,100, + 20 power for each of the user's stat boosts.,7
+powerwhip,Power Whip,438,grass,physical,120,85,No additional effect.,4
+precipiceblades,Precipice Blades,619,ground,physical,120,85,No additional effect. Hits adjacent foes.,6
+present,Present,217,normal,physical,,90,"40, 80, 120 power, or heals target 1/4 max HP.",2
+prismaticlaser,Prismatic Laser,711,psychic,special,160,100,User cannot move next turn.,7
+protect,Protect,182,normal,status,,,Prevents moves from affecting the user this turn.,2
+psybeam,Psybeam,60,psychic,special,65,100,10% chance to confuse the target.,1
+psyblade,Psyblade,875,psychic,physical,80,100,During Electric Terrain: 1.5x power.,9
+psychic,Psychic,94,psychic,special,90,100,10% chance to lower the target's Sp. Def by 1.,1
+psychicfangs,Psychic Fangs,706,psychic,physical,85,100,"Destroys screens, unless the target is immune.",7
+psychicnoise,Psychic Noise,917,psychic,special,75,100,"For 2 turns, the target is prevented from healing.",9
+psychicterrain,Psychic Terrain,678,psychic,status,,,"5 turns. Grounded: +Psychic power, priority-safe.",7
+psychoboost,Psycho Boost,354,psychic,special,140,90,Lowers the user's Sp. Atk by 2.,3
+psychocut,Psycho Cut,427,psychic,physical,70,100,High critical hit ratio.,4
+psychup,Psych Up,244,normal,status,,,Copies the target's current stat stages.,2
+psyshieldbash,Psyshield Bash,828,psychic,physical,90,90,100% chance to raise the user's Defense by 1.,9
+psyshock,Psyshock,473,psychic,special,80,100,"Damages target based on Defense, not Sp. Def.",5
+psystrike,Psystrike,540,psychic,special,100,100,"Damages target based on Defense, not Sp. Def.",5
+pyroball,Pyro Ball,780,fire,physical,120,90,10% chance to burn the target. Thaws user.,8
+quash,Quash,511,dark,status,,100,Forces the target to move last this turn.,5
+quickattack,Quick Attack,98,normal,physical,40,100,Usually goes first.,1
+quickguard,Quick Guard,501,fighting,status,,,Protects allies from priority attacks this turn.,5
+quiverdance,Quiver Dance,483,bug,status,,,"Raises the user's Sp. Atk, Sp. Def, Speed by 1.",5
+ragefist,Rage Fist,889,ghost,physical,50,100,+50 BP/hit on user. Max 6 hits. Resets on switch-out.,9
+ragepowder,Rage Powder,476,bug,status,,,The foes' moves target the user on the turn used.,5
+ragingbull,Raging Bull,873,normal,physical,90,100,Destroys screens. Type depends on user's form.,9
+ragingfury,Raging Fury,833,fire,physical,120,100,Lasts 2-3 turns. Confuses the user afterwards.,9
+raindance,Rain Dance,240,water,status,,,"For 5 turns, heavy rain powers Water moves.",2
+rapidspin,Rapid Spin,229,normal,physical,50,100,Free user from hazards/bind/Leech Seed; +1 Spe.,2
+razorleaf,Razor Leaf,75,grass,physical,55,95,High critical hit ratio. Hits adjacent foes.,1
+razorshell,Razor Shell,534,water,physical,75,95,50% chance to lower the target's Defense by 1.,5
+recover,Recover,105,normal,status,,,Heals the user by 50% of its max HP.,1
+recycle,Recycle,278,normal,status,,,Restores the item the user last used.,3
+reflect,Reflect,115,psychic,status,,,"For 5 turns, physical damage to allies is halved.",1
+reflecttype,Reflect Type,513,normal,status,,,User becomes the same type as the target.,5
+relicsong,Relic Song,547,normal,special,75,100,10% chance to sleep foe(s). Meloetta transforms.,5
+rest,Rest,156,psychic,status,,,User sleeps 2 turns and restores HP and status.,1
+retaliate,Retaliate,514,normal,physical,70,100,Power doubles if an ally fainted last turn.,5
+revelationdance,Revelation Dance,686,normal,special,90,100,Type varies based on the user's primary type.,7
+reversal,Reversal,179,fighting,physical,,100,More power the less HP the user has left.,2
+revivalblessing,Revival Blessing,863,normal,status,,,Revives a fainted Pokemon to 50% HP.,9
+risingvoltage,Rising Voltage,804,electric,special,70,100,2× power if target is grounded in Electric Terrain.,8
+roar,Roar,46,normal,status,,,Forces the target to switch to a random ally.,1
+roaroftime,Roar of Time,459,dragon,special,150,90,User cannot move next turn.,4
+rockblast,Rock Blast,350,rock,physical,25,90,Hits 2-5 times in one turn.,3
+rockpolish,Rock Polish,397,rock,status,,,Raises the user's Speed by 2.,4
+rockslide,Rock Slide,157,rock,physical,75,95,20% chance to make the foe(s) flinch.,1
+rocksmash,Rock Smash,249,fighting,physical,40,100,50% chance to lower the target's Defense by 1.,2
+rockthrow,Rock Throw,88,rock,physical,50,90,No additional effect.,1
+rocktomb,Rock Tomb,317,rock,physical,60,95,100% chance to lower the target's Speed by 1.,3
+rockwrecker,Rock Wrecker,439,rock,physical,150,90,User cannot move next turn.,4
+roleplay,Role Play,272,psychic,status,,,User replaces its Ability with the target's.,3
+rollout,Rollout,205,rock,physical,30,90,Power doubles with each hit. Repeats for 5 turns.,2
+roost,Roost,355,flying,status,,,Heals 50% HP. Flying-type removed 'til turn ends.,4
+round,Round,496,normal,special,60,100,Power doubles if others used Round this turn.,5
+ruination,Ruination,877,dark,special,,90,Does damage equal to 1/2 target's current HP.,9
+sacredfire,Sacred Fire,221,fire,physical,100,95,50% chance to burn the target. Thaws user.,2
+sacredsword,Sacred Sword,533,fighting,physical,90,100,Ignores the target's stat stage changes.,5
+safeguard,Safeguard,219,normal,status,,,"For 5 turns, protects user's party from status.",2
+saltcure,Salt Cure,864,rock,physical,40,100,"Deals 1/16 max HP each turn; 1/8 on Steel, Water.",9
+sandattack,Sand Attack,28,ground,status,,100,Lowers the target's accuracy by 1.,1
+sandsearstorm,Sandsear Storm,848,ground,special,100,80,20% chance to burn foe(s). Can't miss in rain.,9
+sandstorm,Sandstorm,201,rock,status,,,"For 5 turns, a sandstorm rages. Rock: 1.5× SpD.",2
+sandtomb,Sand Tomb,328,ground,physical,35,85,Traps and damages the target for 4-5 turns.,3
+scald,Scald,503,water,special,80,100,30% chance to burn the target. Thaws target.,5
+scaleshot,Scale Shot,799,dragon,physical,25,90,"Hits 2-5 times. User: -1 Def, +1 Spe after last hit.",8
+scaryface,Scary Face,184,normal,status,,100,Lowers the target's Speed by 2.,2
+scorchingsands,Scorching Sands,815,ground,special,70,100,30% chance to burn the target. Thaws target.,8
+scratch,Scratch,10,normal,physical,40,100,No additional effect.,1
+screech,Screech,103,normal,status,,100,Lowers the target's Defense by 2.,1
+secretsword,Secret Sword,548,fighting,special,85,100,"Damages target based on Defense, not Sp. Def.",5
+seedbomb,Seed Bomb,402,grass,physical,80,100,No additional effect.,4
+seedflare,Seed Flare,465,grass,special,120,85,40% chance to lower the target's Sp. Def by 2.,4
+seismictoss,Seismic Toss,69,fighting,physical,,100,Does damage equal to the user's level.,1
+selfdestruct,Self-Destruct,120,normal,physical,200,100,Hits adjacent Pokemon. The user faints.,1
+shadowball,Shadow Ball,247,ghost,special,80,100,20% chance to lower the target's Sp. Def by 1.,2
+shadowclaw,Shadow Claw,421,ghost,physical,70,100,High critical hit ratio.,4
+shadowforce,Shadow Force,467,ghost,physical,120,100,Disappears turn 1. Hits turn 2. Breaks protection.,4
+shadowpunch,Shadow Punch,325,ghost,physical,60,,This move does not check accuracy.,3
+shadowsneak,Shadow Sneak,425,ghost,physical,40,100,Usually goes first.,4
+shedtail,Shed Tail,880,normal,status,,,User takes 1/2 its max HP to pass a substitute.,9
+sheercold,Sheer Cold,329,ice,special,,30,OHKOs non-Ice targets. Fails if user's lower level.,3
+shellsidearm,Shell Side Arm,801,poison,special,90,100,20% psn. Physical+contact if it would be stronger.,8
+shellsmash,Shell Smash,504,normal,status,,,"Lowers Def, SpD by 1; raises Atk, SpA, Spe by 2.",5
+shelter,Shelter,842,steel,status,,,Raises the user's Defense by 2.,9
+shiftgear,Shift Gear,508,steel,status,,,Raises the user's Speed by 2 and Attack by 1.,5
+shockwave,Shock Wave,351,electric,special,60,,This move does not check accuracy.,3
+shoreup,Shore Up,659,ground,status,,,User restores 1/2 its max HP; 2/3 in Sandstorm.,7
+silktrap,Silk Trap,852,bug,status,,,Protects from damaging attacks. Contact: -1 Spe.,9
+simplebeam,Simple Beam,493,normal,status,,100,The target's Ability becomes Simple.,5
+sing,Sing,47,normal,status,,55,Causes the target to fall asleep.,1
+sketch,Sketch,166,normal,status,,,Permanently copies the last move target used.,2
+skillswap,Skill Swap,285,psychic,status,,,The user and the target trade Abilities.,3
+skittersmack,Skitter Smack,806,bug,physical,70,90,100% chance to lower target's Sp. Atk by 1.,8
+skyattack,Sky Attack,143,flying,physical,140,90,"Charges, then hits turn 2. 30% flinch. High crit.",1
+slackoff,Slack Off,303,normal,status,,,Heals the user by 50% of its max HP.,3
+slam,Slam,21,normal,physical,80,75,No additional effect.,1
+slash,Slash,163,normal,physical,80,100,High critical hit ratio.,1
+sleeppowder,Sleep Powder,79,grass,status,,75,Causes the target to fall asleep.,1
+sleeptalk,Sleep Talk,214,normal,status,,,User must be asleep. Uses another known move.,2
+sludge,Sludge,124,poison,special,65,100,30% chance to poison the target.,1
+sludgebomb,Sludge Bomb,188,poison,special,90,100,30% chance to poison the target.,2
+sludgewave,Sludge Wave,482,poison,special,95,100,10% chance to poison adjacent Pokemon.,5
+smackdown,Smack Down,479,rock,physical,50,100,Removes the target's Ground immunity.,5
+smartstrike,Smart Strike,684,steel,physical,70,,This move does not check accuracy.,7
+smog,Smog,123,poison,special,30,70,40% chance to poison the target.,1
+smokescreen,Smokescreen,108,normal,status,,100,Lowers the target's accuracy by 1.,1
+snaptrap,Snap Trap,779,steel,physical,35,100,Traps and damages the target for 4-5 turns.,8
+snarl,Snarl,555,dark,special,55,95,100% chance to lower the foe(s) Sp. Atk by 1.,5
+snipeshot,Snipe Shot,745,water,special,85,100,High critical hit ratio. Cannot be redirected.,8
+snore,Snore,173,normal,special,50,100,User must be asleep. 30% chance to flinch target.,2
+snowscape,Snowscape,883,ice,status,,,"For 5 turns, snow falls. Ice: 1.5× Def.",9
+soak,Soak,487,water,status,,100,Changes the target's type to Water.,5
+softboiled,Soft-Boiled,135,normal,status,,,Heals the user by 50% of its max HP.,1
+solarbeam,Solar Beam,76,grass,special,120,100,Charges turn 1. Hits turn 2. No charge in sunlight.,1
+solarblade,Solar Blade,669,grass,physical,125,100,Charges turn 1. Hits turn 2. No charge in sunlight.,7
+spacialrend,Spacial Rend,460,dragon,special,100,95,High critical hit ratio.,4
+spark,Spark,209,electric,physical,65,100,30% chance to paralyze the target.,2
+sparklingaria,Sparkling Aria,664,water,special,90,100,The target is cured of its burn.,7
+speedswap,Speed Swap,683,psychic,status,,,Swaps Speed stat with target.,7
+spicyextract,Spicy Extract,858,grass,status,,,Raises target's Atk by 2 and lowers its Def by 2.,9
+spikes,Spikes,191,ground,status,,,Hurts grounded foes on switch-in. Max 3 layers.,2
+spikyshield,Spiky Shield,596,grass,status,,,Protects from moves. Contact: loses 1/8 max HP.,6
+spinout,Spin Out,859,steel,physical,100,100,Lowers the user's Speed by 2.,9
+spiritbreak,Spirit Break,789,fairy,physical,75,100,100% chance to lower the target's Sp. Atk by 1.,8
+spiritshackle,Spirit Shackle,662,ghost,physical,90,100,Prevents the target from switching out.,7
+spite,Spite,180,ghost,status,,100,Lowers the PP of the target's last move by 4.,2
+spitup,Spit Up,255,normal,special,,100,More power with more uses of Stockpile.,3
+splash,Splash,150,normal,status,,,No competitive use.,1
+spore,Spore,147,grass,status,,100,Causes the target to fall asleep.,1
+springtidestorm,Springtide Storm,831,fairy,special,100,80,30% chance to lower the foe(s) Attack by 1.,9
+stealthrock,Stealth Rock,446,rock,status,,,Hurts foes on switch-in. Factors Rock weakness.,4
+steameruption,Steam Eruption,592,water,special,110,95,30% chance to burn the target. Thaws target.,6
+steelbeam,Steel Beam,796,steel,special,140,95,User loses 50% max HP.,8
+steelroller,Steel Roller,798,steel,physical,130,100,Fails if there is no terrain active. Ends the terrain.,8
+steelwing,Steel Wing,211,steel,physical,70,100,10% chance to raise the user's Defense by 1.,2
+stickyweb,Sticky Web,564,bug,status,,,Lowers Speed of grounded foes by 1 on switch-in.,6
+stockpile,Stockpile,254,normal,status,,,"Raises user's Defense, Sp. Def by 1. Max 3 uses.",3
+stomp,Stomp,23,normal,physical,65,100,30% chance to make the target flinch.,1
+stompingtantrum,Stomping Tantrum,707,ground,physical,75,100,Power doubles if the user's last move failed.,7
+stoneaxe,Stone Axe,830,rock,physical,65,90,Sets Stealth Rock on the target's side.,9
+stoneedge,Stone Edge,444,rock,physical,100,80,High critical hit ratio.,4
+storedpower,Stored Power,500,psychic,special,20,100, + 20 power for each of the user's stat boosts.,5
+stormthrow,Storm Throw,480,fighting,physical,60,100,Always results in a critical hit.,5
+strangesteam,Strange Steam,790,fairy,special,90,95,20% chance to confuse the target.,8
+strength,Strength,70,normal,physical,80,100,No additional effect.,1
+strengthsap,Strength Sap,668,grass,status,,100,User heals HP=target's Atk stat. Lowers Atk by 1.,7
+stringshot,String Shot,81,bug,status,,95,Lowers the foe(s) Speed by 2.,1
+strugglebug,Struggle Bug,522,bug,special,50,100,100% chance to lower the foe(s) Sp. Atk by 1.,5
+stuffcheeks,Stuff Cheeks,747,normal,status,,,"Fails unless a Berry is held. User eats Berry, Def +2.",8
+stunspore,Stun Spore,78,grass,status,,75,Paralyzes the target.,1
+substitute,Substitute,164,normal,status,,,User takes 1/4 its max HP to put in a substitute.,1
+suckerpunch,Sucker Punch,389,dark,physical,70,100,Usually goes first. Fails if target is not attacking.,4
+sunnyday,Sunny Day,241,fire,status,,,"For 5 turns, intense sunlight powers Fire moves.",2
+sunsteelstrike,Sunsteel Strike,713,steel,physical,100,100,Ignores the Abilities of other Pokemon.,7
+supercellslam,Supercell Slam,916,electric,physical,100,95,User is hurt by 50% of its max HP if it misses.,9
+superfang,Super Fang,162,normal,physical,,90,Does damage equal to 1/2 target's current HP.,1
+superpower,Superpower,276,fighting,physical,120,100,Lowers the user's Attack and Defense by 1.,3
+supersonic,Supersonic,48,normal,status,,55,Causes the target to become confused.,1
+surf,Surf,57,water,special,90,100,Hits adjacent Pokemon. Double damage on Dive.,1
+surgingstrikes,Surging Strikes,818,water,physical,25,100,Always results in a critical hit. Hits 3 times.,8
+swagger,Swagger,207,normal,status,,85,Raises the target's Attack by 2 and confuses it.,2
+swallow,Swallow,256,normal,status,,,Heals the user based on uses of Stockpile.,3
+sweetkiss,Sweet Kiss,186,fairy,status,,75,Causes the target to become confused.,2
+sweetscent,Sweet Scent,230,normal,status,,100,Lowers the foe(s) evasiveness by 2.,2
+swift,Swift,129,normal,special,60,,This move does not check accuracy. Hits foes.,1
+switcheroo,Switcheroo,415,dark,status,,100,User switches its held item with the target's.,4
+swordsdance,Swords Dance,14,normal,status,,,Raises the user's Attack by 2.,1
+synthesis,Synthesis,235,grass,status,,,Heals the user by a weather-dependent amount.,2
+syrupbomb,Syrup Bomb,903,grass,special,60,90,Target's Speed is lowered by 1 stage for 3 turns.,9
+tachyoncutter,Tachyon Cutter,911,steel,special,50,,Hits twice. This move does not check accuracy.,9
+tackle,Tackle,33,normal,physical,40,100,No additional effect.,1
+tailglow,Tail Glow,294,bug,status,,,Raises the user's Sp. Atk by 3.,3
+tailslap,Tail Slap,541,normal,physical,25,85,Hits 2-5 times in one turn.,5
+tailwhip,Tail Whip,39,normal,status,,100,Lowers the foe(s) Defense by 1.,1
+tailwind,Tailwind,366,flying,status,,,"For 4 turns, allies' Speed is doubled.",4
+takedown,Take Down,36,normal,physical,90,85,Has 1/4 recoil.,1
+takeheart,Take Heart,850,psychic,status,,,"Cures user's status, raises Sp. Atk, Sp. Def by 1.",9
+tarshot,Tar Shot,749,rock,status,,100,Target gets -1 Spe and becomes weaker to Fire.,8
+taunt,Taunt,269,dark,status,,100,Target can't use status moves its next 3 turns.,3
+tearfullook,Tearful Look,715,normal,status,,,Lowers the target's Attack and Sp. Atk by 1.,7
+teatime,Teatime,752,normal,status,,,All active Pokemon consume held Berries.,8
+teeterdance,Teeter Dance,298,normal,status,,100,Confuses adjacent Pokemon.,3
+teleport,Teleport,100,psychic,status,,,User switches out.,1
+temperflare,Temper Flare,915,fire,physical,75,100,Power doubles if the user's last move failed.,9
+terablast,Tera Blast,851,normal,special,80,100,"If Terastallized: Phys. if Atk > SpA, type = Tera.",9
+terastarstorm,Tera Starstorm,906,normal,special,120,100,"Terapagos-Stellar: Stellar type, hits both foes.",9
+terrainpulse,Terrain Pulse,805,normal,special,50,100,"User on terrain: power doubles, type varies.",8
+thief,Thief,168,dark,physical,60,100,"If the user has no item, it steals the target's.",2
+thrash,Thrash,37,normal,physical,120,100,Lasts 2-3 turns. Confuses the user afterwards.,1
+throatchop,Throat Chop,675,dark,physical,80,100,"For 2 turns, the target cannot use sound moves.",7
+thunder,Thunder,87,electric,special,110,70,30% chance to paralyze. Can't miss in rain.,1
+thunderbolt,Thunderbolt,85,electric,special,90,100,10% chance to paralyze the target.,1
+thundercage,Thunder Cage,819,electric,special,80,90,Traps and damages the target for 4-5 turns.,8
+thunderclap,Thunderclap,909,electric,special,70,100,Usually goes first. Fails if target is not attacking.,9
+thunderfang,Thunder Fang,422,electric,physical,65,95,10% chance to paralyze. 10% chance to flinch.,4
+thunderouskick,Thunderous Kick,823,fighting,physical,90,100,100% chance to lower the target's Defense by 1.,8
+thunderpunch,Thunder Punch,9,electric,physical,75,100,10% chance to paralyze the target.,1
+thundershock,Thunder Shock,84,electric,special,40,100,10% chance to paralyze the target.,1
+thunderwave,Thunder Wave,86,electric,status,,90,Paralyzes the target.,1
+tickle,Tickle,321,normal,status,,100,Lowers the target's Attack and Defense by 1.,3
+tidyup,Tidy Up,882,normal,status,,,"User +1 Atk, Spe. Clears all substitutes/hazards.",9
+topsyturvy,Topsy-Turvy,576,dark,status,,,Inverts the target's stat stages.,6
+torchsong,Torch Song,871,fire,special,80,100,100% chance to raise the user's Sp. Atk by 1.,9
+torment,Torment,259,dark,status,,100,Target can't select the same move twice in a row.,3
+toxic,Toxic,92,poison,status,,90,Badly poisons the target. Poison types can't miss.,1
+toxicspikes,Toxic Spikes,390,poison,status,,,Poisons grounded foes on switch-in. Max 2 layers.,4
+toxicthread,Toxic Thread,672,poison,status,,100,Lowers the target's Speed by 2 and poisons it.,7
+trailblaze,Trailblaze,885,grass,physical,50,100,100% chance to raise the user's Speed by 1.,9
+transform,Transform,144,normal,status,,,"Copies target's stats, moves, types, and Ability.",1
+triattack,Tri Attack,161,normal,special,80,100,20% chance to paralyze or burn or freeze target.,1
+trick,Trick,271,psychic,status,,100,User switches its held item with the target's.,3
+trickortreat,Trick-or-Treat,567,ghost,status,,100,Adds Ghost to the target's type(s).,6
+trickroom,Trick Room,433,psychic,status,,,"Goes last. For 5 turns, turn order is reversed.",4
+triplearrows,Triple Arrows,843,fighting,physical,90,100,"High crit. Target: 50% -1 Defense, 30% flinch.",9
+tripleaxel,Triple Axel,813,ice,physical,20,90,"Hits 3 times. Each hit can miss, but power rises.",8
+tripledive,Triple Dive,865,water,physical,30,95,Hits 3 times.,9
+triplekick,Triple Kick,167,fighting,physical,10,90,"Hits 3 times. Each hit can miss, but power rises.",2
+tropkick,Trop Kick,688,grass,physical,85,100,100% chance to lower the target's Attack by 1.,7
+twinbeam,Twin Beam,888,psychic,special,40,100,Hits 2 times in one turn.,9
+twister,Twister,239,dragon,special,40,100,20% chance to make the foe(s) flinch.,2
+upperhand,Upper Hand,918,fighting,physical,65,100,100% flinch. Fails unless target using priority attack.,9
+uproar,Uproar,253,normal,special,90,100,Lasts 3 turns. Active Pokemon cannot fall asleep.,3
+uturn,U-turn,369,bug,physical,70,100,User switches out after damaging the target.,4
+vacuumwave,Vacuum Wave,410,fighting,special,40,100,Usually goes first.,4
+venoshock,Venoshock,474,poison,special,65,100,Power doubles if the target is poisoned.,5
+victorydance,Victory Dance,837,fighting,status,,,"Raises the user's Attack, Defense, Speed by 1.",9
+vinewhip,Vine Whip,22,grass,physical,45,100,No additional effect.,1
+visegrip,Vise Grip,11,normal,physical,55,100,No additional effect.,1
+voltswitch,Volt Switch,521,electric,special,70,100,User switches out after damaging the target.,5
+volttackle,Volt Tackle,344,electric,physical,120,100,Has 33% recoil. 10% chance to paralyze target.,3
+waterfall,Waterfall,127,water,physical,80,100,20% chance to make the target flinch.,1
+watergun,Water Gun,55,water,special,40,100,No additional effect.,1
+waterpledge,Water Pledge,518,water,special,80,100,Use with Grass or Fire Pledge for added effect.,5
+waterpulse,Water Pulse,352,water,special,60,100,20% chance to confuse the target.,3
+watershuriken,Water Shuriken,594,water,special,15,100,Usually goes first. Hits 2-5 times in one turn.,6
+waterspout,Water Spout,323,water,special,150,100,Less power as user's HP decreases. Hits foe(s).,3
+wavecrash,Wave Crash,834,water,physical,120,100,Has 33% recoil.,9
+weatherball,Weather Ball,311,normal,special,50,100,Power doubles and type varies in each weather.,3
+whirlpool,Whirlpool,250,water,special,35,85,Traps and damages the target for 4-5 turns.,2
+whirlwind,Whirlwind,18,normal,status,,,Forces the target to switch to a random ally.,1
+wickedblow,Wicked Blow,817,dark,physical,75,100,Always results in a critical hit.,8
+wideguard,Wide Guard,469,rock,status,,,Protects allies from multi-target moves this turn.,5
+wildboltstorm,Wildbolt Storm,847,electric,special,100,80,20% chance to paralyze foe(s). Rain: can't miss.,9
+wildcharge,Wild Charge,528,electric,physical,90,100,Has 1/4 recoil.,5
+willowisp,Will-O-Wisp,261,fire,status,,85,Burns the target.,3
+wingattack,Wing Attack,17,flying,physical,60,100,No additional effect.,1
+wish,Wish,273,normal,status,,,"Next turn, 50% of the user's max HP is restored.",3
+withdraw,Withdraw,110,water,status,,,Raises the user's Defense by 1.,1
+wonderroom,Wonder Room,472,psychic,status,,,"For 5 turns, all Defense and Sp. Def stats switch.",5
+woodhammer,Wood Hammer,452,grass,physical,120,100,Has 33% recoil.,4
+workup,Work Up,526,normal,status,,,Raises the user's Attack and Sp. Atk by 1.,5
+worryseed,Worry Seed,388,grass,status,,100,The target's Ability becomes Insomnia.,4
+wrap,Wrap,35,normal,physical,15,90,Traps and damages the target for 4-5 turns.,1
+xscissor,X-Scissor,404,bug,physical,80,100,No additional effect.,4
+yawn,Yawn,281,normal,status,,,Puts the target to sleep after 1 turn.,3
+zapcannon,Zap Cannon,192,electric,special,120,50,100% chance to paralyze the target.,2
+zenheadbutt,Zen Headbutt,428,psychic,physical,80,90,20% chance to make the target flinch.,4
+zingzap,Zing Zap,716,electric,physical,80,100,30% chance to make the target flinch.,7
