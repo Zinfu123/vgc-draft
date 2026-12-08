@@ -52,16 +52,31 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
                 'isSiteAdmin' => $request->user()?->can('site-admin') ?? false,
             ],
-            'ziggy' => [
-                ...(new Ziggy)->toArray(),
-                'location' => $request->url(),
-            ],
+            'ziggy' => fn (): array => $this->ziggyProps($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'awsUrl' => config('filesystems.disks.s3.url'),
             'feedbackUrl' => config('app.feedback_url'),
             'notifications' => fn () => $request->user()
                 ? app(GetNotificationDataAction::class)($request->user())
                 : null,
+        ];
+    }
+
+    /**
+     * The route list is already on the page through the @routes Blade directive, so only the
+     * current location is sent on every visit. SSR has no @routes script and still needs the routes.
+     *
+     * @return array<string, mixed>
+     */
+    private function ziggyProps(Request $request): array
+    {
+        if (! config('inertia.ssr.enabled')) {
+            return ['location' => $request->url()];
+        }
+
+        return [
+            ...(new Ziggy)->toArray(),
+            'location' => $request->url(),
         ];
     }
 }

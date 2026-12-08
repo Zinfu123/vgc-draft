@@ -56,3 +56,22 @@ it('shares no feedback link when none is configured', function () {
         ->get(route('dashboard'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('feedbackUrl', null));
 });
+
+it('shares only the current location in the ziggy prop because @routes already holds the route list', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ziggy', ['location' => route('dashboard')])
+        );
+});
+
+it('still shares the full route list to ziggy when SSR is enabled', function () {
+    config(['inertia.ssr.enabled' => true]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('ziggy.routes')
+            ->where('ziggy.location', route('dashboard'))
+        );
+});

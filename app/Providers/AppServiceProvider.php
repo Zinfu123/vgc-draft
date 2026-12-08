@@ -50,8 +50,11 @@ use App\Modules\Teams\Services\TeamOperationsService;
 use App\Modules\Trade\Services\TradeOperationsService;
 use App\Policies\LeaguePolicy;
 use App\Support\CleanupInvalidViteHotFile;
+use App\Support\RequestQueryStats;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -65,6 +68,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ModuleAuditRegistry::class);
+        $this->app->scoped(RequestQueryStats::class);
         $this->app->singleton(ShowdownFormatter::class, ShowdownFormatterService::class);
         $this->app->singleton(PokedexPages::class, PokedexPagesService::class);
         $this->app->singleton(DraftOperations::class, DraftOperationsService::class);
@@ -104,6 +108,8 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Model::automaticallyEagerLoadRelationships();
+
+        DB::listen(fn (QueryExecuted $query) => $this->app->make(RequestQueryStats::class)->record($query->time));
 
         Gate::policy(League::class, LeaguePolicy::class);
 
