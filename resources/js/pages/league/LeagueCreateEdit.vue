@@ -111,7 +111,8 @@ const form = useForm({
     ban_enabled: props.ban_enabled,
     bans_per_user: props.bans_per_user,
     minimum_cost_to_ban: props.minimum_cost_to_ban,
-    logo: props.logo as File | null,
+    /** Only a newly chosen file is sent; leaving it empty keeps the current logo. */
+    logo: null as File | null,
     pokemon_generation: props.pokemon_generation,
     regulation: props.regulation,
     discord_webhook_url: props.discord_webhook_url ?? '',
@@ -280,6 +281,13 @@ function goPrevWizardStep(): void {
     }
 }
 
+/** The league's current logo URL (from the league shell), shown while editing. */
+const currentLogoUrl = computed(() => {
+    const logo = (props.leagueShell?.league as { logo?: string | null } | undefined)?.logo;
+
+    return logo && logo.trim() !== '' ? logo : null;
+});
+
 const submit = () => {
     const roundCount = form.enforce_round_count ? form.round_count : 1;
     form.transform((data) => ({
@@ -353,6 +361,12 @@ const submit = () => {
                             </div>
                             <div class="grid gap-2">
                                 <Label for="logo">League logo (optional)</Label>
+                                <div v-if="currentLogoUrl" class="flex items-center gap-3 rounded-lg border border-border/80 bg-muted/30 p-2">
+                                    <img :src="currentLogoUrl" alt="Current league logo" class="size-12 rounded-md object-cover" />
+                                    <p class="text-xs text-muted-foreground">
+                                        Current logo. Leave the field empty to keep it; choosing a new image replaces it.
+                                    </p>
+                                </div>
                                 <Input
                                     id="logo"
                                     type="file"
