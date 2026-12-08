@@ -1,62 +1,35 @@
 <script setup lang="ts">
+import CoverageDefensiveTable from '@/components/coverage/CoverageDefensiveTable.vue';
+import CoverageMatchupGrid from '@/components/coverage/CoverageMatchupGrid.vue';
+import CoverageSummary from '@/components/coverage/CoverageSummary.vue';
+import CoverageTeamPanel from '@/components/coverage/CoverageTeamPanel.vue';
+import {
+    type CoverageSlot,
+    displayName,
+    emptySlot,
+    filledSlots,
+    type LearnsetRow,
+    type LoadedRoster,
+    type MoveIdTuple,
+    moveKey,
+    type MyTeamRow,
+    type PokedexHit,
+    type RosterMon,
+    type Side,
+    type VersionGroupRow,
+} from '@/components/coverage/coverageTypes';
+import EmptyState from '@/components/EmptyState.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { multiplier, normalizeTypeName, TYPE_ORDER } from '@/lib/typeEffectiveness';
+import { TYPE_ORDER } from '@/lib/typeEffectiveness';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { Shield } from 'lucide-vue-next';
+import { computed, onMounted, ref, watch } from 'vue';
 
 const STORAGE_KEY = 'vgc-team-coverage-planner-v1';
-
-interface VersionGroupRow {
-    id: number;
-    slug: string;
-    name: string;
-    generation: number;
-    sort_order: number;
-}
-
-interface MyTeamRow {
-    id: number;
-    name: string;
-    league_id: number;
-    league_name: string;
-}
-
-interface LearnsetRow {
-    move_id?: number | null;
-    move_slug?: string | null;
-    move_name: string;
-    method?: string | null;
-    level?: number | null;
-    type_slug?: string | null;
-    damage_class?: string | null;
-    power?: number | null;
-    accuracy?: number | null;
-    ailment_name?: string | null;
-}
-
-function moveKey(r: LearnsetRow): string {
-    return r.move_slug ?? (r.move_id != null ? String(r.move_id) : r.move_name);
-}
-
-interface PokedexHit {
-    id: number;
-    name: string;
-    sprite_url: string;
-    type1: string;
-    type2: string | null;
-}
-
-interface Paginator<T> {
-    data: T[];
-    current_page: number;
-    last_page: number;
-}
 
 const props = defineProps<{
     versionGroups: VersionGroupRow[];
@@ -66,557 +39,384 @@ const props = defineProps<{
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Home', href: '/dashboard' },
     { title: 'Team coverage', href: '/team-coverage' },
 ];
 
-function xsrfToken(): string {
-    const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+const typeOptions = computed(() => (props.typeOrder.length ? props.typeOrder : [...TYPE_ORDER]));
 
-    return m ? decodeURIComponent(m[1]) : '';
+const selectedVersionSlug = ref(props.defaultVersionSlug);
+const allySlots = ref<CoverageSlot[]>(Array.from({ length: 6 }, emptySlot));
+const enemySlots = ref<CoverageSlot[]>(Array.from({ length: 6 }, emptySlot));
+const myTeamId = ref<number | ''>('');
+const opponentId = ref<number | ''>('');
+const myRoster = ref<LoadedRoster | null>(null);
+const opponentRoster = ref<LoadedRoster | null>(null);
+const loadingSide = ref<Side | null>(null);
+const activeAlly = ref<number | null>(null);
+const activeEnemy = ref<number | null>(null);
+const view = ref<'defense' | 'offense' | 'threats'>('defense');
+const restoring = ref(true);
+
+const selectedTeam = computed(() => props.myTeams.find((t) => t.id === myTeamId.value) ?? null);
+const opponentOptions = computed(() => selectedTeam.value?.opponents ?? []);
+
+const team = computed(() => filledSlots(allySlots.value));
+const opponents = computed(() => filledSlots(enemySlots.value));
+
+function slotsFor(side: Side) {
+    return side === 'ally' ? allySlots : enemySlots;
 }
 
-type MoveIdTuple = [string | null, string | null, string | null, string | null];
+async function jsonGet<T>(url: string): Promise<T | null> {
+    const res = await fetch(url, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
 
-interface SlotBase {
+    return res.ok ? ((await res.json()) as T) : null;
+}
+
+/** Loads the learnset for the current version; keeps picked moves that still exist there. */
+async function loadLearnset(side: Side, index: number): Promise<void> {
+    const slot = slotsFor(side).value[index];
+    const dexId = slot.pokedexId;
+    if (!dexId) {
+        return;
+    }
+    slot.loadingLearnset = true;
+    try {
+        const body = await jsonGet<{ learnset: LearnsetRow[]; game: { type1: string | null; type2: string | null } | null }>(
+            route('team-coverage.learnset', { pokedex: dexId }) + '?game=' + encodeURIComponent(selectedVersionSlug.value),
+        );
+        const current = slotsFor(side).value[index];
+        if (!body || current.pokedexId !== dexId) {
+            return;
+        }
+        if (body.game?.type1) {
+            current.type1 = body.game.type1;
+            current.type2 = body.game.type2 ?? '';
+        }
+        current.learnset = Array.isArray(body.learnset) ? body.learnset : [];
+        const known = new Set(current.learnset.map(moveKey));
+        current.moveIds = current.moveIds.map((id) => (id !== null && known.has(id) ? id : null)) as MoveIdTuple;
+    } finally {
+        slotsFor(side).value[index].loadingLearnset = false;
+    }
+}
+
+function fillSlot(side: Side, index: number, mon: { pokedexId: number; name: string; spriteUrl: string | null; type1: string; type2: string }): void {
+    const slot = emptySlot();
+    slot.pokedexId = mon.pokedexId;
+    slot.label = displayName(mon.name);
+    slot.spriteUrl = mon.spriteUrl;
+    slot.type1 = mon.type1;
+    slot.type2 = mon.type2;
+    slotsFor(side).value[index] = slot;
+    void loadLearnset(side, index);
+}
+
+function onPick(side: Side, index: number, hit: PokedexHit): void {
+    fillSlot(side, index, { pokedexId: hit.id, name: hit.name, spriteUrl: hit.sprite_url, type1: hit.type1, type2: hit.type2 ?? '' });
+}
+
+function onRemove(side: Side, index: number): void {
+    slotsFor(side).value[index] = emptySlot();
+}
+
+function onTera(side: Side, index: number, type: string): void {
+    slotsFor(side).value[index].teraType = type;
+}
+
+function onToggleMove(index: number, key: string): void {
+    const slot = allySlots.value[index];
+    const at = slot.moveIds.indexOf(key);
+    if (at >= 0) {
+        slot.moveIds[at] = null;
+
+        return;
+    }
+    const free = slot.moveIds.indexOf(null);
+    if (free >= 0) {
+        slot.moveIds[free] = key;
+    }
+}
+
+function onToggleRoster(side: Side, mon: RosterMon): void {
+    if (mon.pokedex_id === null) {
+        return;
+    }
+    const slots = slotsFor(side).value;
+    const existing = slots.findIndex((s) => s.pokedexId === mon.pokedex_id);
+    if (existing >= 0) {
+        slots[existing] = emptySlot();
+
+        return;
+    }
+    const free = slots.findIndex((s) => s.pokedexId === null);
+    if (free >= 0) {
+        fillSlot(side, free, {
+            pokedexId: mon.pokedex_id,
+            name: mon.name,
+            spriteUrl: mon.sprite_url,
+            type1: mon.type1 ?? '',
+            type2: mon.type2 ?? '',
+        });
+    }
+}
+
+interface RosterResponse {
+    team_id: number;
+    team_name?: string;
+    version_group_slug: string;
+    slots: RosterMon[];
+}
+
+/** Loads a drafted roster into the tray; fills the slots with the first six when `fill` is true. */
+async function loadRoster(side: Side, teamId: number, fill: boolean): Promise<void> {
+    loadingSide.value = side;
+    try {
+        const body = await jsonGet<RosterResponse>(route('team-coverage.roster', { team: teamId }));
+        if (!body) {
+            return;
+        }
+        const loaded: LoadedRoster = { teamId, teamName: body.team_name ?? '', mons: body.slots.filter((s) => s.pokedex_id !== null) };
+        if (side === 'ally') {
+            myRoster.value = loaded;
+            if (body.version_group_slug) {
+                selectedVersionSlug.value = body.version_group_slug;
+            }
+        } else {
+            opponentRoster.value = loaded;
+        }
+        if (fill) {
+            const slots = slotsFor(side);
+            slots.value = Array.from({ length: 6 }, emptySlot);
+            loaded.mons
+                .slice(0, 6)
+                .forEach((mon, i) =>
+                    fillSlot(side, i, {
+                        pokedexId: mon.pokedex_id!,
+                        name: mon.name,
+                        spriteUrl: mon.sprite_url,
+                        type1: mon.type1 ?? '',
+                        type2: mon.type2 ?? '',
+                    }),
+                );
+        }
+    } finally {
+        loadingSide.value = null;
+    }
+}
+
+function onMyTeamChange(): void {
+    opponentId.value = '';
+    opponentRoster.value = null;
+    activeAlly.value = null;
+    if (myTeamId.value === '') {
+        myRoster.value = null;
+
+        return;
+    }
+    void loadRoster('ally', myTeamId.value, true);
+}
+
+function onOpponentChange(): void {
+    activeEnemy.value = null;
+    if (opponentId.value === '') {
+        opponentRoster.value = null;
+
+        return;
+    }
+    view.value = 'offense';
+    void loadRoster('enemy', opponentId.value, true);
+}
+
+function clearAll(): void {
+    allySlots.value = Array.from({ length: 6 }, emptySlot);
+    enemySlots.value = Array.from({ length: 6 }, emptySlot);
+    myTeamId.value = '';
+    opponentId.value = '';
+    myRoster.value = null;
+    opponentRoster.value = null;
+    activeAlly.value = null;
+    activeEnemy.value = null;
+}
+
+interface PersistedSlot {
     pokedexId: number | null;
     label: string;
     spriteUrl: string | null;
     type1: string;
     type2: string;
     teraType: string;
-    search: string;
-    suggestionsOpen: boolean;
-    suggestions: PokedexHit[];
-}
-
-interface AllySlot extends SlotBase {
-    learnset: LearnsetRow[];
-    moveIds: MoveIdTuple;
-    loadingLearnset: boolean;
-}
-
-type EnemySlot = SlotBase;
-
-function emptyAllySlot(): AllySlot {
-    return {
-        pokedexId: null,
-        label: '',
-        spriteUrl: null,
-        type1: '',
-        type2: '',
-        teraType: '',
-        search: '',
-        suggestionsOpen: false,
-        suggestions: [],
-        learnset: [],
-        moveIds: [null, null, null, null],
-        loadingLearnset: false,
-    };
-}
-
-function emptyEnemySlot(): EnemySlot {
-    return {
-        pokedexId: null,
-        label: '',
-        spriteUrl: null,
-        type1: '',
-        type2: '',
-        teraType: '',
-        search: '',
-        suggestionsOpen: false,
-        suggestions: [],
-    };
-}
-
-const selectedVersionSlug = ref(props.defaultVersionSlug);
-const allySlots = ref<AllySlot[]>(Array.from({ length: 6 }, emptyAllySlot));
-const enemySlots = ref<EnemySlot[]>(Array.from({ length: 6 }, emptyEnemySlot));
-const importTeamId = ref<number | ''>('');
-const rosterLoading = ref(false);
-const searchTimers = new Map<string, ReturnType<typeof setTimeout>>();
-
-const typeOptions = computed(() => (props.typeOrder.length ? props.typeOrder : [...TYPE_ORDER]));
-
-type DefensiveCellKind = 'neutral' | 'weak2' | 'weak4' | 'resistHalf' | 'resistQuarter' | 'immune';
-
-interface DefensiveCell {
-    kind: DefensiveCellKind;
-    display: string;
-    mult: number;
-}
-
-function defensiveCellForMultiplier(m: number): DefensiveCell {
-    if (m === 0) {
-        return { kind: 'immune', display: 'immune', mult: m };
-    }
-    if (Math.abs(m - 4) < 1e-6) {
-        return { kind: 'weak4', display: '4x', mult: 4 };
-    }
-    if (Math.abs(m - 2) < 1e-6) {
-        return { kind: 'weak2', display: '2x', mult: 2 };
-    }
-    if (Math.abs(m - 0.25) < 1e-6) {
-        return { kind: 'resistQuarter', display: '¼', mult: 0.25 };
-    }
-    if (Math.abs(m - 0.5) < 1e-6) {
-        return { kind: 'resistHalf', display: '½', mult: 0.5 };
-    }
-    if (m > 1) {
-        return { kind: 'weak2', display: `${m}×`, mult: m };
-    }
-    if (m < 1) {
-        return { kind: 'resistHalf', display: `${m}×`, mult: m };
-    }
-
-    return { kind: 'neutral', display: '', mult: 1 };
-}
-
-/** Ally slots with typings — one column per Pokémon in the defensive table. */
-const defensiveAllyColumns = computed(() => allySlots.value.map((slot, index) => ({ slot, index })).filter(({ slot }) => slot.type1.trim() !== ''));
-
-const defensiveRows = computed(() => {
-    const cols = defensiveAllyColumns.value;
-
-    return typeOptions.value.map((attack) => {
-        const cells = cols.map(({ slot }) => {
-            const m = multiplier(attack, slot.type1, slot.type2 || null, slot.teraType || null);
-
-            return defensiveCellForMultiplier(m);
-        });
-
-        const totalWeak = cells.filter((c) => c.kind === 'weak2' || c.kind === 'weak4').length;
-        const totalResist = cells.filter((c) => c.kind === 'resistHalf' || c.kind === 'resistQuarter' || c.kind === 'immune').length;
-
-        return {
-            attack,
-            cells,
-            totalWeak,
-            totalResist,
-        };
-    });
-});
-
-function totalWeakCellStyle(count: number, max: number): Record<string, string> {
-    if (count <= 0 || max <= 0) {
-        return {};
-    }
-    const step = Math.min(count, max);
-    const t = max <= 1 ? 1 : (step - 1) / (max - 1);
-    const L = 0.58 - t * 0.26;
-    const C = 0.12 + t * 0.1;
-    const alpha = 0.38 + t * 0.42;
-
-    return {
-        backgroundColor: `oklch(${L.toFixed(3)} ${C.toFixed(3)} 25 / ${alpha.toFixed(3)})`,
-    };
-}
-
-function totalResistCellStyle(count: number, max: number): Record<string, string> {
-    if (count <= 0 || max <= 0) {
-        return {};
-    }
-    const step = Math.min(count, max);
-    const t = max <= 1 ? 1 : (step - 1) / (max - 1);
-    const L = 0.52 - t * 0.22;
-    const C = 0.1 + t * 0.08;
-    const alpha = 0.38 + t * 0.42;
-
-    return {
-        backgroundColor: `oklch(${L.toFixed(3)} ${C.toFixed(3)} 150 / ${alpha.toFixed(3)})`,
-    };
-}
-
-function damagingLearnsetRows(rows: LearnsetRow[]): LearnsetRow[] {
-    return rows.filter(
-        (r) => (r.damage_class === 'physical' || r.damage_class === 'special') && r.type_slug && normalizeTypeName(String(r.type_slug)),
-    );
-}
-
-async function jsonFetch(url: string): Promise<Response> {
-    return fetch(url, {
-        credentials: 'same-origin',
-        headers: {
-            Accept: 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': xsrfToken(),
-        },
-    });
-}
-
-function scheduleSearch(side: 'ally' | 'enemy', index: number): void {
-    const key = `${side}-${index}`;
-    const prev = searchTimers.get(key);
-    if (prev) {
-        clearTimeout(prev);
-    }
-    const timer = setTimeout(() => {
-        void runSearch(side, index);
-        searchTimers.delete(key);
-    }, 120);
-    searchTimers.set(key, timer);
-}
-
-async function runSearch(side: 'ally' | 'enemy', index: number): Promise<void> {
-    const slot = side === 'ally' ? allySlots.value[index] : enemySlots.value[index];
-    const q = slot.search.trim();
-    if (q.length < 2) {
-        slot.suggestions = [];
-        slot.suggestionsOpen = false;
-
-        return;
-    }
-
-    const params = new URLSearchParams({ search: q, per_page: '24' });
-    const url = route('team-coverage.pokedex-search') + '?' + params.toString();
-    const res = await jsonFetch(url);
-    if (!res.ok) {
-        slot.suggestions = [];
-
-        return;
-    }
-    const body = (await res.json()) as Paginator<PokedexHit>;
-    slot.suggestions = body.data ?? [];
-    slot.suggestionsOpen = slot.suggestions.length > 0;
-}
-
-async function loadLearnset(side: 'ally' | 'enemy', index: number): Promise<void> {
-    const slot = side === 'ally' ? allySlots.value[index] : enemySlots.value[index];
-    if (!slot.pokedexId) {
-        return;
-    }
-    if (side === 'ally') {
-        allySlots.value[index].loadingLearnset = true;
-    }
-    try {
-        const url = route('team-coverage.learnset', { pokedex: slot.pokedexId }) + '?game=' + encodeURIComponent(selectedVersionSlug.value);
-        const res = await jsonFetch(url);
-        if (!res.ok) {
-            return;
-        }
-        const body = (await res.json()) as {
-            learnset: LearnsetRow[];
-            game: { type1: string | null; type2: string | null } | null;
-        };
-
-        if (body.game?.type1) {
-            slot.type1 = body.game.type1;
-            slot.type2 = body.game.type2 ?? '';
-        }
-
-        if (side === 'ally') {
-            allySlots.value[index].learnset = Array.isArray(body.learnset) ? body.learnset : [];
-            allySlots.value[index].moveIds = [null, null, null, null];
-        }
-    } finally {
-        if (side === 'ally') {
-            allySlots.value[index].loadingLearnset = false;
-        }
-    }
-}
-
-async function pickSuggestion(side: 'ally' | 'enemy', index: number, hit: PokedexHit): Promise<void> {
-    const slot = side === 'ally' ? allySlots.value[index] : enemySlots.value[index];
-    slot.pokedexId = hit.id;
-    slot.label = hit.name;
-    slot.spriteUrl = hit.sprite_url;
-    slot.type1 = hit.type1;
-    slot.type2 = hit.type2 ?? '';
-    slot.search = hit.name;
-    slot.suggestionsOpen = false;
-    slot.suggestions = [];
-
-    if (side === 'ally') {
-        allySlots.value[index].learnset = [];
-        allySlots.value[index].moveIds = [null, null, null, null];
-        await loadLearnset(side, index);
-    } else {
-        await loadLearnset(side, index);
-    }
-}
-
-function clearSlot(side: 'ally' | 'enemy', index: number): void {
-    if (side === 'ally') {
-        allySlots.value[index] = emptyAllySlot();
-    } else {
-        enemySlots.value[index] = emptyEnemySlot();
-    }
-}
-
-function clearAll(): void {
-    allySlots.value = Array.from({ length: 6 }, emptyAllySlot);
-    enemySlots.value = Array.from({ length: 6 }, emptyEnemySlot);
-}
-
-async function loadRoster(): Promise<void> {
-    if (importTeamId.value === '') {
-        return;
-    }
-    rosterLoading.value = true;
-    try {
-        const url = route('team-coverage.roster', { team: importTeamId.value });
-        const res = await jsonFetch(url);
-        if (!res.ok) {
-            return;
-        }
-        const body = (await res.json()) as {
-            version_group_slug: string;
-            slots: { pokedex_id: number | null; name: string; sprite_url: string | null; type1: string | null; type2: string | null }[];
-        };
-
-        if (body.version_group_slug) {
-            selectedVersionSlug.value = body.version_group_slug;
-        }
-
-        await nextTick();
-
-        for (let i = 0; i < 6; i++) {
-            const s = body.slots[i];
-            if (!s?.pokedex_id) {
-                allySlots.value[i] = emptyAllySlot();
-                continue;
-            }
-            const slot = allySlots.value[i];
-            slot.pokedexId = s.pokedex_id;
-            slot.label = s.name;
-            slot.spriteUrl = s.sprite_url;
-            slot.type1 = s.type1 ?? '';
-            slot.type2 = s.type2 ?? '';
-            slot.teraType = '';
-            slot.search = s.name;
-            slot.learnset = [];
-            slot.moveIds = [null, null, null, null];
-            await loadLearnset('ally', i);
-        }
-    } finally {
-        rosterLoading.value = false;
-    }
+    moveIds?: MoveIdTuple;
 }
 
 interface PersistShape {
     v: 1;
     versionSlug: string;
-    ally: {
-        pokedexId: number | null;
-        label: string;
-        spriteUrl: string | null;
-        type1: string;
-        type2: string;
-        teraType: string;
-        moveIds: MoveIdTuple;
-    }[];
-    enemy: { pokedexId: number | null; label: string; spriteUrl: string | null; type1: string; type2: string; teraType: string }[];
+    myTeamId?: number | '';
+    opponentId?: number | '';
+    ally: PersistedSlot[];
+    enemy: PersistedSlot[];
+}
+
+function toPersisted(s: CoverageSlot): PersistedSlot {
+    return {
+        pokedexId: s.pokedexId,
+        label: s.label,
+        spriteUrl: s.spriteUrl,
+        type1: s.type1,
+        type2: s.type2,
+        teraType: s.teraType,
+        moveIds: [...s.moveIds] as MoveIdTuple,
+    };
 }
 
 function persist(): void {
     const data: PersistShape = {
         v: 1,
         versionSlug: selectedVersionSlug.value,
-        ally: allySlots.value.map((s) => ({
-            pokedexId: s.pokedexId,
-            label: s.label,
-            spriteUrl: s.spriteUrl,
-            type1: s.type1,
-            type2: s.type2,
-            teraType: s.teraType,
-            moveIds: [...s.moveIds] as MoveIdTuple,
-        })),
-        enemy: enemySlots.value.map((s) => ({
-            pokedexId: s.pokedexId,
-            label: s.label,
-            spriteUrl: s.spriteUrl,
-            type1: s.type1,
-            type2: s.type2,
-            teraType: s.teraType,
-        })),
+        myTeamId: myTeamId.value,
+        opponentId: opponentId.value,
+        ally: allySlots.value.map(toPersisted),
+        enemy: enemySlots.value.map(toPersisted),
     };
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {
-        /* ignore */
+        /* storage full or blocked */
     }
 }
 
+function fromPersisted(p: PersistedSlot | undefined): CoverageSlot {
+    const slot = emptySlot();
+    if (!p?.pokedexId) {
+        return slot;
+    }
+    slot.pokedexId = p.pokedexId;
+    slot.label = displayName(p.label ?? '');
+    slot.spriteUrl = p.spriteUrl ?? null;
+    slot.type1 = p.type1 ?? '';
+    slot.type2 = p.type2 ?? '';
+    slot.teraType = p.teraType ?? '';
+    slot.moveIds = p.moveIds ?? [null, null, null, null];
+
+    return slot;
+}
+
+function readStored(): PersistShape | null {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const data = raw ? (JSON.parse(raw) as PersistShape) : null;
+
+        return data && data.v === 1 && Array.isArray(data.ally) && Array.isArray(data.enemy) ? data : null;
+    } catch {
+        return null;
+    }
+}
+
+function isMyTeam(id: number): boolean {
+    return props.myTeams.some((t) => t.id === id);
+}
+
+function isOpponentOf(teamId: number, id: number): boolean {
+    return props.myTeams.find((t) => t.id === teamId)?.opponents.some((o) => o.id === id) ?? false;
+}
+
+/** `?team=` and `?opponent=` (from Match prep) win over the saved planner. */
 async function restore(): Promise<void> {
-    let raw: string | null = null;
-    try {
-        raw = localStorage.getItem(STORAGE_KEY);
-    } catch {
-        return;
-    }
-    if (!raw) {
-        return;
-    }
-    let data: PersistShape;
-    try {
-        data = JSON.parse(raw) as PersistShape;
-    } catch {
-        return;
-    }
-    if (data.v !== 1 || !Array.isArray(data.ally) || !Array.isArray(data.enemy)) {
+    const params = new URLSearchParams(window.location.search);
+    const linkedTeam = Number(params.get('team'));
+    const linkedOpponent = Number(params.get('opponent'));
+
+    if (linkedTeam && isMyTeam(linkedTeam)) {
+        myTeamId.value = linkedTeam;
+        await loadRoster('ally', linkedTeam, true);
+        if (linkedOpponent && isOpponentOf(linkedTeam, linkedOpponent)) {
+            opponentId.value = linkedOpponent;
+            view.value = 'offense';
+            await loadRoster('enemy', linkedOpponent, true);
+        }
+
         return;
     }
 
-    if (data.versionSlug) {
+    const data = readStored();
+    if (!data) {
+        return;
+    }
+    if (data.versionSlug && props.versionGroups.some((g) => g.slug === data.versionSlug)) {
         selectedVersionSlug.value = data.versionSlug;
     }
+    allySlots.value = Array.from({ length: 6 }, (_, i) => fromPersisted(data.ally[i]));
+    enemySlots.value = Array.from({ length: 6 }, (_, i) => fromPersisted(data.enemy[i]));
 
-    await nextTick();
-
-    for (let i = 0; i < 6; i++) {
-        allySlots.value[i] = emptyAllySlot();
-        const sa = data.ally[i];
-        if (sa?.pokedexId) {
-            allySlots.value[i].pokedexId = sa.pokedexId;
-            allySlots.value[i].label = sa.label ?? '';
-            allySlots.value[i].spriteUrl = sa.spriteUrl ?? null;
-            allySlots.value[i].type1 = sa.type1 ?? '';
-            allySlots.value[i].type2 = sa.type2 ?? '';
-            allySlots.value[i].teraType = sa.teraType ?? '';
-            allySlots.value[i].moveIds = sa.moveIds ?? [null, null, null, null];
-            allySlots.value[i].search = sa.label ?? '';
+    if (typeof data.myTeamId === 'number' && isMyTeam(data.myTeamId)) {
+        myTeamId.value = data.myTeamId;
+        void loadRoster('ally', data.myTeamId, false);
+        if (typeof data.opponentId === 'number' && isOpponentOf(data.myTeamId, data.opponentId)) {
+            opponentId.value = data.opponentId;
+            void loadRoster('enemy', data.opponentId, false);
         }
     }
 
     for (let i = 0; i < 6; i++) {
-        enemySlots.value[i] = emptyEnemySlot();
-        const se = data.enemy[i];
-        if (se?.pokedexId) {
-            enemySlots.value[i].pokedexId = se.pokedexId;
-            enemySlots.value[i].label = se.label ?? '';
-            enemySlots.value[i].spriteUrl = se.spriteUrl ?? null;
-            enemySlots.value[i].type1 = se.type1 ?? '';
-            enemySlots.value[i].type2 = se.type2 ?? '';
-            enemySlots.value[i].teraType = se.teraType ?? '';
-            enemySlots.value[i].search = se.label ?? '';
-        }
-    }
-
-    await nextTick();
-
-    for (let i = 0; i < 6; i++) {
-        if (allySlots.value[i].pokedexId) {
-            await loadLearnset('ally', i);
-            allySlots.value[i].moveIds = data.ally[i]?.moveIds ?? [null, null, null, null];
-        }
-        if (enemySlots.value[i].pokedexId) {
-            await loadLearnset('enemy', i);
-        }
+        void loadLearnset('ally', i);
+        void loadLearnset('enemy', i);
     }
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
-function schedulePersist(): void {
-    if (persistTimer) {
-        clearTimeout(persistTimer);
+watch(
+    [selectedVersionSlug, allySlots, enemySlots, myTeamId, opponentId],
+    () => {
+        if (restoring.value) {
+            return;
+        }
+        if (persistTimer) {
+            clearTimeout(persistTimer);
+        }
+        persistTimer = setTimeout(persist, 400);
+    },
+    { deep: true },
+);
+
+watch(selectedVersionSlug, (next, prev) => {
+    if (restoring.value || next === prev) {
+        return;
     }
-    persistTimer = setTimeout(() => {
-        persist();
-        persistTimer = null;
-    }, 400);
-}
-
-watch([selectedVersionSlug, allySlots, enemySlots], schedulePersist, { deep: true });
-
-watch(selectedVersionSlug, async () => {
     for (let i = 0; i < 6; i++) {
-        if (allySlots.value[i].pokedexId) {
-            await loadLearnset('ally', i);
-        }
-        if (enemySlots.value[i].pokedexId) {
-            await loadLearnset('enemy', i);
-        }
+        void loadLearnset('ally', i);
+        void loadLearnset('enemy', i);
     }
 });
 
-onMounted(() => {
-    void restore();
+onMounted(async () => {
+    try {
+        await restore();
+    } finally {
+        restoring.value = false;
+    }
 });
 
-function moveOptions(slot: AllySlot): LearnsetRow[] {
-    return damagingLearnsetRows(slot.learnset);
-}
+const views = computed(() => [
+    { key: 'defense' as const, label: 'Defensive chart' },
+    { key: 'offense' as const, label: 'Your hits on them' },
+    { key: 'threats' as const, label: 'Their hits on you' },
+]);
 
-function blurSuggestions(side: 'ally' | 'enemy', index: number): void {
-    setTimeout(() => {
-        const slot = side === 'ally' ? allySlots.value[index] : enemySlots.value[index];
-        slot.suggestionsOpen = false;
-    }, 150);
-}
-
-const activeAllyIdx = ref<number | null>(null);
-const activeEnemyIdx = ref<number | null>(null);
-
-const activeAllySlot = computed(() => (activeAllyIdx.value !== null ? allySlots.value[activeAllyIdx.value] : null));
-const activeEnemySlot = computed(() => (activeEnemyIdx.value !== null ? enemySlots.value[activeEnemyIdx.value] : null));
-
-function toggleAllySlot(idx: number): void {
-    activeAllyIdx.value = activeAllyIdx.value === idx ? null : idx;
-}
-
-function toggleEnemySlot(idx: number): void {
-    activeEnemyIdx.value = activeEnemyIdx.value === idx ? null : idx;
-}
-
-function typeBadgeStyle(type: string): Record<string, string> {
-    if (!type.trim()) {
-        return {};
-    }
-
-    return { backgroundColor: `var(--${type.toLowerCase()}type)` };
-}
-
-const offensiveEnemyCols = computed(() => enemySlots.value.filter((e) => e.type1.trim()));
-
-interface OffensiveRow {
-    allyLabel: string;
-    moveName: string;
-    typeSlug: string;
-    cells: DefensiveCell[];
-}
-
-const offensiveRows = computed((): OffensiveRow[] => {
-    const enemyCols = offensiveEnemyCols.value;
-    if (!enemyCols.length) {
-        return [];
-    }
-
-    const rows: OffensiveRow[] = [];
-
-    for (const slot of allySlots.value) {
-        if (!slot.label.trim()) {
-            continue;
-        }
-        for (let mi = 0; mi < 4; mi++) {
-            const mid = slot.moveIds[mi];
-            if (mid === null) {
-                continue;
-            }
-            const mv = slot.learnset.find((r) => moveKey(r) === mid);
-            if (!mv?.type_slug) {
-                continue;
-            }
-            const cells = enemyCols.map((enemy) => {
-                const m = multiplier(String(mv.type_slug), enemy.type1, enemy.type2 || null, enemy.teraType || null);
-
-                return defensiveCellForMultiplier(m);
-            });
-            rows.push({ allyLabel: slot.label.trim() || '—', moveName: mv.move_name, typeSlug: String(mv.type_slug), cells });
-        }
-    }
-
-    return rows;
-});
+const selectClass = 'h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs disabled:opacity-50 md:h-9';
 </script>
 
 <template>
-    <Head title="Team coverage planner" />
+    <Head title="Team coverage" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
-            <!-- Header -->
-            <PageHeader eyebrow="Reference" title="Team coverage planner">
-                Type matchup tables for six-on-six planning. Pick moves from your league's game learnsets. For exact damage ranges, use the
+        <div class="mx-auto w-full max-w-6xl min-w-0 space-y-5 p-4 pb-12 md:p-6">
+            <PageHeader eyebrow="Reference" title="Team coverage">
+                See how your six hold up against every attacking type and against your next opponent. For exact damage, use the
                 <a
                     href="https://calc.pokemonshowdown.com/"
                     class="text-primary underline-offset-4 hover:underline"
@@ -626,518 +426,106 @@ const offensiveRows = computed((): OffensiveRow[] => {
                 >.
             </PageHeader>
 
-            <!-- Controls -->
-            <Card>
-                <CardContent class="flex flex-wrap items-end gap-4 pt-6">
-                    <div class="flex flex-col gap-1">
-                        <Label for="vg-slug">Version</Label>
-                        <select
-                            id="vg-slug"
-                            v-model="selectedVersionSlug"
-                            class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs sm:w-72"
-                        >
-                            <option v-for="g in versionGroups" :key="g.slug" :value="g.slug" class="bg-background text-foreground">
-                                {{ g.name }}
-                            </option>
-                        </select>
-                    </div>
-                    <div v-if="myTeams.length" class="flex flex-col gap-1">
-                        <Label for="import-team">Import drafted team</Label>
-                        <div class="flex items-center gap-2">
-                            <select
-                                id="import-team"
-                                v-model="importTeamId"
-                                class="h-9 min-w-[12rem] rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs"
-                            >
-                                <option value="" class="bg-background text-foreground">— Select team —</option>
-                                <option v-for="t in myTeams" :key="t.id" :value="t.id" class="bg-background text-foreground">
-                                    {{ t.league_name }} — {{ t.name }}
-                                </option>
-                            </select>
-                            <Button type="button" variant="secondary" size="sm" :disabled="importTeamId === '' || rosterLoading" @click="loadRoster">
-                                {{ rosterLoading ? 'Loading...' : 'Load' }}
-                            </Button>
-                        </div>
-                    </div>
-                    <Button type="button" variant="outline" size="sm" @click="clearAll">Clear all</Button>
-                </CardContent>
-            </Card>
-
-            <!-- Defensive Coverage — hoisted above slots -->
-            <Card>
-                <CardHeader>
-                    <CardTitle>Defensive coverage</CardTitle>
-                    <CardDescription>Effectiveness of each incoming type against your team. Add Pokémon below to populate the table.</CardDescription>
-                </CardHeader>
-                <CardContent class="overflow-x-auto">
-                    <p v-if="defensiveAllyColumns.length === 0" class="text-sm text-muted-foreground italic">
-                        Add Pokémon to your team below to see the matrix.
-                    </p>
-                    <table v-else class="w-full border-collapse text-sm">
-                        <thead>
-                            <tr class="border-b bg-muted/60">
-                                <th class="w-28 p-2 text-left text-xs font-semibold tracking-wide text-foreground uppercase">Type</th>
-                                <th
-                                    v-for="col in defensiveAllyColumns"
-                                    :key="'dhdr-' + col.index"
-                                    class="min-w-[4.5rem] p-2 text-center text-xs font-semibold text-foreground"
-                                >
-                                    <img
-                                        v-if="col.slot.spriteUrl"
-                                        :src="col.slot.spriteUrl"
-                                        :alt="col.slot.label"
-                                        class="mx-auto mb-0.5 size-8 object-contain"
-                                    />
-                                    <span class="line-clamp-2">{{ col.slot.label.trim() || `Slot ${col.index + 1}` }}</span>
-                                </th>
-                                <th class="w-14 p-2 text-center text-xs font-semibold text-foreground">Weak</th>
-                                <th class="w-14 p-2 text-center text-xs font-semibold text-foreground">Resist</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="row in defensiveRows" :key="row.attack" class="border-b border-border/80 hover:bg-muted/30">
-                                <td class="p-2">
-                                    <span
-                                        class="inline-block rounded px-2 py-0.5 text-xs font-semibold text-white"
-                                        :style="typeBadgeStyle(row.attack)"
-                                    >
-                                        {{ row.attack }}
-                                    </span>
-                                </td>
-                                <td
-                                    v-for="(cell, ci) in row.cells"
-                                    :key="row.attack + '-' + ci"
-                                    class="border-l border-border/40 p-2 text-center align-middle"
-                                >
-                                    <span
-                                        v-if="cell.kind === 'weak4'"
-                                        class="inline-block rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-red-500"
-                                        >{{ cell.display }}</span
-                                    >
-                                    <span v-else-if="cell.kind === 'weak2'" class="text-xs font-semibold text-destructive">{{ cell.display }}</span>
-                                    <span
-                                        v-else-if="cell.kind === 'resistQuarter'"
-                                        class="inline-block rounded bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-emerald-500"
-                                        >{{ cell.display }}</span
-                                    >
-                                    <span
-                                        v-else-if="cell.kind === 'resistHalf'"
-                                        class="text-xs font-semibold text-emerald-600 dark:text-emerald-400"
-                                        >{{ cell.display }}</span
-                                    >
-                                    <span
-                                        v-else-if="cell.kind === 'immune'"
-                                        class="inline-block rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
-                                        >immune</span
-                                    >
-                                </td>
-                                <td
-                                    class="border-l border-border/40 p-2 text-center text-sm font-semibold tabular-nums transition-colors"
-                                    :class="row.totalWeak > 0 ? 'text-white' : 'text-muted-foreground'"
-                                    :style="totalWeakCellStyle(row.totalWeak, defensiveAllyColumns.length)"
-                                >
-                                    {{ row.totalWeak > 0 ? row.totalWeak : '' }}
-                                </td>
-                                <td
-                                    class="border-l border-border/40 p-2 text-center text-sm font-semibold tabular-nums transition-colors"
-                                    :class="row.totalResist > 0 ? 'text-white' : 'text-muted-foreground'"
-                                    :style="totalResistCellStyle(row.totalResist, defensiveAllyColumns.length)"
-                                >
-                                    {{ row.totalResist > 0 ? row.totalResist : '' }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </CardContent>
-            </Card>
-
-            <!-- Team slot inputs -->
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <!-- Your team -->
-                <div class="space-y-3">
-                    <div>
-                        <h2 class="text-lg font-medium">Your team</h2>
-                        <p class="text-xs text-muted-foreground">Click a slot to add or edit. Moves drive the offensive table.</p>
-                    </div>
-
-                    <!-- Compact slot chips -->
-                    <div class="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
-                        <button
-                            v-for="(slot, idx) in allySlots"
-                            :key="'ally-chip-' + idx"
-                            type="button"
-                            class="flex h-24 w-full flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-1 transition-colors"
-                            :class="
-                                activeAllyIdx === idx
-                                    ? 'border-primary bg-primary/5'
-                                    : slot.pokedexId
-                                      ? 'border-border hover:border-primary/40'
-                                      : 'border-dashed border-muted-foreground/30 hover:border-muted-foreground/50'
-                            "
-                            @click="toggleAllySlot(idx)"
-                        >
-                            <template v-if="slot.pokedexId">
-                                <img :src="slot.spriteUrl ?? ''" :alt="slot.label" class="size-10 object-contain" />
-                                <span class="w-full truncate text-center text-[11px] leading-tight font-medium">{{ slot.label }}</span>
-                                <div class="flex gap-0.5">
-                                    <span
-                                        v-if="slot.type1"
-                                        class="rounded px-1 py-px text-[10px] font-semibold text-white"
-                                        :style="typeBadgeStyle(slot.teraType || slot.type1)"
-                                    >
-                                        {{ slot.teraType ? slot.teraType : slot.type1 }}
-                                    </span>
-                                    <span
-                                        v-if="slot.type2 && !slot.teraType"
-                                        class="rounded px-1 py-px text-[10px] font-semibold text-white"
-                                        :style="typeBadgeStyle(slot.type2)"
-                                        >{{ slot.type2 }}</span
-                                    >
-                                </div>
-                            </template>
-                            <template v-else>
-                                <span class="text-2xl leading-none text-muted-foreground">+</span>
-                                <span class="text-[11px] text-muted-foreground">Slot {{ idx + 1 }}</span>
-                            </template>
-                        </button>
-                    </div>
-
-                    <!-- Expanded editor -->
-                    <div v-if="activeAllySlot !== null" class="space-y-4 rounded-lg border p-4">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-medium">{{ activeAllySlot.label || `Slot ${activeAllyIdx! + 1}` }}</span>
-                            <Button
-                                v-if="activeAllySlot.pokedexId"
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                class="h-7 px-2 text-xs text-destructive"
-                                @click="clearSlot('ally', activeAllyIdx!)"
-                            >
-                                Remove
-                            </Button>
-                        </div>
-
-                        <div class="relative">
-                            <Label class="text-xs text-muted-foreground">Pokémon</Label>
-                            <Input
-                                v-model="activeAllySlot.search"
-                                placeholder="Search name…"
-                                class="mt-1"
-                                autocomplete="off"
-                                @input="scheduleSearch('ally', activeAllyIdx!)"
-                                @focus="activeAllySlot.suggestionsOpen = activeAllySlot.suggestions.length > 0"
-                                @blur="blurSuggestions('ally', activeAllyIdx!)"
-                            />
-                            <ul
-                                v-if="activeAllySlot.suggestionsOpen && activeAllySlot.suggestions.length"
-                                class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-popover text-sm text-popover-foreground shadow-md"
-                            >
-                                <li
-                                    v-for="h in activeAllySlot.suggestions"
-                                    :key="h.id"
-                                    class="flex cursor-pointer items-center gap-2 px-2 py-1.5 hover:bg-accent"
-                                    @mousedown.prevent="pickSuggestion('ally', activeAllyIdx!, h)"
-                                >
-                                    <img :src="h.sprite_url" :alt="h.name" class="size-6 shrink-0 object-contain" />
-                                    <span>{{ h.name }}</span>
-                                    <span class="ml-auto flex shrink-0 gap-0.5">
-                                        <span class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(h.type1)">{{
-                                            h.type1
-                                        }}</span>
-                                        <span
-                                            v-if="h.type2"
-                                            class="rounded px-1 py-px text-[10px] font-semibold text-white"
-                                            :style="typeBadgeStyle(h.type2)"
-                                            >{{ h.type2 }}</span
-                                        >
-                                    </span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div v-if="activeAllySlot.pokedexId" class="grid grid-cols-2 gap-3">
-                            <div>
-                                <Label class="text-xs text-muted-foreground">Tera type</Label>
-                                <select
-                                    v-model="activeAllySlot.teraType"
-                                    class="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs"
-                                >
-                                    <option value="" class="bg-background text-foreground">— None —</option>
-                                    <option v-for="t in typeOptions" :key="t" :value="t" class="bg-background text-foreground">{{ t }}</option>
-                                </select>
-                            </div>
-                            <div class="flex flex-col justify-end pb-1">
-                                <span v-if="activeAllySlot.loadingLearnset" class="text-xs text-muted-foreground">Loading learnset…</span>
-                                <div v-else class="flex flex-wrap gap-1">
-                                    <span
-                                        v-if="activeAllySlot.teraType"
-                                        class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
-                                        :style="typeBadgeStyle(activeAllySlot.teraType)"
-                                    >
-                                        Tera: {{ activeAllySlot.teraType }}
-                                    </span>
-                                    <template v-else>
-                                        <span
-                                            v-if="activeAllySlot.type1"
-                                            class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
-                                            :style="typeBadgeStyle(activeAllySlot.type1)"
-                                            >{{ activeAllySlot.type1 }}</span
-                                        >
-                                        <span
-                                            v-if="activeAllySlot.type2"
-                                            class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
-                                            :style="typeBadgeStyle(activeAllySlot.type2)"
-                                            >{{ activeAllySlot.type2 }}</span
-                                        >
-                                    </template>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div v-if="activeAllySlot.pokedexId && !activeAllySlot.loadingLearnset" class="grid grid-cols-2 gap-2">
-                            <div v-for="mi in 4" :key="mi" class="flex flex-col gap-1">
-                                <Label class="text-xs text-muted-foreground">Move {{ mi }}</Label>
-                                <select
-                                    v-model="activeAllySlot.moveIds[mi - 1]"
-                                    class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs"
-                                >
-                                    <option :value="null" class="bg-background text-foreground">—</option>
-                                    <option
-                                        v-for="mv in moveOptions(activeAllySlot)"
-                                        :key="moveKey(mv)"
-                                        :value="moveKey(mv)"
-                                        class="bg-background text-foreground"
-                                    >
-                                        {{ mv.move_name }} ({{ mv.type_slug }})
-                                    </option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
+            <div class="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-[1fr_1fr_14rem_auto] lg:items-end">
+                <div class="min-w-0 space-y-1.5">
+                    <Label for="coverage-my-team">Your team</Label>
+                    <select id="coverage-my-team" v-model="myTeamId" :class="selectClass" :disabled="myTeams.length === 0" @change="onMyTeamChange">
+                        <option value="" class="bg-background text-foreground">{{ myTeams.length ? 'Pick by hand' : 'No league teams yet' }}</option>
+                        <option v-for="t in myTeams" :key="t.id" :value="t.id" class="bg-background text-foreground">
+                            {{ t.name }} · {{ t.league_name }}
+                        </option>
+                    </select>
                 </div>
-
-                <!-- Enemy team -->
-                <div class="space-y-3">
-                    <div>
-                        <h2 class="text-lg font-medium">
-                            Enemy team
-                            <span class="text-sm font-normal text-muted-foreground">(optional)</span>
-                        </h2>
-                        <p class="text-xs text-muted-foreground">Used for the offensive coverage table. Click a slot to add.</p>
-                    </div>
-
-                    <!-- Compact slot chips -->
-                    <div class="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
-                        <button
-                            v-for="(slot, idx) in enemySlots"
-                            :key="'enemy-chip-' + idx"
-                            type="button"
-                            class="flex h-24 w-full flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-1 transition-colors"
-                            :class="
-                                activeEnemyIdx === idx
-                                    ? 'border-primary bg-primary/5'
-                                    : slot.pokedexId
-                                      ? 'border-border hover:border-primary/40'
-                                      : 'border-dashed border-muted-foreground/30 hover:border-muted-foreground/50'
-                            "
-                            @click="toggleEnemySlot(idx)"
-                        >
-                            <template v-if="slot.pokedexId">
-                                <img :src="slot.spriteUrl ?? ''" :alt="slot.label" class="size-10 object-contain" />
-                                <span class="w-full truncate text-center text-[11px] leading-tight font-medium">{{ slot.label }}</span>
-                                <div class="flex gap-0.5">
-                                    <span
-                                        v-if="slot.type1"
-                                        class="rounded px-1 py-px text-[10px] font-semibold text-white"
-                                        :style="typeBadgeStyle(slot.teraType || slot.type1)"
-                                    >
-                                        {{ slot.teraType ? slot.teraType : slot.type1 }}
-                                    </span>
-                                    <span
-                                        v-if="slot.type2 && !slot.teraType"
-                                        class="rounded px-1 py-px text-[10px] font-semibold text-white"
-                                        :style="typeBadgeStyle(slot.type2)"
-                                        >{{ slot.type2 }}</span
-                                    >
-                                </div>
-                            </template>
-                            <template v-else>
-                                <span class="text-2xl leading-none text-muted-foreground">+</span>
-                                <span class="text-[11px] text-muted-foreground">Opp {{ idx + 1 }}</span>
-                            </template>
-                        </button>
-                    </div>
-
-                    <!-- Expanded editor -->
-                    <div v-if="activeEnemySlot !== null" class="space-y-4 rounded-lg border p-4">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-medium">{{ activeEnemySlot.label || `Opponent ${activeEnemyIdx! + 1}` }}</span>
-                            <Button
-                                v-if="activeEnemySlot.pokedexId"
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                class="h-7 px-2 text-xs text-destructive"
-                                @click="clearSlot('enemy', activeEnemyIdx!)"
-                            >
-                                Remove
-                            </Button>
-                        </div>
-
-                        <div class="relative">
-                            <Label class="text-xs text-muted-foreground">Pokémon</Label>
-                            <Input
-                                v-model="activeEnemySlot.search"
-                                placeholder="Search name…"
-                                class="mt-1"
-                                autocomplete="off"
-                                @input="scheduleSearch('enemy', activeEnemyIdx!)"
-                                @focus="activeEnemySlot.suggestionsOpen = activeEnemySlot.suggestions.length > 0"
-                                @blur="blurSuggestions('enemy', activeEnemyIdx!)"
-                            />
-                            <ul
-                                v-if="activeEnemySlot.suggestionsOpen && activeEnemySlot.suggestions.length"
-                                class="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-popover text-sm text-popover-foreground shadow-md"
-                            >
-                                <li
-                                    v-for="h in activeEnemySlot.suggestions"
-                                    :key="h.id"
-                                    class="flex cursor-pointer items-center gap-2 px-2 py-1.5 hover:bg-accent"
-                                    @mousedown.prevent="pickSuggestion('enemy', activeEnemyIdx!, h)"
-                                >
-                                    <img :src="h.sprite_url" :alt="h.name" class="size-6 shrink-0 object-contain" />
-                                    <span>{{ h.name }}</span>
-                                    <span class="ml-auto flex shrink-0 gap-0.5">
-                                        <span class="rounded px-1 py-px text-[10px] font-semibold text-white" :style="typeBadgeStyle(h.type1)">{{
-                                            h.type1
-                                        }}</span>
-                                        <span
-                                            v-if="h.type2"
-                                            class="rounded px-1 py-px text-[10px] font-semibold text-white"
-                                            :style="typeBadgeStyle(h.type2)"
-                                            >{{ h.type2 }}</span
-                                        >
-                                    </span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div v-if="activeEnemySlot.pokedexId" class="grid grid-cols-2 gap-3">
-                            <div>
-                                <Label class="text-xs text-muted-foreground">Tera type</Label>
-                                <select
-                                    v-model="activeEnemySlot.teraType"
-                                    class="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground shadow-xs"
-                                >
-                                    <option value="" class="bg-background text-foreground">— None —</option>
-                                    <option v-for="t in typeOptions" :key="'et-' + t" :value="t" class="bg-background text-foreground">
-                                        {{ t }}
-                                    </option>
-                                </select>
-                            </div>
-                            <div class="flex flex-col justify-end pb-1">
-                                <div class="flex flex-wrap gap-1">
-                                    <span
-                                        v-if="activeEnemySlot.teraType"
-                                        class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
-                                        :style="typeBadgeStyle(activeEnemySlot.teraType)"
-                                    >
-                                        Tera: {{ activeEnemySlot.teraType }}
-                                    </span>
-                                    <template v-else>
-                                        <span
-                                            v-if="activeEnemySlot.type1"
-                                            class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
-                                            :style="typeBadgeStyle(activeEnemySlot.type1)"
-                                            >{{ activeEnemySlot.type1 }}</span
-                                        >
-                                        <span
-                                            v-if="activeEnemySlot.type2"
-                                            class="rounded px-1.5 py-0.5 text-xs font-semibold text-white"
-                                            :style="typeBadgeStyle(activeEnemySlot.type2)"
-                                            >{{ activeEnemySlot.type2 }}</span
-                                        >
-                                    </template>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="min-w-0 space-y-1.5">
+                    <Label for="coverage-opponent">Opponent</Label>
+                    <select id="coverage-opponent" v-model="opponentId" :class="selectClass" :disabled="!selectedTeam" @change="onOpponentChange">
+                        <option value="" class="bg-background text-foreground">{{ selectedTeam ? 'Pick by hand' : 'Choose your team first' }}</option>
+                        <option v-for="o in opponentOptions" :key="o.id" :value="o.id" class="bg-background text-foreground">{{ o.name }}</option>
+                    </select>
                 </div>
+                <div class="min-w-0 space-y-1.5">
+                    <Label for="coverage-version">Game version</Label>
+                    <select id="coverage-version" v-model="selectedVersionSlug" :class="selectClass">
+                        <option v-for="g in versionGroups" :key="g.slug" :value="g.slug" class="bg-background text-foreground">{{ g.name }}</option>
+                    </select>
+                </div>
+                <Button type="button" variant="outline" class="sm:col-span-2 lg:col-span-1" @click="clearAll">Clear all</Button>
             </div>
 
-            <!-- Offensive Coverage Table -->
-            <Card v-if="offensiveEnemyCols.length > 0">
-                <CardHeader>
-                    <CardTitle>Offensive coverage</CardTitle>
-                    <CardDescription>Your selected moves against each opponent. Neutral (1×) cells are left blank.</CardDescription>
-                </CardHeader>
-                <CardContent class="overflow-x-auto">
-                    <p v-if="offensiveRows.length === 0" class="text-sm text-muted-foreground italic">
-                        Select moves for your Pokémon above to see coverage.
+            <CoverageSummary v-if="team.length" :team="team" :opponents="opponents" :type-options="typeOptions" />
+
+            <div class="grid gap-6 lg:grid-cols-2">
+                <CoverageTeamPanel
+                    title="Your team"
+                    hint="Tap a slot to search, set a Tera type or pick moves."
+                    side="ally"
+                    :slots="allySlots"
+                    :roster="myRoster"
+                    :roster-loading="loadingSide === 'ally'"
+                    :active-index="activeAlly"
+                    :type-options="typeOptions"
+                    @select="(i) => (activeAlly = i)"
+                    @toggle-roster="(mon) => onToggleRoster('ally', mon)"
+                    @pick="(i, hit) => onPick('ally', i, hit)"
+                    @tera="(i, t) => onTera('ally', i, t)"
+                    @toggle-move="onToggleMove"
+                    @remove="(i) => onRemove('ally', i)"
+                />
+                <CoverageTeamPanel
+                    title="Opponent"
+                    hint="Optional. Pick their team above or add Pokémon by hand."
+                    side="enemy"
+                    :slots="enemySlots"
+                    :roster="opponentRoster"
+                    :roster-loading="loadingSide === 'enemy'"
+                    :active-index="activeEnemy"
+                    :type-options="typeOptions"
+                    @select="(i) => (activeEnemy = i)"
+                    @toggle-roster="(mon) => onToggleRoster('enemy', mon)"
+                    @pick="(i, hit) => onPick('enemy', i, hit)"
+                    @tera="(i, t) => onTera('enemy', i, t)"
+                    @remove="(i) => onRemove('enemy', i)"
+                />
+            </div>
+
+            <section class="space-y-3 rounded-xl border bg-card p-3 sm:p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div role="tablist" aria-label="Coverage charts" class="inline-flex rounded-lg bg-muted p-0.5">
+                        <button
+                            v-for="v in views"
+                            :key="v.key"
+                            type="button"
+                            role="tab"
+                            :aria-selected="view === v.key"
+                            class="rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors sm:text-sm"
+                            :class="view === v.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'"
+                            @click="view = v.key"
+                        >
+                            {{ v.label }}
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground">
+                        <template v-if="view === 'defense'">How hard each attacking type hits each of your Pokémon.</template>
+                        <template v-else>Best hit from picked moves, or from the Pokémon's own types when no moves are picked.</template>
                     </p>
-                    <table v-else class="w-full border-collapse text-sm">
-                        <thead>
-                            <tr class="border-b bg-muted/60">
-                                <th class="p-2 text-left text-xs font-semibold text-foreground">Pokémon</th>
-                                <th class="p-2 text-left text-xs font-semibold text-foreground">Move</th>
-                                <th
-                                    v-for="(enemy, ei) in offensiveEnemyCols"
-                                    :key="'ohdr-' + ei"
-                                    class="min-w-[5rem] p-2 text-center text-xs font-semibold text-foreground"
-                                >
-                                    <img
-                                        v-if="enemy.spriteUrl"
-                                        :src="enemy.spriteUrl"
-                                        :alt="enemy.label"
-                                        class="mx-auto mb-0.5 size-8 object-contain"
-                                    />
-                                    <span class="line-clamp-2">{{ enemy.label || `Opp ${ei + 1}` }}</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="(row, ri) in offensiveRows" :key="ri" class="border-b border-border/80 hover:bg-muted/30">
-                                <td class="p-2 font-medium text-foreground">{{ row.allyLabel }}</td>
-                                <td class="p-2">
-                                    <span
-                                        class="inline-block rounded px-1.5 py-0.5 text-xs font-semibold text-white"
-                                        :style="typeBadgeStyle(row.typeSlug)"
-                                        >{{ row.moveName }}</span
-                                    >
-                                </td>
-                                <td
-                                    v-for="(cell, ci) in row.cells"
-                                    :key="ri + '-' + ci"
-                                    class="border-l border-border/40 p-2 text-center align-middle"
-                                >
-                                    <span
-                                        v-if="cell.kind === 'weak4'"
-                                        class="inline-block rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-red-500"
-                                        >{{ cell.display }}</span
-                                    >
-                                    <span v-else-if="cell.kind === 'weak2'" class="text-xs font-semibold text-destructive">{{ cell.display }}</span>
-                                    <span
-                                        v-else-if="cell.kind === 'resistQuarter'"
-                                        class="inline-block rounded bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white dark:bg-emerald-500"
-                                        >{{ cell.display }}</span
-                                    >
-                                    <span
-                                        v-else-if="cell.kind === 'resistHalf'"
-                                        class="text-xs font-semibold text-emerald-600 dark:text-emerald-400"
-                                        >{{ cell.display }}</span
-                                    >
-                                    <span
-                                        v-else-if="cell.kind === 'immune'"
-                                        class="inline-block rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
-                                        >immune</span
-                                    >
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </CardContent>
-            </Card>
+                </div>
+
+                <EmptyState
+                    v-if="team.length === 0"
+                    :icon="Shield"
+                    title="Add your team"
+                    description="Pick your league team above, or tap a slot to add Pokémon by hand."
+                />
+                <CoverageDefensiveTable v-else-if="view === 'defense'" :team="team" :type-options="typeOptions" />
+                <EmptyState
+                    v-else-if="opponents.length === 0"
+                    :icon="Shield"
+                    title="Add the opponent"
+                    description="Pick their team above, or tap an opponent slot to add Pokémon by hand."
+                />
+                <CoverageMatchupGrid v-else-if="view === 'offense'" :attackers="team" :defenders="opponents" :defending="false" />
+                <CoverageMatchupGrid v-else :attackers="opponents" :defenders="team" :defending="true" />
+            </section>
         </div>
     </AppLayout>
 </template>
