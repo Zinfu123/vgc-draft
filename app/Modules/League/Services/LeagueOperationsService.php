@@ -620,7 +620,6 @@ class LeagueOperationsService implements LeagueOperations
     public function adminDraftPageProps(int $leagueId, int $userId): array
     {
         $league = $this->leagueForAdmin($leagueId, $userId);
-        $data = ($this->leagueDetailLayoutDataAction)($league);
 
         DraftConfig::firstOrCreate(
             ['league_id' => $league->id],
@@ -635,6 +634,9 @@ class LeagueOperationsService implements LeagueOperations
 
         $league->refresh();
         $league->load('draftConfig');
+
+        // Built after refresh(): the layout data turns league->logo into a URL, and refresh() would undo that.
+        $data = ($this->leagueDetailLayoutDataAction)($league);
 
         $teamsForPicks = $data['teams']->sortBy('pick_position')->values()->all();
         $draftExists = Draft::where('league_id', $league->id)->exists();

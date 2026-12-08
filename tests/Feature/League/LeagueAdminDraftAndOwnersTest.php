@@ -7,6 +7,7 @@ use App\Modules\League\Models\League;
 use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Pool;
 use App\Modules\Teams\Models\Team;
+use Illuminate\Support\Facades\Storage;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -79,6 +80,19 @@ it('allows the league owner to open draft admin without a team admin flag', func
         ->assertInertia(fn ($page) => $page
             ->component('league/admin/DraftSettings')
             ->where('canReorderPicks', true));
+});
+
+it('shows the league logo as a url on draft admin', function () {
+    Storage::fake('s3-league-logos');
+    [$league, , , $owner] = createLeagueWithOwnerAndTwoTeams();
+    $league->update(['logo' => 'LeagueLogos/admin-draft.png']);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.draft', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('league/admin/DraftSettings')
+            ->where('league.logo', Storage::disk('s3-league-logos')->url('LeagueLogos/admin-draft.png')));
 });
 
 it('forbids a non-member from draft admin', function () {
