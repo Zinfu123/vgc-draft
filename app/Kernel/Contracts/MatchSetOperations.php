@@ -20,9 +20,12 @@ interface MatchSetOperations
     public function updateSet(array $validated): array;
 
     /**
+     * Save a set's replay links, parse them, and complete the set when the replays prove a result.
+     *
      * @param  array<string, mixed>  $data
+     * @return array{set_id: int, warnings: list<string>}
      */
-    public function updateReplays(array $data): int;
+    public function updateReplays(array $data): array;
 
     /**
      * @param  array<string, mixed>  $validated

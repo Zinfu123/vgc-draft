@@ -459,3 +459,68 @@ it('rejects p1 team id that is not part of the set', function () {
         'p1_team_id' => $otherTeam->id,
     ])->assertSessionHasErrors('p1_team_id');
 });
+
+it('fills both team sheets and records the result when replays are saved in a league that requires team sheets', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $data = createSetWithTwoSixPokemonRosters();
+    $data['coach1']->update(['showdown_username' => 'a']);
+    $data['coach2']->update(['showdown_username' => 'b']);
+    MatchConfig::query()
+        ->where('league_id', $data['set']->league_id)
+        ->update(['require_team_match_pokepaste_before_results' => true]);
+
+    $log = replayLogFixturePasteMonVsOppMon()."\n|win|a|";
+    Http::fake([
+        'https://replay.pokemonshowdown.com/*' => Http::response($log, 200),
+    ]);
+
+    $this->actingAs($data['coach2'])->put(route('sets.update-replays'), [
+        'set_id' => $data['set']->id,
+        'replay1' => 'https://replay.pokemonshowdown.com/gen9-sheet-a',
+        'replay2' => 'https://replay.pokemonshowdown.com/gen9-sheet-b',
+    ])->assertSessionHasNoErrors();
+
+    $set = $data['set']->fresh();
+    expect($set->status)->toBe(0)
+        ->and($set->winner_id)->toBe($data['team1']->id)
+        ->and($set->team1_score)->toBe(2)
+        ->and($set->team2_score)->toBe(0)
+        ->and(SetTeamPokepaste::query()->where('matchable_id', $set->id)->count())->toBe(2);
+});
+
+it('records the result after a manual team assignment when the replays already settle the set', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $data = createSetWithTwoSixPokemonRosters();
+    $data['set']->update(['replay2' => 'https://replay.pokemonshowdown.com/gen9replay-import-test-def']);
+    MatchConfig::query()
+        ->where('league_id', $data['set']->league_id)
+        ->update(['require_team_match_pokepaste_before_results' => true]);
+    \App\Modules\Matches\Models\SetGameResult::create([
+        'set_id' => $data['set']->id,
+        'game_number' => 1,
+        'p1_team_id' => $data['team1']->id,
+        'p2_team_id' => $data['team2']->id,
+        'winner_team_id' => $data['team2']->id,
+    ]);
+    \App\Modules\Matches\Models\SetGameResult::create([
+        'set_id' => $data['set']->id,
+        'game_number' => 2,
+        'p1_team_id' => $data['team1']->id,
+        'p2_team_id' => $data['team2']->id,
+        'winner_team_id' => $data['team2']->id,
+    ]);
+
+    Http::fake([
+        'https://replay.pokemonshowdown.com/*' => Http::response(replayLogFixturePasteMonVsOppMon(), 200),
+    ]);
+
+    $this->actingAs($data['coach1'])->post(route('sets.import-replay-teams'), [
+        'set_id' => $data['set']->id,
+        'replay_slot' => 1,
+        'p1_team_id' => $data['team1']->id,
+    ])->assertSessionHas('success');
+
+    $set = $data['set']->fresh();
+    expect($set->status)->toBe(0)
+        ->and($set->winner_id)->toBe($data['team2']->id);
+});
