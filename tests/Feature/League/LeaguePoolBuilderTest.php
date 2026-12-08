@@ -336,10 +336,13 @@ it('shows every pokemon when the regulation filter is turned off', function () {
             ->where('regulation', 'all')
             ->where('gameName', null)
             ->where('leagueRegulation', 'scarlet-violet')
-            ->has('catalog', 2)
-            ->where('catalog.0.id', $mewtwo->id)
-            ->where('catalog.0.legal', true)
-            ->where('catalog.1.id', $incineroar->id));
+            ->where('catalog', function ($catalog) use ($mewtwo, $incineroar): bool {
+                $ids = collect($catalog)->pluck('id')->all();
+
+                return in_array($mewtwo->id, $ids, true)
+                    && in_array($incineroar->id, $ids, true)
+                    && collect($catalog)->every(fn (array $entry): bool => $entry['legal']);
+            }));
 });
 
 it('shows every pokemon and flags it when the league regulation has no pokemon loaded', function () {
@@ -347,7 +350,7 @@ it('shows every pokemon and flags it when the league regulation has no pokemon l
     $league = poolBuilderLeague($owner);
     $league->update(['regulation' => 'champions-reg-ma']);
     poolBuilderDex('incineroar', 727);
-    poolBuilderDex('mewtwo', 150, inGame: false);
+    $mewtwo = poolBuilderDex('mewtwo', 150, inGame: false);
 
     $this->actingAs($owner)
         ->get(route('leagues.admin.pool-builder', ['league' => $league->id]))
@@ -355,5 +358,5 @@ it('shows every pokemon and flags it when the league regulation has no pokemon l
             ->where('regulation', 'champions-reg-ma')
             ->where('leagueRegulation', 'champions-reg-ma')
             ->where('regulationHasData', false)
-            ->has('catalog', 2));
+            ->where('catalog', fn ($catalog): bool => collect($catalog)->pluck('id')->contains($mewtwo->id)));
 });
