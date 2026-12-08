@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import SetListItem from '@/components/match/SetListItem.vue';
 import { computed, ref, watch } from 'vue';
 
 interface SetRow {
@@ -90,59 +90,9 @@ const currentMatches = computed(() => props.set[Number(selectedRound.value)] ?? 
             <p class="text-xs text-muted-foreground">of {{ roundKeys.length }}</p>
         </div>
 
-        <ul
-            role="list"
-            class="divide-y divide-border overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm"
-        >
-            <li
-                v-for="item in currentMatches"
-                :key="item.id"
-                class="transition-colors hover:bg-accent/40"
-            >
-                <Link
-                    :href="`/match/set/${item.id}`"
-                    class="flex w-full items-center gap-x-4 px-4 py-4 sm:px-5 sm:py-5"
-                >
-                    <img
-                        v-if="item.team1.logo"
-                        class="size-12 shrink-0 rounded-full bg-muted object-cover ring-1 ring-border/60"
-                        :src="item.team1.logo"
-                        alt=""
-                    />
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm font-semibold text-foreground">
-                            {{ item.team1.name }}
-                        </p>
-                        <p class="mt-0.5 truncate text-xs text-muted-foreground">
-                            {{ item.team1.user.name }}
-                        </p>
-                    </div>
-                    <div class="flex shrink-0 flex-col items-center justify-center px-1">
-                        <span
-                            class="text-xs font-bold uppercase tracking-wider text-muted-foreground"
-                            aria-hidden="true"
-                        >
-                            {{ item.team2 ? 'vs' : 'bye' }}
-                        </span>
-                    </div>
-                    <template v-if="item.team2">
-                        <img
-                            v-if="item.team2.logo"
-                            class="size-12 shrink-0 rounded-full bg-muted object-cover ring-1 ring-border/60"
-                            :src="item.team2.logo"
-                            alt=""
-                        />
-                        <div class="min-w-0 flex-1 text-right sm:text-left">
-                            <p class="text-sm font-semibold text-foreground">
-                                {{ item.team2.name }}
-                            </p>
-                            <p class="mt-0.5 truncate text-xs text-muted-foreground">
-                                {{ item.team2.user.name }}
-                            </p>
-                        </div>
-                    </template>
-                    <div v-else class="min-w-0 flex-1 text-sm text-muted-foreground">Bye week</div>
-                </Link>
+        <ul role="list" class="divide-y divide-border overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm">
+            <li v-for="item in currentMatches" :key="item.id">
+                <SetListItem :set="item" />
             </li>
         </ul>
     </div>
