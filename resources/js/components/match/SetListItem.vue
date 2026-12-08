@@ -48,7 +48,7 @@ const nameClass = (teamId: number | undefined): string => {
         class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-3 transition-colors hover:bg-accent/50 sm:gap-3 sm:px-4"
         :aria-label="`${props.set.team1.name} vs ${props.set.team2?.name ?? 'bye'}`"
     >
-        <div class="flex min-w-0 items-center gap-2.5">
+        <div class="flex min-w-0 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
             <TeamLogo :name="props.set.team1.name" :logo="props.set.team1.logo" :size-class="logoSize" />
             <div class="min-w-0">
                 <p
@@ -68,7 +68,7 @@ const nameClass = (teamId: number | undefined): string => {
             <span v-else class="text-xs font-bold tracking-wider text-muted-foreground uppercase">{{ props.set.team2 ? 'vs' : 'bye' }}</span>
         </div>
 
-        <div v-if="props.set.team2" class="flex min-w-0 flex-row-reverse items-center gap-2.5 text-right">
+        <div v-if="props.set.team2" class="flex min-w-0 flex-col items-end gap-1.5 text-right sm:flex-row-reverse sm:items-center sm:gap-2.5">
             <TeamLogo :name="props.set.team2.name" :logo="props.set.team2.logo" :size-class="logoSize" />
             <div class="min-w-0">
                 <p

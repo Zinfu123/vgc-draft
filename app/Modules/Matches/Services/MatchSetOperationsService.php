@@ -13,6 +13,8 @@ use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\MatchMessage;
 use App\Modules\Matches\Models\MatchScheduleRequest;
 use App\Modules\Matches\Models\Set;
+use App\Modules\Matches\Models\SetGameResult;
+use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokepaste\Actions\ImportSetTeamsFromShowdownReplayAction;
 use App\Modules\Pokepaste\Actions\ReadMatchPokepastePayloadAction;
 use App\Modules\Pokepaste\Actions\ReadMatchPokepasteSideSummariesAction;
@@ -117,6 +119,7 @@ class MatchSetOperationsService implements MatchSetOperations
                     ->all();
             }),
             'isParticipant' => fn () => $isParticipant,
+            'games' => fn () => $this->gameBreakdown($set),
             'pendingScheduleRequest' => Inertia::defer(function () use ($set, $user): ?array {
                 $request = MatchScheduleRequest::query()
                     ->where('set_id', $set->id)
@@ -139,6 +142,59 @@ class MatchSetOperationsService implements MatchSetOperations
         ];
     }
 
+
+    /**
+     * Per-game breakdown parsed from the saved replays, oriented to the set's team1 / team2.
+     *
+     * @return list<array{
+     *     game_number: int,
+     *     winner_team_id: int|null,
+     *     team1: list<array{id: int, name: string, knockouts: int, fainted: bool}>,
+     *     team2: list<array{id: int, name: string, knockouts: int, fainted: bool}>
+     * }>
+     */
+    private function gameBreakdown(Set $set): array
+    {
+        $results = SetGameResult::query()
+            ->where('set_id', $set->id)
+            ->orderBy('game_number')
+            ->get();
+
+        if ($results->isEmpty()) {
+            return [];
+        }
+
+        $dexIds = $results
+            ->flatMap(fn (SetGameResult $result): array => [...($result->p1_pokemon ?? []), ...($result->p2_pokemon ?? [])])
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values();
+
+        $names = Pokedex::query()->whereIn('id', $dexIds)->pluck('name', 'id');
+
+        $side = function (SetGameResult $result, string $prefix) use ($names): array {
+            $knockouts = array_count_values(array_map('intval', $result->{$prefix.'_knockouts'} ?? []));
+            $deaths = array_map('intval', $result->{$prefix.'_deaths'} ?? []);
+
+            return array_values(array_map(fn ($id): array => [
+                'id' => (int) $id,
+                'name' => (string) ($names[(int) $id] ?? 'Unknown'),
+                'knockouts' => $knockouts[(int) $id] ?? 0,
+                'fainted' => in_array((int) $id, $deaths, true),
+            ], $result->{$prefix.'_pokemon'} ?? []));
+        };
+
+        return $results->map(function (SetGameResult $result) use ($set, $side): array {
+            $team1IsP1 = (int) $result->p1_team_id === (int) $set->team1_id;
+
+            return [
+                'game_number' => (int) $result->game_number,
+                'winner_team_id' => $result->winner_team_id !== null ? (int) $result->winner_team_id : null,
+                'team1' => $side($result, $team1IsP1 ? 'p1' : 'p2'),
+                'team2' => $side($result, $team1IsP1 ? 'p2' : 'p1'),
+            ];
+        })->values()->all();
+    }
     public function createSetsForLeague(int $leagueId): int
     {
         ($this->createEditSetsAction)(['league_id' => $leagueId, 'command' => 'create']);

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LeagueSectionNav from '@/components/league/LeagueSectionNav.vue';
 import MatchChat from '@/components/match/MatchChat.vue';
+import MatchGames, { type MatchGame } from '@/components/match/MatchGames.vue';
 import MatchPasteSide from '@/components/match/MatchPasteSide.vue';
 import MatchReplayImport, { type SavedReplayOption } from '@/components/match/MatchReplayImport.vue';
 import MatchScheduling, { type PendingScheduleRequest } from '@/components/match/MatchScheduling.vue';
@@ -124,6 +125,7 @@ interface Props {
     matchMessages?: MatchMessage[];
     isParticipant?: boolean;
     pendingScheduleRequest?: PendingScheduleRequest | null;
+    games?: MatchGame[];
 }
 
 const props = defineProps<Props>();
@@ -295,6 +297,10 @@ const savedReplayOptions = computed((): SavedReplayOption[] =>
 
 const replayImportError = computed((): string | null => (page.props.errors as Record<string, string> | undefined)?.replay_import ?? null);
 
+const replayUrlsByGame = computed(
+    (): Record<number, string> => Object.fromEntries(savedReplayOptions.value.map((option) => [option.slot, option.url])),
+);
+
 const importReplayModalOpen = ref(false);
 const replayImport = ref<InstanceType<typeof MatchReplayImport> | null>(null);
 const isImportingReplay = computed(() => replayImport.value?.isImporting ?? false);
@@ -319,6 +325,27 @@ const scoreForm = useForm({
     team2_id: props.set.team2.id,
     command: 'update',
 });
+
+/** One button per valid best-of-three result, from team1's side. */
+const resultOptions = computed(() =>
+    (
+        [
+            [2, 0],
+            [2, 1],
+            [1, 2],
+            [0, 2],
+        ] as const
+    ).map(([team1Score, team2Score]) => ({
+        team1Score,
+        team2Score,
+        winnerName: team1Score === 2 ? props.set.team1.name : props.set.team2.name,
+    })),
+);
+
+function chooseResult(team1Score: number, team2Score: number): void {
+    scoreForm.team1_score = team1Score;
+    scoreForm.team2_score = team2Score;
+}
 
 const canSubmitSetResult = computed(() => {
     const a = Number(scoreForm.team1_score);
@@ -422,6 +449,8 @@ const breadcrumbs: BreadcrumbItem[] = [
                 {{ flashSuccess }}
             </p>
 
+            <MatchGames v-if="games && games.length > 0" :games="games" :team1="set.team1" :team2="set.team2" :replay-urls="replayUrlsByGame" />
+
             <MatchScheduling
                 v-model:request-open="scheduleRequestDialogOpen"
                 :set-id="set.id"
@@ -505,36 +534,27 @@ const breadcrumbs: BreadcrumbItem[] = [
                     <span v-if="isLeagueAdmin && !isUserInSet"> As league admin, you can submit on behalf of the players.</span>
                 </p>
 
-                <div class="grid max-w-xl grid-cols-2 gap-4">
-                    <div>
-                        <label for="team1_score" class="mb-1.5 block truncate text-sm font-medium">{{ set.team1.name }}</label>
-                        <select
-                            id="team1_score"
-                            v-model="scoreForm.team1_score"
-                            name="team1_score"
-                            :disabled="disableScoreForm"
-                            class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none disabled:opacity-50"
-                        >
-                            <option value="0">0</option>
-                            <option value="1">1</option>
-                            <option v-if="scoreForm.team2_score < 2" value="2">2</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="team2_score" class="mb-1.5 block truncate text-sm font-medium">{{ set.team2.name }}</label>
-                        <select
-                            id="team2_score"
-                            v-model="scoreForm.team2_score"
-                            name="team2_score"
-                            :disabled="disableScoreForm"
-                            class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none disabled:opacity-50"
-                        >
-                            <option value="0">0</option>
-                            <option value="1">1</option>
-                            <option v-if="scoreForm.team1_score < 2" value="2">2</option>
-                        </select>
-                    </div>
+                <div class="grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Set result">
+                    <button
+                        v-for="option in resultOptions"
+                        :key="`${option.team1Score}-${option.team2Score}`"
+                        type="button"
+                        role="radio"
+                        :aria-checked="Number(scoreForm.team1_score) === option.team1Score && Number(scoreForm.team2_score) === option.team2Score"
+                        :disabled="disableScoreForm"
+                        class="flex min-h-14 flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                        :class="
+                            Number(scoreForm.team1_score) === option.team1Score && Number(scoreForm.team2_score) === option.team2Score
+                                ? 'border-primary bg-primary/10 text-foreground'
+                                : 'border-border hover:bg-accent/50'
+                        "
+                        @click="chooseResult(option.team1Score, option.team2Score)"
+                    >
+                        <span class="font-display text-lg font-bold tabular-nums">{{ option.team1Score }}&ndash;{{ option.team2Score }}</span>
+                        <span class="line-clamp-1 text-xs text-muted-foreground">{{ option.winnerName }} wins</span>
+                    </button>
                 </div>
+                <p class="mt-2 text-xs text-muted-foreground">Scores read {{ set.team1.name }} first.</p>
 
                 <p v-if="setResultError" class="mt-2 text-sm text-destructive">{{ setResultError }}</p>
                 <p
@@ -551,9 +571,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                 >
                     At least one replay must be saved before submitting results for this league.
                 </p>
-                <p v-else-if="!canSubmitSetResult" class="mt-2 text-sm text-muted-foreground">
-                    Choose a valid score — one team must have 2 wins (2-0 or 2-1).
-                </p>
+                <p v-else-if="!canSubmitSetResult" class="mt-2 text-sm text-muted-foreground">Pick the final score.</p>
 
                 <div class="mt-4">
                     <Button :disabled="disableScoreForm || !canSubmitSetResult || scoreForm.processing" @click="submitScoreForm">
