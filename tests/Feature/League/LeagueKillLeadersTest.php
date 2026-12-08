@@ -135,7 +135,7 @@ function createLeagueWithGameResults(): array
 }
 
 it('returns kill leaders for a league', function (): void {
-    ['league' => $league, 'pokedex1' => $pokedex1, 'pokedex2' => $pokedex2] = createLeagueWithGameResults();
+    ['league' => $league, 'team1' => $team1, 'pokedex1' => $pokedex1, 'pokedex2' => $pokedex2] = createLeagueWithGameResults();
 
     $action = app(ReadLeagueKillLeadersAction::class);
     $result = $action($league);
@@ -152,7 +152,9 @@ it('returns kill leaders for a league', function (): void {
         ->and($pikachu['gp'])->toBe(1)
         ->and($pikachu['games_brought'])->toBe(1)
         ->and($pikachu['avg_ko_per_game'])->toBe(1.0)
-        ->and($pikachu['name'])->toBe('Pikachu');
+        ->and($pikachu['name'])->toBe('Pikachu')
+        ->and($pikachu['team_id'])->toBe($team1->id)
+        ->and($pikachu['team_name'])->toBe('Team Alpha');
 
     expect($charizard)->not->toBeNull()
         ->and($charizard['kills'])->toBe(0)
