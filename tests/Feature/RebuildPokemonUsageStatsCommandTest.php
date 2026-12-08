@@ -84,7 +84,7 @@ it('skips draft_bans rows with null pokedex_id when rebuilding', function () {
     $meta = PokemonUsageStatsMeta::query()->find(1);
     expect($meta->total_bans)->toBe(1);
 
-    $stats = PokemonUsageStat::query()->get();
+    $stats = PokemonUsageStat::query()->where('regulation', '')->get();
     expect($stats)->toHaveCount(1)
         ->and($stats->first()->pokedex_id)->toBe($pokedex->id)
         ->and($stats->first()->draft_ban_count)->toBe(1);
@@ -183,10 +183,84 @@ it('stores game bring count and average ko per game when rebuilding from replay 
 
     $this->artisan('usage-stats:rebuild')->assertSuccessful();
 
-    $stat = PokemonUsageStat::query()->where('pokedex_id', $pokedex->id)->first();
+    $stat = PokemonUsageStat::query()->where('pokedex_id', $pokedex->id)->where('regulation', '')->first();
 
     expect($stat)->not->toBeNull()
         ->and($stat->game_bring_count)->toBe(2)
         ->and($stat->ko_count)->toBe(2)
         ->and((float) $stat->avg_ko_per_game)->toBe(1.0);
+});
+
+function createRegulationBan(string $regulation, Pokedex $pokedex): League
+{
+    $league = League::create([
+        'name' => 'League on '.$regulation,
+        'status' => \App\Modules\League\Enums\LeagueStatus::Staging->value,
+        'open' => true,
+        'league_owner' => User::factory()->create()->id,
+        'regulation' => $regulation,
+    ]);
+
+    Bans::create([
+        'league_id' => $league->id,
+        'team_id' => null,
+        'pokedex_id' => $pokedex->id,
+        'round_number' => 1,
+        'status' => 1,
+    ]);
+
+    return $league;
+}
+
+it('rebuilds usage stats for all leagues and for each regulation', function () {
+    $pikachu = Pokedex::create(['nationaldex_id' => 25, 'name' => 'Pikachu', 'type1' => 'Electric']);
+    $eevee = Pokedex::create(['nationaldex_id' => 133, 'name' => 'Eevee', 'type1' => 'Normal']);
+
+    createRegulationBan('champions-reg-ma', $pikachu);
+    createRegulationBan('scarlet-violet', $eevee);
+
+    $this->artisan('usage-stats:rebuild')->assertSuccessful();
+
+    expect(PokemonUsageStatsMeta::query()->where('regulation', '')->value('total_bans'))->toBe(2)
+        ->and(PokemonUsageStatsMeta::query()->where('regulation', 'champions-reg-ma')->value('total_bans'))->toBe(1)
+        ->and(PokemonUsageStat::query()->where('regulation', 'champions-reg-ma')->pluck('pokedex_id')->all())->toBe([$pikachu->id])
+        ->and(PokemonUsageStat::query()->where('regulation', 'scarlet-violet')->pluck('pokedex_id')->all())->toBe([$eevee->id])
+        ->and(PokemonUsageStat::query()->where('regulation', '')->count())->toBe(2);
+});
+
+it('filters the usage stats page by regulation', function () {
+    $pikachu = Pokedex::create(['nationaldex_id' => 25, 'name' => 'Pikachu', 'type1' => 'Electric']);
+    $eevee = Pokedex::create(['nationaldex_id' => 133, 'name' => 'Eevee', 'type1' => 'Normal']);
+
+    createRegulationBan('champions-reg-ma', $pikachu);
+    createRegulationBan('scarlet-violet', $eevee);
+
+    $this->artisan('usage-stats:rebuild')->assertSuccessful();
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('usage-stats.index', ['regulation' => 'champions-reg-ma']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.regulation', 'champions-reg-ma')
+            ->has('regulations', 2)
+            ->where('meta.total_bans', 1)
+            ->has('rows', 1)
+            ->where('rows.0.pokedex_id', $pikachu->id));
+
+    $this->actingAs($user)
+        ->get(route('usage-stats.index', ['regulation' => 'not-a-regulation']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.regulation', '')
+            ->where('meta.total_bans', 2)
+            ->has('rows', 2));
+
+    $this->actingAs($user)
+        ->get(route('usage-stats.show', ['pokedex_id' => $eevee->id, 'regulation' => 'champions-reg-ma']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('filters.regulation', 'champions-reg-ma')
+            ->where('stat', null));
 });

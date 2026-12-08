@@ -12,6 +12,7 @@ class PokemonUsageStat extends Model
 
     protected $fillable = [
         'pokedex_id',
+        'regulation',
         'draft_pick_count',
         'draft_ban_count',
         'match_bring_count',
