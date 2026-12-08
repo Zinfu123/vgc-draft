@@ -66,8 +66,7 @@ class LeaguePoolPagesService implements LeaguePoolPages
             'draft' => ($this->readLeagueDraftAction)(['league_id' => $league->id]),
             'adminFlag' => $adminFlag,
             'matchConfig' => $matchConfig,
-            'pokemon' => ($this->readLeaguePokemonAction)(['league_id' => $league->id, 'command' => 'available']),
-            'pokemon_drafted' => ($this->readLeaguePokemonAction)(['league_id' => $league->id, 'command' => 'draftedpokemon']),
+            'pool' => ($this->readLeaguePokemonAction)(['league_id' => $league->id, 'command' => 'all_with_status']),
         ];
     }
 
