@@ -29,7 +29,7 @@ class TradeOperationsService implements TradeOperations
 
     public function indexPageProps(int $leagueId, int $userId): array
     {
-        $league = League::query()->findOrFail($leagueId);
+        $league = League::query()->with('draftConfig')->findOrFail($leagueId);
 
         $userTeam = Team::query()
             ->where('user_id', $userId)
@@ -67,6 +67,10 @@ class TradeOperationsService implements TradeOperations
             'trades' => $trades,
             'leagueTradeHistory' => $leagueTradeHistory,
             'freeAgencyPool' => $freeAgencyPool,
+            'tradeWindow' => [
+                'closed_reason' => $league->tradesClosedReason(),
+                'deadline_at' => $league->trade_deadline_at?->toIso8601String(),
+            ],
         ];
     }
 
