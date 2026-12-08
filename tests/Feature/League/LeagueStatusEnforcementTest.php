@@ -203,7 +203,8 @@ it('allows score submission during RegularSeason', function () {
         'command' => 'update',
     ])->assertRedirect();
 
-    expect($set->fresh()->status)->toBe(0);
+    // The owner plays in this set, so the score waits for the opponent to confirm it.
+    expect($set->fresh()->reported_by_team_id)->toBe($team->id);
 });
 
 it('allows score submission during Playoffs', function () {
@@ -219,7 +220,8 @@ it('allows score submission during Playoffs', function () {
         'command' => 'update',
     ])->assertRedirect();
 
-    expect($set->fresh()->status)->toBe(0);
+    // The owner plays in this set, so the score waits for the opponent to confirm it.
+    expect($set->fresh()->reported_by_team_id)->toBe($team->id);
 });
 
 it('blocks score submission during Registration', function () {

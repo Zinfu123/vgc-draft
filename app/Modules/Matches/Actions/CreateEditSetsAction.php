@@ -12,7 +12,7 @@ use App\Modules\Matches\Services\PoolSetStandingsAdjuster;
 use App\Modules\Pokepaste\Actions\ImportSetTeamsFromShowdownReplayAction;
 use App\Modules\Pokepaste\Services\EnforceTeamMatchPokepasteChecker;
 use App\Modules\Teams\Models\Team;
-use App\Notifications\MatchReplaysNotification;
+use App\Notifications\MatchResultReportedNotification;
 use App\Notifications\MatchResultNotification;
 use Illuminate\Support\Facades\Auth;
 
@@ -71,11 +71,12 @@ class CreateEditSetsAction
                 $isLeagueAdmin = $leagueForPaste !== null
                     && $user !== null
                     && $user->can('admin', $leagueForPaste);
-                $isSetParticipant = $user !== null && Team::query()
+                $submitterTeam = $user === null ? null : Team::query()
                     ->where('user_id', $user->id)
                     ->where('league_id', $set->league_id)
                     ->whereIn('id', [$set->team1_id, $set->team2_id])
-                    ->exists();
+                    ->first();
+                $isSetParticipant = $submitterTeam !== null;
                 $canBypassRequirements = $isLeagueAdmin && ! $isSetParticipant;
                 if (! $canBypassRequirements && $leagueForPaste?->matchConfig?->require_team_match_pokepaste_before_results === true) {
                     if (! app(EnforceTeamMatchPokepasteChecker::class)->poolSetBothSidesHaveData($set)) {
@@ -83,11 +84,26 @@ class CreateEditSetsAction
                     }
                 }
 
-                $winner = $this->CalculateWinner($data);
-                $set->team1_score = $data['team1_score'];
-                $set->team2_score = $data['team2_score'];
+                $team1Score = (int) $data['team1_score'];
+                $team2Score = (int) $data['team2_score'];
                 $this->applyPokepasteUrlsFromSubmitter($data, $set);
-                $this->completeSet($set, (int) $data['team1_score'], (int) $data['team2_score'], (int) $winner);
+
+                // A coach's hand-entered score waits for the opponent, unless it confirms the opponent's report.
+                $isFinal = ($data['final'] ?? false) === true || ! $isSetParticipant;
+                $confirmsOpponentReport = $isSetParticipant
+                    && $set->hasPendingReport()
+                    && (int) $set->reported_by_team_id !== (int) $submitterTeam->id
+                    && (int) $set->reported_team1_score === $team1Score
+                    && (int) $set->reported_team2_score === $team2Score;
+
+                if (! $isFinal && ! $confirmsOpponentReport) {
+                    $this->recordReport($set, $submitterTeam, $team1Score, $team2Score);
+
+                    return true;
+                }
+
+                $winner = $this->CalculateWinner($data);
+                $this->completeSet($set, $team1Score, $team2Score, (int) $winner);
 
                 return true;
             }
@@ -138,6 +154,7 @@ class CreateEditSetsAction
             $set->team2_score = null;
             $set->forfeit_team_id = null;
             $set->is_bye = false;
+            $this->clearReport($set);
             $set->save();
             SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
 
@@ -163,11 +180,6 @@ class CreateEditSetsAction
             $set->save();
 
             $hasReplays = $set->replay1 || $set->replay2 || $set->replay3;
-            if ($hasReplays) {
-                $league = League::find($set->league_id);
-                $set->load(['team1', 'team2']);
-                $league->notify(new MatchReplaysNotification($set));
-            }
 
             $warnings = array_values(app(ParseSetGameResultsFromReplaysAction::class)->parseWithWarnings($set));
 
@@ -263,7 +275,56 @@ class CreateEditSetsAction
             'team2_id' => $set->team2_id,
             'team1_score' => min($team1Wins, 2),
             'team2_score' => min($team2Wins, 2),
+            'final' => true,
         ]) === true;
+    }
+
+    /**
+     * Complete a set with the score one coach reported, once the opponent has had their chance to confirm it.
+     */
+    public function confirmReportedResult(Set $set): bool
+    {
+        $set->refresh();
+        if ((int) $set->status !== 1 || $set->team2_id === null || ! $set->hasPendingReport()) {
+            return false;
+        }
+
+        $team1Score = (int) $set->reported_team1_score;
+        $team2Score = (int) $set->reported_team2_score;
+        $winner = $team1Score > $team2Score ? (int) $set->team1_id : (int) $set->team2_id;
+        $this->completeSet($set, $team1Score, $team2Score, $winner);
+
+        return true;
+    }
+
+    /**
+     * Hold a coach's score until the opponent confirms it, and ping the opponent.
+     */
+    protected function recordReport(Set $set, Team $reporter, int $team1Score, int $team2Score): void
+    {
+        $set->reported_by_team_id = $reporter->id;
+        $set->reported_team1_score = $team1Score;
+        $set->reported_team2_score = $team2Score;
+        $set->reported_at = now();
+        $set->save();
+
+        SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
+
+        $league = League::find($set->league_id);
+        $opponentTeamId = (int) $reporter->id === (int) $set->team1_id ? $set->team2_id : $set->team1_id;
+        $opponent = Team::query()->with('user')->find($opponentTeamId);
+        if ($league !== null && $opponent !== null) {
+            $set->load(['team1', 'team2']);
+            $league->notify(new MatchResultReportedNotification($set, $reporter, $opponent));
+        }
+    }
+
+    protected function clearReport(Set $set): void
+    {
+        $set->reported_by_team_id = null;
+        $set->reported_team1_score = null;
+        $set->reported_team2_score = null;
+        $set->reported_at = null;
     }
 
     /**
@@ -305,6 +366,7 @@ class CreateEditSetsAction
         $set->team2_score = $team2Score;
         $set->winner_id = $winner;
         $set->status = 0;
+        $this->clearReport($set);
         $set->save();
 
         $team1 = Team::where('id', $set->team1_id)->first();

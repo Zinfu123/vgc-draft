@@ -4,6 +4,7 @@ import MatchChat from '@/components/match/MatchChat.vue';
 import MatchGames, { type MatchGame } from '@/components/match/MatchGames.vue';
 import MatchPasteSide from '@/components/match/MatchPasteSide.vue';
 import MatchReplayImport, { type SavedReplayOption } from '@/components/match/MatchReplayImport.vue';
+import MatchReportCard from '@/components/match/MatchReportCard.vue';
 import MatchScheduling, { type PendingScheduleRequest } from '@/components/match/MatchScheduling.vue';
 import MatchScoreboard, { type ScoreboardTeam } from '@/components/match/MatchScoreboard.vue';
 import MatchTeamPanel from '@/components/match/MatchTeamPanel.vue';
@@ -82,6 +83,10 @@ interface Set {
     winner_logo: string | null;
     status: number;
     scheduled_at: string | null;
+    reported_by_team_id: number | null;
+    reported_team1_score: number | null;
+    reported_team2_score: number | null;
+    reported_at: string | null;
 }
 
 interface CurrentUserTeam {
@@ -222,7 +227,6 @@ const isUserInSet = computed(() => {
 });
 const canManageSetResult = computed(() => isUserInSet.value || props.isLeagueAdmin);
 const bothSidesPasteReady = computed(() => !!(props.matchPokepasteSides.team1?.has_data && props.matchPokepasteSides.team2?.has_data));
-const hasServerSavedReplay = computed(() => !!(props.set.replay1?.trim() || props.set.replay2?.trim() || props.set.replay3?.trim()));
 
 const winnerTeam = computed(() => {
     if (!props.set.winner_id) return null;
@@ -288,13 +292,6 @@ const replaySlots = [
     { key: 'replay3', label: 'Game 3' },
 ] as const;
 
-const replayForm = useForm({
-    set_id: props.set.id,
-    replay1: props.set.replay1 || '',
-    replay2: props.set.replay2 || '',
-    replay3: props.set.replay3 || '',
-});
-
 const savedReplayOptions = computed((): SavedReplayOption[] =>
     replaySlots
         .map((slot, index) => ({ slot: index + 1, label: slot.label, url: props.set[slot.key]?.trim() ?? '' }))
@@ -311,71 +308,18 @@ const importReplayModalOpen = ref(false);
 const replayImport = ref<InstanceType<typeof MatchReplayImport> | null>(null);
 const isImportingReplay = computed(() => replayImport.value?.isImporting ?? false);
 
-/**
- * Save replays. The server fills both team sheets and records the result when it can match the
- * Showdown names; if the league needs team sheets and they're still missing, ask which side was which.
- */
-function submitReplays(): void {
-    replayForm.put(route('sets.update-replays'), {
-        preserveScroll: true,
-        onSuccess: () => {
-            if (!isSetCompleted.value && props.requireTeamMatchPokepasteBeforeResults && !bothSidesPasteReady.value) {
-                void replayImport.value?.importFirstSavedReplay();
-            }
-        },
-    });
-}
-
-// — Result —
-const scoreForm = useForm({
-    set_id: props.set.id,
-    team1_score: props.set.team1_score || 0,
-    team2_score: props.set.team2_score || 0,
-    team1_id: props.set.team1.id,
-    team2_id: props.set.team2.id,
-    command: 'update',
-});
-
-/** One button per valid best-of-three result, from team1's side. */
-const resultOptions = computed(() =>
-    (
-        [
-            [2, 0],
-            [2, 1],
-            [1, 2],
-            [0, 2],
-        ] as const
-    ).map(([team1Score, team2Score]) => ({
-        team1Score,
-        team2Score,
-        winnerName: team1Score === 2 ? props.set.team1.name : props.set.team2.name,
-    })),
+const missingPasteTeamNames = computed(() =>
+    (['team1', 'team2'] as const).filter((key) => !props.matchPokepasteSides[key]?.has_data).map((key) => props.set[key].name),
 );
 
-function chooseResult(team1Score: number, team2Score: number): void {
-    scoreForm.team1_score = team1Score;
-    scoreForm.team2_score = team2Score;
-}
-
-const canSubmitSetResult = computed(() => {
-    const a = Number(scoreForm.team1_score);
-    const b = Number(scoreForm.team2_score);
-    return (a === 2 && b <= 1) || (b === 2 && a <= 1);
-});
-
-const disableScoreForm = computed(() => {
-    if (isSetCompleted.value || !canManageSetResult.value) return true;
-    if (props.isLeagueAdmin && !isUserInSet.value) return false;
-    if (props.requireTeamMatchPokepasteBeforeResults && !bothSidesPasteReady.value) return true;
-    if (props.requireReplaysBeforeResults && !hasServerSavedReplay.value) return true;
-    return false;
-});
-
-const setResultError = computed((): string | null => (scoreForm.errors as Record<string, string>).set_result ?? null);
-
-function submitScoreForm(): void {
-    scoreForm.command = 'update';
-    scoreForm.put('/match');
+/**
+ * The server fills both team sheets and records the result when it can match the Showdown names.
+ * If the league needs team sheets and they're still missing, ask which side was which.
+ */
+function onReplaysSaved(): void {
+    if (!isSetCompleted.value && props.requireTeamMatchPokepasteBeforeResults && !bothSidesPasteReady.value) {
+        void replayImport.value?.importFirstSavedReplay();
+    }
 }
 
 const reopenForm = useForm({
@@ -469,52 +413,41 @@ const breadcrumbs: BreadcrumbItem[] = [
                 :is-user-in-set="isUserInSet"
             />
 
+            <MatchReportCard
+                v-if="!isSetCompleted && canManageSetResult"
+                :set="set"
+                :current-user-team-id="currentUserTeam?.id ?? null"
+                :is-user-in-set="isUserInSet"
+                :is-league-admin="isLeagueAdmin"
+                :require-team-sheets="requireTeamMatchPokepasteBeforeResults ?? false"
+                :require-replays="requireReplaysBeforeResults ?? false"
+                :both-sides-paste-ready="bothSidesPasteReady"
+                :missing-paste-team-names="missingPasteTeamNames"
+                :replay-warnings="replayWarnings"
+                :replay-import-error="replayImportError"
+                :is-importing-replay="isImportingReplay"
+                @replays-saved="onReplaysSaved"
+            />
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <!-- Replays -->
-                <section class="rounded-xl border border-border bg-card p-4 sm:p-6">
-                    <h2 class="font-semibold">Replays</h2>
-                    <p class="mb-4 text-sm text-muted-foreground">
-                        Paste your Pokémon Showdown replay links. Once one team has won two games, the result is recorded for you and both team sheets
-                        are filled in.
-                    </p>
-
-                    <div class="space-y-3">
-                        <div v-for="slot in replaySlots" :key="slot.key" class="flex items-center gap-3">
-                            <span class="w-14 shrink-0 text-sm font-medium text-muted-foreground">{{ slot.label }}</span>
-                            <div class="relative min-w-0 flex-1">
-                                <input
-                                    v-if="canManageSetResult && !isSetCompleted"
-                                    v-model="replayForm[slot.key]"
-                                    type="url"
-                                    placeholder="https://replay.pokemonshowdown.com/..."
-                                    :aria-label="`${slot.label} replay link`"
-                                    class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring focus:outline-none"
-                                />
-                                <a
-                                    v-else-if="set[slot.key]"
-                                    :href="set[slot.key] ?? undefined"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="flex items-center gap-1 truncate text-sm text-primary hover:underline"
-                                >
-                                    <span class="truncate">{{ set[slot.key] }}</span>
-                                    <ExternalLink class="size-3 shrink-0" />
-                                </a>
-                                <p v-else class="text-sm text-muted-foreground italic">No replay yet</p>
-                                <p v-if="replayForm.errors[slot.key]" class="mt-1 text-xs text-destructive">{{ replayForm.errors[slot.key] }}</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div v-if="canManageSetResult && !isSetCompleted" class="mt-4">
-                        <Button :disabled="replayForm.processing || isImportingReplay" @click="submitReplays">
-                            {{ replayForm.processing ? 'Saving…' : isImportingReplay ? 'Importing…' : 'Save replays' }}
-                        </Button>
-                    </div>
-                    <p v-if="replayImportError" class="mt-2 text-sm text-destructive">{{ replayImportError }}</p>
-                    <ul v-if="replayWarnings.length > 0" class="mt-2 space-y-1 text-sm text-amber-700 dark:text-amber-400">
-                        <li v-for="warning in replayWarnings" :key="warning">{{ warning }}</li>
+                <!-- Replays (read-only once the match is done, or for spectators) -->
+                <section v-if="isSetCompleted || !canManageSetResult" class="rounded-xl border border-border bg-card p-4 sm:p-6">
+                    <h2 class="mb-4 font-semibold">Replays</h2>
+                    <ul v-if="savedReplayOptions.length > 0" class="space-y-2">
+                        <li v-for="option in savedReplayOptions" :key="option.slot" class="flex items-center gap-3">
+                            <span class="w-14 shrink-0 text-sm font-medium text-muted-foreground">{{ option.label }}</span>
+                            <a
+                                :href="option.url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="flex min-w-0 items-center gap-1 truncate text-sm text-primary hover:underline"
+                            >
+                                <span class="truncate">{{ option.url }}</span>
+                                <ExternalLink class="size-3 shrink-0" />
+                            </a>
+                        </li>
                     </ul>
+                    <p v-else class="text-sm text-muted-foreground italic">No replays saved.</p>
                 </section>
 
                 <!-- Match pastes -->
@@ -540,60 +473,6 @@ const breadcrumbs: BreadcrumbItem[] = [
                     </div>
                 </section>
             </div>
-
-            <!-- Set result (active matches, participants and league admins) -->
-            <section v-if="!isSetCompleted && canManageSetResult" class="rounded-xl border border-border bg-card p-4 sm:p-6">
-                <h2 class="font-semibold">Set result</h2>
-                <p class="mb-4 text-sm text-muted-foreground">
-                    No replays, or they didn't settle it? Pick the final score here.
-                    <span v-if="isLeagueAdmin && !isUserInSet"> As league admin, you can submit on behalf of the players.</span>
-                </p>
-
-                <div class="grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Set result">
-                    <button
-                        v-for="option in resultOptions"
-                        :key="`${option.team1Score}-${option.team2Score}`"
-                        type="button"
-                        role="radio"
-                        :aria-checked="Number(scoreForm.team1_score) === option.team1Score && Number(scoreForm.team2_score) === option.team2Score"
-                        :disabled="disableScoreForm"
-                        class="flex min-h-14 flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                        :class="
-                            Number(scoreForm.team1_score) === option.team1Score && Number(scoreForm.team2_score) === option.team2Score
-                                ? 'border-primary bg-primary/10 text-foreground'
-                                : 'border-border hover:bg-accent/50'
-                        "
-                        @click="chooseResult(option.team1Score, option.team2Score)"
-                    >
-                        <span class="font-display text-lg font-bold tabular-nums">{{ option.team1Score }}&ndash;{{ option.team2Score }}</span>
-                        <span class="line-clamp-1 text-xs text-muted-foreground">{{ option.winnerName }} wins</span>
-                    </button>
-                </div>
-                <p class="mt-2 text-xs text-muted-foreground">Scores read {{ set.team1.name }} first.</p>
-
-                <p v-if="setResultError" class="mt-2 text-sm text-destructive">{{ setResultError }}</p>
-                <p
-                    v-else-if="!(isLeagueAdmin && !isUserInSet) && requireTeamMatchPokepasteBeforeResults && !bothSidesPasteReady"
-                    class="mt-2 text-sm text-amber-700 dark:text-amber-400"
-                >
-                    Both teams must submit their match paste before results can be entered.
-                    <span v-if="!matchPokepasteSides.team1?.has_data" class="block">Missing: {{ set.team1.name }}</span>
-                    <span v-if="!matchPokepasteSides.team2?.has_data" class="block">Missing: {{ set.team2.name }}</span>
-                </p>
-                <p
-                    v-else-if="!(isLeagueAdmin && !isUserInSet) && requireReplaysBeforeResults && !hasServerSavedReplay"
-                    class="mt-2 text-sm text-amber-700 dark:text-amber-400"
-                >
-                    At least one replay must be saved before submitting results for this league.
-                </p>
-                <p v-else-if="!canSubmitSetResult" class="mt-2 text-sm text-muted-foreground">Pick the final score.</p>
-
-                <div class="mt-4">
-                    <Button :disabled="disableScoreForm || !canSubmitSetResult || scoreForm.processing" @click="submitScoreForm">
-                        {{ scoreForm.processing ? 'Saving…' : 'Submit result' }}
-                    </Button>
-                </div>
-            </section>
 
             <!-- Admin reopen -->
             <div v-if="isLeagueAdmin && isSetCompleted" class="flex flex-col items-center gap-1">

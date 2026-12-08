@@ -396,7 +396,7 @@ it('blocks submitting set results when the league requires replays and none are 
 });
 
 it('allows set results when require replays is on and at least one replay exists', function () {
-    [$user1, , $league, $set] = createOpenSetForReplayPolicyTests();
+    [$user1, $user2, $league, $set] = createOpenSetForReplayPolicyTests();
     MatchConfig::query()->where('league_id', $league->id)->update(['require_replays_before_results' => true]);
     $set->update(['replay1' => 'https://replay.pokemonshowdown.com/gen9vgc2025-has-replay']);
 
@@ -412,6 +412,16 @@ it('allows set results when require replays is on and at least one replay exists
     ]);
 
     $response->assertRedirect(route('sets.show', ['set_id' => $set->id]));
+
+    $this->actingAs($user2)->put(route('sets.update'), [
+        'command' => 'update',
+        'set_id' => $set->id,
+        'team1_id' => $set->team1_id,
+        'team2_id' => $set->team2_id,
+        'team1_score' => 2,
+        'team2_score' => 0,
+    ]);
+
     $set->refresh();
     expect($set->status)->toBe(0)
         ->and($set->team1_score)->toBe(2)
@@ -573,7 +583,7 @@ it('lets a league admin who is not in the set save replays', function () {
 
 // ── Discord notification ─────────────────────────────────────────────────────
 
-it('sends a MatchReplaysNotification to the league when replays are saved', function () {
+it('does not post replays to discord on their own; they go out with the result', function () {
     Notification::fake();
 
     [$user1, , $league, $set] = createSetForReplayTests();
@@ -583,7 +593,7 @@ it('sends a MatchReplaysNotification to the league when replays are saved', func
         'replay1' => 'https://replay.pokemonshowdown.com/gen9vgc2025-111',
     ]);
 
-    Notification::assertSentTo($league, MatchReplaysNotification::class);
+    Notification::assertNotSentTo($league, MatchReplaysNotification::class);
 });
 
 it('does not send a MatchReplaysNotification when no replays are provided', function () {

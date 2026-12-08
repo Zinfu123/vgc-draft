@@ -162,6 +162,7 @@ class OverdueMatchService implements OverdueMatchOperations
             ->where('status', 1)
             ->where('is_bye', false)
             ->whereNotNull('team2_id')
+            ->whereNull('reported_at')
             ->with(['team1', 'team2'])
             ->orderBy('round')
             ->orderBy('id')
