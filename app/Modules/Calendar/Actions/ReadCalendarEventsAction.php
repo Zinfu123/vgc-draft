@@ -49,6 +49,7 @@ class ReadCalendarEventsAction
 
         if ($leagueIds !== []) {
             $roundsByLeague = Set::query()
+                ->regularSeason()
                 ->whereIn('league_id', $leagueIds)
                 ->select('league_id', 'round')
                 ->distinct()

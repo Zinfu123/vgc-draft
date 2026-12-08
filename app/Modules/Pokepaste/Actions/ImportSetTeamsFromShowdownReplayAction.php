@@ -33,6 +33,23 @@ class ImportSetTeamsFromShowdownReplayAction
 
     public function __invoke(Set $set, int $replaySlot, int $p1TeamId): RedirectResponse
     {
+        $errors = $this->import($set, $replaySlot, $p1TeamId);
+        $redirect = redirect()->route('sets.show', ['set_id' => $set->id]);
+
+        if ($errors !== null) {
+            return $redirect->withErrors($errors);
+        }
+
+        return $redirect->with('success', 'Imported team species from the Showdown replay for both teams. Finish abilities, moves, and items in each team paste.');
+    }
+
+    /**
+     * Fill both teams' match pastes with the species shown in a saved replay's team preview.
+     *
+     * @return array<string, mixed>|null Validation-style errors, or null when both pastes were saved
+     */
+    public function import(Set $set, int $replaySlot, int $p1TeamId): ?array
+    {
         $set->refresh();
 
         $replayUrl = match ($replaySlot) {
@@ -43,68 +60,50 @@ class ImportSetTeamsFromShowdownReplayAction
         };
 
         if ($replayUrl === null || trim((string) $replayUrl) === '') {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => 'No replay URL for the selected game.']);
+            return ['replay_import' => 'No replay URL for the selected game.'];
         }
 
         try {
             $logUrl = ShowdownReplayLogUrl::resolveLogDownloadUrl($replayUrl);
         } catch (InvalidArgumentException $e) {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => $e->getMessage()]);
+            return ['replay_import' => $e->getMessage()];
         }
 
         try {
             $logText = $this->logFetcher->fetch($logUrl);
         } catch (RuntimeException $e) {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => $e->getMessage()]);
+            return ['replay_import' => $e->getMessage()];
         }
 
         $preview = $this->previewParser->parse($logText);
         if ($preview['errors'] !== []) {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => implode(' ', $preview['errors'])]);
+            return ['replay_import' => implode(' ', $preview['errors'])];
         }
 
         $league = League::query()->find($set->league_id);
         if ($league === null) {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => 'League not found for this match.']);
+            return ['replay_import' => 'League not found for this match.'];
         }
 
         $teamP1 = Team::query()->find($p1TeamId);
         if ($teamP1 === null) {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => 'Team not found.']);
+            return ['replay_import' => 'Team not found.'];
         }
 
         $teamP2Id = $p1TeamId === (int) $set->team1_id ? (int) $set->team2_id : (int) $set->team1_id;
         $teamP2 = Team::query()->find($teamP2Id);
         if ($teamP2 === null) {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => 'Opposing team not found.']);
+            return ['replay_import' => 'Opposing team not found.'];
         }
 
         $build = $this->buildPartialSlotsForTeam($teamP1, $league, $preview['p1']);
         if ($build['errors'] !== '') {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => $build['errors']]);
+            return ['replay_import' => $build['errors']];
         }
 
         $build2 = $this->buildPartialSlotsForTeam($teamP2, $league, $preview['p2']);
         if ($build2['errors'] !== '') {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors(['replay_import' => $build2['errors']]);
+            return ['replay_import' => $build2['errors']];
         }
 
         try {
@@ -113,14 +112,10 @@ class ImportSetTeamsFromShowdownReplayAction
                 $this->persistSlotsForTeamOnSet($set, $league, $teamP2, $build2['slots']);
             });
         } catch (ValidationException $e) {
-            return redirect()
-                ->route('sets.show', ['set_id' => $set->id])
-                ->withErrors($e->errors());
+            return $e->errors();
         }
 
-        return redirect()
-            ->route('sets.show', ['set_id' => $set->id])
-            ->with('success', 'Imported team species from the Showdown replay for both teams. Finish abilities, moves, and items in each team paste.');
+        return null;
     }
 
     /**

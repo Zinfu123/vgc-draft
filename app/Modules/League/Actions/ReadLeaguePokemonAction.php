@@ -52,6 +52,7 @@ class ReadLeaguePokemonAction
                 ->get()
                 ->map(fn ($lp) => [
                     'id' => $lp->id,
+                    'pokedex_id' => (int) $lp->pokedex_id,
                     'name' => $lp->pokemon?->name ?? '',
                     'sprite_url' => $lp->pokemon?->sprite_url ?? '',
                     'type1' => $lp->pokemon?->type1 ?? '',

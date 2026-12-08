@@ -28,6 +28,8 @@ class SaveMatchConfigRequest extends FormRequest
             'number_of_pools' => ['required', 'integer', 'min:1', 'max:16'],
             'frequency_type' => ['required', 'integer', 'in:1,2,3,4'],
             'frequency_value' => ['nullable', 'required_if:frequency_type,4', 'integer', 'min:1', 'max:60'],
+            'require_team_match_pokepaste_before_results' => ['sometimes', 'boolean'],
+            'require_replays_before_results' => ['sometimes', 'boolean'],
         ];
     }
 

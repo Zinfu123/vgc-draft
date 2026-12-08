@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -50,6 +52,8 @@ interface Props {
     playoffs_enabled: boolean;
     free_trade_window_hours: number;
     require_showdown_username: boolean;
+    /** League tabs and commissioner menu data when editing an existing league; null when creating one. */
+    leagueShell?: InstanceType<typeof LeagueDetailLayout>['$props'] | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -107,7 +111,8 @@ const form = useForm({
     ban_enabled: props.ban_enabled,
     bans_per_user: props.bans_per_user,
     minimum_cost_to_ban: props.minimum_cost_to_ban,
-    logo: props.logo as File | null,
+    /** Only a newly chosen file is sent; leaving it empty keeps the current logo. */
+    logo: null as File | null,
     pokemon_generation: props.pokemon_generation,
     regulation: props.regulation,
     discord_webhook_url: props.discord_webhook_url ?? '',
@@ -121,9 +126,7 @@ const form = useForm({
     owner_plays: true,
 });
 
-const regulationsForSelectedGeneration = computed(() =>
-    props.regulation_options.filter((g) => g.generation === form.pokemon_generation),
-);
+const regulationsForSelectedGeneration = computed(() => props.regulation_options.filter((g) => g.generation === form.pokemon_generation));
 
 watch(
     () => form.pokemon_generation,
@@ -278,6 +281,13 @@ function goPrevWizardStep(): void {
     }
 }
 
+/** The league's current logo URL (from the league shell), shown while editing. */
+const currentLogoUrl = computed(() => {
+    const logo = (props.leagueShell?.league as { logo?: string | null } | undefined)?.logo;
+
+    return logo && logo.trim() !== '' ? logo : null;
+});
+
 const submit = () => {
     const roundCount = form.enforce_round_count ? form.round_count : 1;
     form.transform((data) => ({
@@ -291,18 +301,24 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="props.command === 'create' ? 'Create League' : 'Edit League'" />
-    <AppLayout>
-        <div class="mx-auto mt-6 mb-10 w-full max-w-2xl px-4 sm:mt-8 sm:px-6">
-            <h1 class="mb-2 text-3xl font-bold">
+    <!-- Editing an existing league sits inside the league shell so the tabs and commissioner menu stay one click away. -->
+    <component
+        :is="props.leagueShell ? LeagueDetailLayout : AppLayout"
+        v-bind="props.leagueShell ? { ...props.leagueShell, section: 'commissioner' } : {}"
+    >
+        <Head :title="props.command === 'create' ? 'Create League' : `League settings · ${props.league_name}`" />
+        <div :class="props.leagueShell ? 'w-full max-w-2xl' : 'mx-auto mt-6 mb-10 w-full max-w-2xl px-4 sm:mt-8 sm:px-6'">
+            <PageHeader v-if="props.leagueShell" as="h2" eyebrow="Commissioner" title="League settings" class="mb-6">
+                Name, logo, ruleset, schedule and playoffs. Saving takes you back to the league overview.
+            </PageHeader>
+            <h1 v-else class="mb-2 text-3xl font-bold">
                 {{ props.command === 'create' ? 'Create a league' : 'Edit league' }}
             </h1>
-            <p v-if="isCreateFlow" class="text-muted-foreground mb-8 text-sm leading-relaxed dark:text-neutral-400">
-                Work through each step — regular season round cap, playoff bracket shape, optional Discord webhooks, then review.
-                After the league exists, you will add teams, build the Pokémon pool, configure draft order, and launch the draft
-                from league Admin. Coaches must have a
-                <strong class="text-foreground font-medium dark:text-neutral-200">Pokémon Showdown</strong> username on
-                <Link :href="route('profile.edit')" class="text-primary font-medium underline-offset-4 hover:underline">Settings → Profile</Link>
+            <p v-if="isCreateFlow" class="mb-8 text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
+                Work through each step — regular season round cap, playoff bracket shape, optional Discord webhooks, then review. After the league
+                exists, you will add teams, build the Pokémon pool, configure draft order, and launch the draft from league Admin. Coaches must have a
+                <strong class="font-medium text-foreground dark:text-neutral-200">Pokémon Showdown</strong> username on
+                <Link :href="route('profile.edit')" class="font-medium text-primary underline-offset-4 hover:underline">Settings → Profile</Link>
                 and/or when creating their team — it is used for replay import and automated match helpers.
             </p>
             <form @submit.prevent="submit" class="space-y-8">
@@ -318,13 +334,7 @@ const submit = () => {
                             :key="s.title"
                             role="listitem"
                             class="h-1.5 min-w-0 flex-1 rounded-full transition-colors"
-                            :class="
-                                i < wizardStep
-                                    ? 'bg-primary'
-                                    : i === wizardStep
-                                      ? 'bg-primary/60'
-                                      : 'bg-muted dark:bg-neutral-700'
-                            "
+                            :class="i < wizardStep ? 'bg-primary' : i === wizardStep ? 'bg-primary/60' : 'bg-muted dark:bg-neutral-700'"
                             :title="s.title"
                         />
                     </div>
@@ -341,7 +351,7 @@ const submit = () => {
                         <div
                             v-show="!isCreateFlow || wizardStep === 0"
                             class="space-y-6"
-                            :class="isCreateFlow ? '' : 'border-border/60 border-b pb-8'"
+                            :class="isCreateFlow ? '' : 'border-b border-border/60 pb-8'"
                         >
                             <h2 v-if="!isCreateFlow" class="text-lg font-semibold">League identity</h2>
                             <div class="grid gap-2">
@@ -351,6 +361,12 @@ const submit = () => {
                             </div>
                             <div class="grid gap-2">
                                 <Label for="logo">League logo (optional)</Label>
+                                <div v-if="currentLogoUrl" class="flex items-center gap-3 rounded-lg border border-border/80 bg-muted/30 p-2">
+                                    <img :src="currentLogoUrl" alt="Current league logo" class="size-12 rounded-md object-cover" />
+                                    <p class="text-xs text-muted-foreground">
+                                        Current logo. Leave the field empty to keep it; choosing a new image replaces it.
+                                    </p>
+                                </div>
                                 <Input
                                     id="logo"
                                     type="file"
@@ -367,11 +383,11 @@ const submit = () => {
                                         type="radio"
                                         name="owner_plays"
                                         :value="true"
-                                        class="accent-primary mt-0.5 size-4"
+                                        class="mt-0.5 size-4 accent-primary"
                                     />
                                     <span class="grid gap-0.5">
                                         <span class="text-sm font-medium">Run the league and play in it</span>
-                                        <span class="text-muted-foreground text-xs dark:text-neutral-500">
+                                        <span class="text-xs text-muted-foreground dark:text-neutral-500">
                                             You get a team in the draft and are the commissioner.
                                         </span>
                                     </span>
@@ -382,13 +398,13 @@ const submit = () => {
                                         type="radio"
                                         name="owner_plays"
                                         :value="false"
-                                        class="accent-primary mt-0.5 size-4"
+                                        class="mt-0.5 size-4 accent-primary"
                                     />
                                     <span class="grid gap-0.5">
                                         <span class="text-sm font-medium">Only run the league</span>
-                                        <span class="text-muted-foreground text-xs dark:text-neutral-500">
-                                            You are the commissioner with full admin access, but you don't get a team. You can still join
-                                            later while registration is open.
+                                        <span class="text-xs text-muted-foreground dark:text-neutral-500">
+                                            You are the commissioner with full admin access, but you don't get a team. You can still join later while
+                                            registration is open.
                                         </span>
                                     </span>
                                 </label>
@@ -400,7 +416,7 @@ const submit = () => {
                         <div
                             v-show="!isCreateFlow || wizardStep === 1"
                             class="space-y-6"
-                            :class="[!isCreateFlow && 'mt-8 border-border/60 border-b pb-8', isCreateFlow && wizardStep === 1 && '']"
+                            :class="[!isCreateFlow && 'mt-8 border-b border-border/60 pb-8', isCreateFlow && wizardStep === 1 && '']"
                         >
                             <h2 v-if="!isCreateFlow" class="text-lg font-semibold">Schedule</h2>
                             <div class="grid gap-2">
@@ -411,7 +427,7 @@ const submit = () => {
                             <div class="grid gap-2">
                                 <Label for="set_start_date">Season start</Label>
                                 <Input id="set_start_date" v-model="form.set_start_date" type="date" required />
-                                <p class="text-muted-foreground text-xs dark:text-neutral-500">
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
                                     The regular season will start automatically on this date once the draft is complete.
                                 </p>
                                 <InputError :message="form.errors.set_start_date" />
@@ -419,9 +435,9 @@ const submit = () => {
                             <div class="grid gap-2">
                                 <Label for="draft_start_at">Scheduled draft start (optional)</Label>
                                 <Input id="draft_start_at" v-model="form.draft_start_at" type="datetime-local" />
-                                <p class="text-muted-foreground text-xs dark:text-neutral-500">
-                                    The draft will start automatically at this time. Times are shown and entered in your local timezone.
-                                    Leave empty to start the draft manually from Admin.
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    The draft will start automatically at this time. Times are shown and entered in your local timezone. Leave empty
+                                    to start the draft manually from Admin.
                                 </p>
                                 <InputError :message="form.errors.draft_start_at" />
                             </div>
@@ -430,7 +446,7 @@ const submit = () => {
                                 <select
                                     id="set_frequency"
                                     v-model.number="form.set_frequency"
-                                    class="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none"
+                                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     <option v-for="option in frequencyOptions" :key="option.value" :value="option.value">
                                         {{ option.label }}
@@ -444,7 +460,7 @@ const submit = () => {
                         <div
                             v-show="!isCreateFlow || wizardStep === 2"
                             class="space-y-6"
-                            :class="[!isCreateFlow && 'mt-8 border-border/60 border-b pb-8']"
+                            :class="[!isCreateFlow && 'mt-8 border-b border-border/60 pb-8']"
                         >
                             <h2 v-if="!isCreateFlow" class="text-lg font-semibold">Ruleset</h2>
                             <div class="grid gap-2">
@@ -452,7 +468,7 @@ const submit = () => {
                                 <select
                                     id="pokemon_generation"
                                     v-model.number="form.pokemon_generation"
-                                    class="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none"
+                                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     <option v-for="g in pokemon_generation_options" :key="g" :value="g">Generation {{ g }}</option>
                                 </select>
@@ -463,7 +479,7 @@ const submit = () => {
                                 <select
                                     id="regulation"
                                     v-model="form.regulation"
-                                    class="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none"
+                                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     <option v-for="opt in regulationsForSelectedGeneration" :key="opt.value" :value="opt.value">
                                         {{ opt.label }}
@@ -477,7 +493,7 @@ const submit = () => {
                         <div
                             v-show="!isCreateFlow || wizardStep === 3"
                             class="space-y-6"
-                            :class="[!isCreateFlow && 'mt-8 border-border/60 border-b pb-8']"
+                            :class="[!isCreateFlow && 'mt-8 border-b border-border/60 pb-8']"
                         >
                             <h2 v-if="!isCreateFlow" class="text-lg font-semibold">Draft rules</h2>
                             <div class="grid gap-2">
@@ -488,7 +504,9 @@ const submit = () => {
                             <div class="grid gap-2">
                                 <Label for="minimum_drafts">Minimum Pokémon per team</Label>
                                 <Input id="minimum_drafts" v-model.number="form.minimum_drafts" type="number" min="0" required />
-                                <p class="text-muted-foreground text-xs dark:text-neutral-500">Usually matches how many picks each coach must make before the draft can finish.</p>
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    Usually matches how many picks each coach must make before the draft can finish.
+                                </p>
                                 <InputError :message="form.errors.minimum_drafts" />
                             </div>
                             <div class="grid gap-2">
@@ -497,7 +515,7 @@ const submit = () => {
                                         id="ban_enabled"
                                         v-model="form.ban_enabled"
                                         type="checkbox"
-                                        class="border-input accent-primary size-4 rounded"
+                                        class="size-4 rounded border-input accent-primary"
                                     />
                                     <Label for="ban_enabled">Enable ban phase before picks</Label>
                                 </div>
@@ -519,12 +537,13 @@ const submit = () => {
                                         id="require_showdown_username"
                                         v-model="form.require_showdown_username"
                                         type="checkbox"
-                                        class="border-input accent-primary size-4 rounded"
+                                        class="size-4 rounded border-input accent-primary"
                                     />
                                     <Label for="require_showdown_username">Require teams to have a Pokémon Showdown account</Label>
                                 </div>
-                                <p class="text-muted-foreground text-xs dark:text-neutral-500">
-                                    When enabled, coaches must have a Showdown username on their profile or team before joining and participating in this league.
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    When enabled, coaches must have a Showdown username on their profile or team before joining and participating in
+                                    this league.
                                 </p>
                                 <InputError :message="form.errors.require_showdown_username" />
                             </div>
@@ -534,12 +553,12 @@ const submit = () => {
                         <div
                             v-show="!isCreateFlow || wizardStep === 4"
                             class="space-y-6"
-                            :class="[!isCreateFlow && 'mt-8 border-border/60 border-b pb-8']"
+                            :class="[!isCreateFlow && 'mt-8 border-b border-border/60 pb-8']"
                         >
                             <h2 v-if="!isCreateFlow" class="text-lg font-semibold">Regular season</h2>
-                            <p class="text-muted-foreground text-sm leading-relaxed dark:text-neutral-400">
-                                This matches <strong class="text-foreground dark:text-neutral-200">Match configuration → number of rounds</strong>. Use it
-                                when the league always runs the same number of Swiss or round-robin rounds before playoffs. Leave it off if the
+                            <p class="text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
+                                This matches <strong class="text-foreground dark:text-neutral-200">Match configuration → number of rounds</strong>.
+                                Use it when the league always runs the same number of Swiss or round-robin rounds before playoffs. Leave it off if the
                                 regular season length is flexible or you decide when playoffs start outside these settings.
                             </p>
                             <div class="grid gap-2">
@@ -548,7 +567,7 @@ const submit = () => {
                                         id="enforce_round_count"
                                         v-model="form.enforce_round_count"
                                         type="checkbox"
-                                        class="border-input accent-primary size-4 rounded"
+                                        class="size-4 rounded border-input accent-primary"
                                     />
                                     <Label for="enforce_round_count">Cap the regular season at a set number of rounds</Label>
                                 </div>
@@ -557,7 +576,7 @@ const submit = () => {
                             <div v-if="form.enforce_round_count" class="grid gap-2">
                                 <Label for="round_count">Rounds to play before playoffs</Label>
                                 <Input id="round_count" v-model.number="form.round_count" type="number" min="1" required />
-                                <p class="text-muted-foreground text-xs dark:text-neutral-500">
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
                                     Example: 7 means the app expects seven regular-season rounds per pool schedule, then you move to playoffs.
                                 </p>
                                 <InputError :message="form.errors.round_count" />
@@ -568,13 +587,13 @@ const submit = () => {
                         <div
                             v-show="!isCreateFlow || wizardStep === 5"
                             class="space-y-6"
-                            :class="[!isCreateFlow && 'mt-8 border-border/60 border-b pb-8']"
+                            :class="[!isCreateFlow && 'mt-8 border-b border-border/60 pb-8']"
                         >
                             <h2 v-if="!isCreateFlow" class="text-lg font-semibold">Playoffs</h2>
-                            <p class="text-muted-foreground text-sm leading-relaxed dark:text-neutral-400">
+                            <p class="text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
                                 You will seed teams and build the bracket in
-                                <strong class="text-foreground dark:text-neutral-200">Admin → Playoffs</strong> after the regular season. Choosing
-                                the format and size here sets the default for that screen.
+                                <strong class="text-foreground dark:text-neutral-200">Admin → Playoffs</strong> after the regular season. Choosing the
+                                format and size here sets the default for that screen.
                             </p>
                             <div class="flex items-start gap-3">
                                 <input
@@ -585,7 +604,7 @@ const submit = () => {
                                 />
                                 <div class="grid gap-0.5">
                                     <Label for="playoffs_enabled" class="cursor-pointer">Enable playoffs</Label>
-                                    <p class="text-muted-foreground text-xs dark:text-neutral-500">
+                                    <p class="text-xs text-muted-foreground dark:text-neutral-500">
                                         If disabled, the commissioner can finalize the league directly from the regular season standings.
                                     </p>
                                 </div>
@@ -596,7 +615,7 @@ const submit = () => {
                                     <select
                                         id="playoff_format"
                                         v-model="form.playoff_format"
-                                        class="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none"
+                                        class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                                     >
                                         <option v-for="opt in playoff_format_options" :key="opt.value" :value="opt.value">
                                             {{ opt.label }}
@@ -604,7 +623,7 @@ const submit = () => {
                                     </select>
                                     <p
                                         v-if="!playoff_format_options.find((o) => o.value === form.playoff_format)?.bracket_generation_supported"
-                                        class="text-muted-foreground text-xs dark:text-neutral-500"
+                                        class="text-xs text-muted-foreground dark:text-neutral-500"
                                     >
                                         Auto-generating the bracket in the app currently supports single elimination only; double elimination can be
                                         chosen to match how you run the league manually.
@@ -616,13 +635,11 @@ const submit = () => {
                                     <select
                                         id="playoff_bracket_size"
                                         v-model.number="form.playoff_bracket_size"
-                                        class="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:outline-none"
+                                        class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                                     >
-                                        <option v-for="n in playoff_bracket_size_options" :key="n" :value="n">
-                                            Top {{ n }}
-                                        </option>
+                                        <option v-for="n in playoff_bracket_size_options" :key="n" :value="n">Top {{ n }}</option>
                                     </select>
-                                    <p class="text-muted-foreground text-xs dark:text-neutral-500">
+                                    <p class="text-xs text-muted-foreground dark:text-neutral-500">
                                         Standard sizes: 4, 8, or 16. "6" is supported as a special bracket shape in this app.
                                     </p>
                                     <InputError :message="form.errors.playoff_bracket_size" />
@@ -631,14 +648,8 @@ const submit = () => {
 
                             <div class="grid gap-2">
                                 <Label for="free_trade_window_hours">Free trade window after draft (hours)</Label>
-                                <Input
-                                    id="free_trade_window_hours"
-                                    v-model.number="form.free_trade_window_hours"
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                />
-                                <p class="text-muted-foreground text-xs dark:text-neutral-500">
+                                <Input id="free_trade_window_hours" v-model.number="form.free_trade_window_hours" type="number" min="0" step="1" />
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
                                     After the draft ends, trades are free for this many hours before normal trade rules apply. Set to 0 to disable.
                                 </p>
                                 <InputError :message="form.errors.free_trade_window_hours" />
@@ -649,17 +660,17 @@ const submit = () => {
                         <div
                             v-show="!isCreateFlow || wizardStep === 6"
                             class="space-y-6"
-                            :class="[!isCreateFlow && 'mt-8 border-border/60 border-b pb-8']"
+                            :class="[!isCreateFlow && 'mt-8 border-b border-border/60 pb-8']"
                         >
                             <h2 v-if="!isCreateFlow" class="text-lg font-semibold">Discord (optional)</h2>
-                            <p class="text-muted-foreground text-sm leading-relaxed dark:text-neutral-400">
-                                Post draft pings, match results, and Showdown replay links to Discord. Entirely optional — you can
-                                add or change these later under
+                            <p class="text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
+                                Post draft pings, match results, and Showdown replay links to Discord. Entirely optional — you can add or change these
+                                later under
                                 <strong class="text-foreground dark:text-neutral-200">Admin → Discord</strong>.
                             </p>
-                            <div class="bg-muted/40 dark:bg-neutral-900/40 space-y-2 rounded-lg border border-dashed p-4 text-sm">
-                                <p class="text-foreground font-medium dark:text-neutral-200">How to get a webhook URL</p>
-                                <ol class="text-muted-foreground list-decimal space-y-1.5 pl-5 dark:text-neutral-400">
+                            <div class="space-y-2 rounded-lg border border-dashed bg-muted/40 p-4 text-sm dark:bg-neutral-900/40">
+                                <p class="font-medium text-foreground dark:text-neutral-200">How to get a webhook URL</p>
+                                <ol class="list-decimal space-y-1.5 pl-5 text-muted-foreground dark:text-neutral-400">
                                     <li>In Discord, open a text channel where you want messages to appear.</li>
                                     <li>
                                         Click the channel name → <strong class="text-foreground dark:text-neutral-200">Edit Channel</strong> →
@@ -668,8 +679,8 @@ const submit = () => {
                                         <strong class="text-foreground dark:text-neutral-200">Create Webhook</strong> (or “New Webhook”).
                                     </li>
                                     <li>
-                                        Choose a name and copy the <strong class="text-foreground dark:text-neutral-200">Webhook URL</strong> (starts with
-                                        <span class="font-mono text-xs">https://discord.com/api/webhooks/</span>).
+                                        Choose a name and copy the <strong class="text-foreground dark:text-neutral-200">Webhook URL</strong> (starts
+                                        with <span class="font-mono text-xs">https://discord.com/api/webhooks/</span>).
                                     </li>
                                     <li>Paste it below. Use one webhook for both fields, or create two webhooks for different channels.</li>
                                 </ol>
@@ -683,7 +694,7 @@ const submit = () => {
                                     autocomplete="off"
                                     placeholder="https://discord.com/api/webhooks/…"
                                 />
-                                <p class="text-muted-foreground text-xs dark:text-neutral-500">
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
                                     Draft start and next turn (picks/bans, with link to the draft room), plus match result notifications.
                                 </p>
                                 <InputError :message="form.errors.discord_webhook_url" />
@@ -697,7 +708,7 @@ const submit = () => {
                                     autocomplete="off"
                                     placeholder="https://discord.com/api/webhooks/…"
                                 />
-                                <p class="text-muted-foreground text-xs dark:text-neutral-500">
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
                                     Messages when coaches save Pokémon Showdown replay URLs. If you leave this empty, replay posts use the
                                     notifications webhook when that one is set.
                                 </p>
@@ -707,25 +718,31 @@ const submit = () => {
 
                         <!-- Review -->
                         <div v-if="isCreateFlow && wizardStep === 7" class="space-y-6">
-                            <div class="bg-muted/50 dark:bg-neutral-900/50 space-y-3 rounded-lg border border-dashed p-4 text-sm">
+                            <div class="space-y-3 rounded-lg border border-dashed bg-muted/50 p-4 text-sm dark:bg-neutral-900/50">
                                 <p class="font-medium">Summary</p>
-                                <ul class="text-muted-foreground list-inside list-disc space-y-1 dark:text-neutral-400">
+                                <ul class="list-inside list-disc space-y-1 text-muted-foreground dark:text-neutral-400">
                                     <li>
-                                        <span class="text-foreground font-medium dark:text-neutral-200">{{ form.name || '—' }}</span>
+                                        <span class="font-medium text-foreground dark:text-neutral-200">{{ form.name || '—' }}</span>
                                     </li>
                                     <li>
-                                        {{ form.owner_plays ? 'You run the league and play with your own team.' : 'You run the league without a team.' }}
+                                        {{
+                                            form.owner_plays
+                                                ? 'You run the league and play with your own team.'
+                                                : 'You run the league without a team.'
+                                        }}
                                     </li>
-                                    <li>
-                                        Draft on {{ form.draft_date }}, season starts {{ form.set_start_date }}, {{ frequencyLabel }}
-                                    </li>
+                                    <li>Draft on {{ form.draft_date }}, season starts {{ form.set_start_date }}, {{ frequencyLabel }}</li>
                                     <li>Gen {{ form.pokemon_generation }} — {{ selectedGameLabel }}</li>
                                     <li>
-                                        {{ form.draft_points }} draft points, at least {{ form.minimum_drafts }} Pokémon per team<span v-if="form.ban_enabled">, bans on</span><span v-else>, no bans</span>
+                                        {{ form.draft_points }} draft points, at least {{ form.minimum_drafts }} Pokémon per team<span
+                                            v-if="form.ban_enabled"
+                                            >, bans on</span
+                                        ><span v-else>, no bans</span>
                                     </li>
                                     <li>
                                         <span v-if="form.enforce_round_count">
-                                            Regular season capped at {{ form.round_count }} round{{ form.round_count === 1 ? '' : 's' }}, then playoffs.
+                                            Regular season capped at {{ form.round_count }} round{{ form.round_count === 1 ? '' : 's' }}, then
+                                            playoffs.
                                         </span>
                                         <span v-else>Regular season: no fixed round cap in settings (you control when playoffs start).</span>
                                     </li>
@@ -736,7 +753,8 @@ const submit = () => {
                                         <span v-else>No playoffs — commissioner finalizes league from standings.</span>
                                     </li>
                                     <li>
-                                        Free trade window: {{ form.free_trade_window_hours > 0 ? `${form.free_trade_window_hours} hours after draft` : 'disabled' }}.
+                                        Free trade window:
+                                        {{ form.free_trade_window_hours > 0 ? `${form.free_trade_window_hours} hours after draft` : 'disabled' }}.
                                     </li>
                                     <li>
                                         <span v-if="form.draft_start_at">
@@ -744,11 +762,9 @@ const submit = () => {
                                         </span>
                                         <span v-else>Draft start: manual (via Admin → Draft).</span>
                                     </li>
+                                    <li>Showdown account: {{ form.require_showdown_username ? 'required for all coaches' : 'optional' }}.</li>
                                     <li>
-                                        Showdown account: {{ form.require_showdown_username ? 'required for all coaches' : 'optional' }}.
-                                    </li>
-                                    <li>
-                                        <span class="text-foreground font-medium dark:text-neutral-200">Discord:</span>
+                                        <span class="font-medium text-foreground dark:text-neutral-200">Discord:</span>
                                         notifications {{ hasNotificationsWebhook ? 'configured' : 'not set' }}; replays
                                         {{
                                             hasReplayWebhookOnly
@@ -762,25 +778,32 @@ const submit = () => {
                             </div>
                             <div class="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4 dark:bg-primary/10">
                                 <p class="flex items-center gap-2 text-sm font-medium">
-                                    <Check class="text-primary size-4 shrink-0" aria-hidden="true" />
+                                    <Check class="size-4 shrink-0 text-primary" aria-hidden="true" />
                                     After you create the league
                                 </p>
-                                <ol class="text-muted-foreground list-inside list-decimal space-y-2 text-sm dark:text-neutral-400">
-                                    <li>Open <strong class="text-foreground dark:text-neutral-200">Admin → Match configuration</strong> and confirm pool settings.</li>
+                                <ol class="list-inside list-decimal space-y-2 text-sm text-muted-foreground dark:text-neutral-400">
+                                    <li>
+                                        Open <strong class="text-foreground dark:text-neutral-200">Admin → Match configuration</strong> and confirm
+                                        pool settings.
+                                    </li>
                                     <li>
                                         Add teams and assign coaches. Each coach needs a
-                                        <strong class="text-foreground dark:text-neutral-200">Showdown username</strong> (Profile and/or the team-creation form). Then build the
+                                        <strong class="text-foreground dark:text-neutral-200">Showdown username</strong> (Profile and/or the
+                                        team-creation form). Then build the
                                         <strong class="text-foreground dark:text-neutral-200">Pokémon pool</strong> (CSV, templates, or search).
                                     </li>
                                     <li>
-                                        In <strong class="text-foreground dark:text-neutral-200">Admin → Draft</strong>, set pick order and start the draft when everyone is ready.
+                                        In <strong class="text-foreground dark:text-neutral-200">Admin → Draft</strong>, set pick order and start the
+                                        draft when everyone is ready.
                                     </li>
                                     <li>
-                                        After the regular season, open <strong class="text-foreground dark:text-neutral-200">Admin → Playoffs</strong> to
-                                        confirm seeds and generate the bracket.
+                                        After the regular season, open
+                                        <strong class="text-foreground dark:text-neutral-200">Admin → Playoffs</strong> to confirm seeds and generate
+                                        the bracket.
                                     </li>
                                     <li>
-                                        Adjust <strong class="text-foreground dark:text-neutral-200">Admin → Discord</strong> anytime for webhook URLs (same as this step).
+                                        Adjust <strong class="text-foreground dark:text-neutral-200">Admin → Discord</strong> anytime for webhook URLs
+                                        (same as this step).
                                     </li>
                                 </ol>
                             </div>
@@ -788,12 +811,15 @@ const submit = () => {
                     </CardContent>
                 </Card>
 
-                <p v-if="localWizardError" class="text-destructive text-sm">
+                <p v-if="localWizardError" class="text-sm text-destructive">
                     {{ localWizardError }}
                 </p>
 
                 <!-- Edit: single submit -->
-                <div v-if="!isCreateFlow" class="flex justify-end">
+                <div v-if="!isCreateFlow" class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <Button v-if="props.league_id" as-child variant="outline" class="min-h-11 touch-manipulation">
+                        <Link :href="route('leagues.admin.league-admins', { league: props.league_id })">Cancel</Link>
+                    </Button>
                     <Button type="submit" class="min-h-11 min-w-[10rem] touch-manipulation" :disabled="form.processing">
                         <LoaderCircle v-if="form.processing" class="h-4 w-4 shrink-0 animate-spin" />
                         Update league
@@ -821,12 +847,7 @@ const submit = () => {
                         >
                             Continue
                         </Button>
-                        <Button
-                            v-else
-                            type="submit"
-                            class="min-h-11 min-w-[10rem] touch-manipulation"
-                            :disabled="form.processing"
-                        >
+                        <Button v-else type="submit" class="min-h-11 min-w-[10rem] touch-manipulation" :disabled="form.processing">
                             <LoaderCircle v-if="form.processing" class="mr-2 h-4 w-4 shrink-0 animate-spin" />
                             Create league
                         </Button>
@@ -834,5 +855,5 @@ const submit = () => {
                 </div>
             </form>
         </div>
-    </AppLayout>
+    </component>
 </template>

@@ -19,7 +19,7 @@ class MatchScheduleRequestController extends Controller
         $result = $matchSetOperations->storeScheduleRequest(
             $set,
             (int) $user->id,
-            $request->validated('proposed_at'),
+            $request->validated('proposed_times') ?? [$request->validated('proposed_at')],
         );
 
         return redirect()->route('sets.show', ['set_id' => $result['set_id']])

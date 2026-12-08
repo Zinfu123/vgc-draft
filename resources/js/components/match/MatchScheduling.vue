@@ -2,16 +2,20 @@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useForm } from '@inertiajs/vue3';
-import { CalendarClock } from 'lucide-vue-next';
-import { ref, watch } from 'vue';
+import { CalendarClock, Plus, X } from 'lucide-vue-next';
+import { computed, ref, watch } from 'vue';
 
 export interface PendingScheduleRequest {
     id: number;
     proposed_at: string;
+    /** Every time offered in this request, first one included. */
+    offered_times?: string[];
     proposed_by_user_id: number;
     status: string;
     is_mine: boolean;
 }
+
+const MAX_TIMES = 3;
 
 const props = defineProps<{
     setId: number;
@@ -24,47 +28,72 @@ const props = defineProps<{
 const requestOpen = defineModel<boolean>('requestOpen', { default: false });
 const counterOpen = ref(false);
 
-const requestForm = useForm({ proposed_at: '' });
-const counterForm = useForm({ action: 'reschedule' as const, proposed_at: '' });
-const respondForm = useForm({ action: '' as 'accept' | 'decline' | 'cancel' });
+const requestForm = useForm({ proposed_times: [''] as string[] });
+const counterForm = useForm({ action: 'reschedule' as const, proposed_times: [''] as string[] });
+const respondForm = useForm({ action: '' as 'accept' | 'decline' | 'cancel', accepted_at: null as string | null });
+
+const offeredTimes = computed<string[]>(() => {
+    if (!props.pendingRequest) {
+        return [];
+    }
+    const times = props.pendingRequest.offered_times;
+    return times && times.length > 0 ? times : [props.pendingRequest.proposed_at];
+});
 
 watch(requestOpen, (open) => {
     if (open) {
         requestForm.reset();
+        requestForm.proposed_times = [''];
         requestForm.clearErrors();
     }
 });
 
 function openCounterDialog(): void {
     counterForm.reset();
+    counterForm.proposed_times = [''];
     counterForm.clearErrors();
     counterOpen.value = true;
 }
 
+function filledTimes(times: string[]): string[] {
+    return times.filter((time) => time !== '');
+}
+
+/** First validation error for the times list, whichever key Laravel used. */
+function timesError(errors: Record<string, string | undefined>): string | undefined {
+    const key = Object.keys(errors).find((k) => k.startsWith('proposed_times') || k === 'proposed_at');
+    return key ? errors[key] : undefined;
+}
+
 function submitRequest(): void {
-    requestForm.post(route('sets.schedule-request.store', { set: props.setId }), {
-        onSuccess: () => {
-            requestOpen.value = false;
-        },
-    });
+    requestForm
+        .transform((data) => ({ proposed_times: filledTimes(data.proposed_times) }))
+        .post(route('sets.schedule-request.store', { set: props.setId }), {
+            onSuccess: () => {
+                requestOpen.value = false;
+            },
+        });
 }
 
 function submitCounter(): void {
     if (!props.pendingRequest) {
         return;
     }
-    counterForm.patch(route('sets.schedule-request.respond', { scheduleRequest: props.pendingRequest.id }), {
-        onSuccess: () => {
-            counterOpen.value = false;
-        },
-    });
+    counterForm
+        .transform((data) => ({ action: data.action, proposed_times: filledTimes(data.proposed_times) }))
+        .patch(route('sets.schedule-request.respond', { scheduleRequest: props.pendingRequest.id }), {
+            onSuccess: () => {
+                counterOpen.value = false;
+            },
+        });
 }
 
-function respond(action: 'accept' | 'decline' | 'cancel'): void {
+function respond(action: 'accept' | 'decline' | 'cancel', acceptedAt: string | null = null): void {
     if (!props.pendingRequest) {
         return;
     }
     respondForm.action = action;
+    respondForm.accepted_at = acceptedAt;
     respondForm.patch(route('sets.schedule-request.respond', { scheduleRequest: props.pendingRequest.id }));
 }
 
@@ -103,10 +132,33 @@ function formatScheduledTime(iso: string): string {
                     <CalendarClock class="size-5 text-primary" />
                     <h2 class="font-semibold">Pending time request</h2>
                 </div>
-                <p class="mb-4 text-sm text-muted-foreground">
-                    Proposed time:
-                    <span class="font-medium text-foreground">{{ formatScheduledTime(props.pendingRequest.proposed_at) }}</span>
+                <p class="mb-2 text-sm text-muted-foreground">
+                    {{
+                        offeredTimes.length > 1
+                            ? props.pendingRequest.is_mine
+                                ? 'You offered these times (shown in your local time):'
+                                : 'Your opponent offered these times. Pick the one that works (shown in your local time):'
+                            : 'Proposed time (shown in your local time):'
+                    }}
                 </p>
+                <ul class="mb-4 space-y-2">
+                    <li
+                        v-for="time in offeredTimes"
+                        :key="time"
+                        class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                    >
+                        <span class="text-sm font-medium">{{ formatScheduledTime(time) }}</span>
+                        <Button
+                            v-if="!props.pendingRequest.is_mine && props.isUserInSet"
+                            size="sm"
+                            :disabled="respondForm.processing"
+                            @click="respond('accept', time)"
+                        >
+                            {{ offeredTimes.length > 1 ? 'Pick this time' : 'Accept' }}
+                        </Button>
+                    </li>
+                </ul>
+                <p v-if="respondForm.errors.accepted_at" class="mb-3 text-sm text-destructive">{{ respondForm.errors.accepted_at }}</p>
 
                 <div v-if="props.pendingRequest.is_mine" class="flex flex-wrap items-center gap-3">
                     <p class="text-sm text-muted-foreground italic">Waiting for your opponent to respond…</p>
@@ -121,8 +173,9 @@ function formatScheduledTime(iso: string): string {
                     </Button>
                 </div>
                 <div v-else-if="props.isUserInSet" class="flex flex-wrap gap-2">
-                    <Button size="sm" :disabled="respondForm.processing" @click="respond('accept')">Accept</Button>
-                    <Button variant="outline" size="sm" :disabled="respondForm.processing" @click="openCounterDialog">Propose new time</Button>
+                    <Button variant="outline" size="sm" :disabled="respondForm.processing" @click="openCounterDialog">
+                        {{ offeredTimes.length > 1 ? 'None work, propose others' : 'Propose new time' }}
+                    </Button>
                     <Button
                         variant="outline"
                         size="sm"
@@ -141,27 +194,42 @@ function formatScheduledTime(iso: string): string {
                 <DialogHeader>
                     <DialogTitle>{{ props.scheduledAt ? 'Reschedule Match' : 'Request a Match Time' }}</DialogTitle>
                     <DialogDescription>
-                        {{
-                            props.scheduledAt
-                                ? 'Propose a new date and time. Your opponent will be notified on Discord and can accept, decline, or counter-propose.'
-                                : 'Propose a date and time to play. Your opponent will be notified on Discord and can accept, decline, or propose a new time.'
-                        }}
+                        Offer up to {{ MAX_TIMES }} times that work for you. Your opponent gets a Discord ping and picks one, or proposes others.
                     </DialogDescription>
                 </DialogHeader>
-                <div>
-                    <label for="schedule-request-time" class="mb-1.5 block text-sm font-medium">Proposed date &amp; time</label>
-                    <input
-                        id="schedule-request-time"
-                        v-model="requestForm.proposed_at"
-                        type="datetime-local"
-                        class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
-                        @keydown="preventKeyboardEntry"
-                    />
-                    <p v-if="requestForm.errors.proposed_at" class="mt-1 text-sm text-destructive">{{ requestForm.errors.proposed_at }}</p>
+                <div class="space-y-2">
+                    <span class="block text-sm font-medium">Times you can play</span>
+                    <div v-for="(_, index) in requestForm.proposed_times" :key="index" class="flex items-center gap-2">
+                        <input
+                            v-model="requestForm.proposed_times[index]"
+                            type="datetime-local"
+                            :aria-label="`Option ${index + 1}`"
+                            class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                            @keydown="preventKeyboardEntry"
+                        />
+                        <Button
+                            v-if="requestForm.proposed_times.length > 1"
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Remove this time"
+                            @click="requestForm.proposed_times.splice(index, 1)"
+                        >
+                            <X class="size-4" />
+                        </Button>
+                    </div>
+                    <Button
+                        v-if="requestForm.proposed_times.length < MAX_TIMES"
+                        variant="outline"
+                        size="sm"
+                        @click="requestForm.proposed_times.push('')"
+                    >
+                        <Plus class="size-4" /> Add another time
+                    </Button>
+                    <p v-if="timesError(requestForm.errors)" class="text-sm text-destructive">{{ timesError(requestForm.errors) }}</p>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" @click="requestOpen = false">Cancel</Button>
-                    <Button :disabled="requestForm.processing || !requestForm.proposed_at" @click="submitRequest">
+                    <Button :disabled="requestForm.processing || filledTimes(requestForm.proposed_times).length === 0" @click="submitRequest">
                         {{ requestForm.processing ? 'Sending…' : 'Send request' }}
                     </Button>
                 </DialogFooter>
@@ -171,24 +239,46 @@ function formatScheduledTime(iso: string): string {
         <Dialog v-model:open="counterOpen">
             <DialogContent class="sm:max-w-sm">
                 <DialogHeader>
-                    <DialogTitle>Propose a New Time</DialogTitle>
-                    <DialogDescription>Suggest an alternative date and time. Your opponent will be notified on Discord.</DialogDescription>
+                    <DialogTitle>Propose Other Times</DialogTitle>
+                    <DialogDescription>Offer up to {{ MAX_TIMES }} other times. Your opponent gets a Discord ping.</DialogDescription>
                 </DialogHeader>
-                <div>
-                    <label for="schedule-counter-time" class="mb-1.5 block text-sm font-medium">New proposed date &amp; time</label>
-                    <input
-                        id="schedule-counter-time"
-                        v-model="counterForm.proposed_at"
-                        type="datetime-local"
-                        class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
-                        @keydown="preventKeyboardEntry"
-                    />
-                    <p v-if="counterForm.errors.proposed_at" class="mt-1 text-sm text-destructive">{{ counterForm.errors.proposed_at }}</p>
+                <div class="space-y-2">
+                    <span class="block text-sm font-medium">Times you can play</span>
+                    <div v-for="(_, index) in counterForm.proposed_times" :key="index" class="flex items-center gap-2">
+                        <input
+                            v-model="counterForm.proposed_times[index]"
+                            type="datetime-local"
+                            :aria-label="`Option ${index + 1}`"
+                            class="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-ring focus:outline-none"
+                            @keydown="preventKeyboardEntry"
+                        />
+                        <Button
+                            v-if="counterForm.proposed_times.length > 1"
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Remove this time"
+                            @click="counterForm.proposed_times.splice(index, 1)"
+                        >
+                            <X class="size-4" />
+                        </Button>
+                    </div>
+                    <Button
+                        v-if="counterForm.proposed_times.length < MAX_TIMES"
+                        variant="outline"
+                        size="sm"
+                        @click="counterForm.proposed_times.push('')"
+                    >
+                        <Plus class="size-4" /> Add another time
+                    </Button>
+                    <p v-if="timesError(counterForm.errors)" class="text-sm text-destructive">{{ timesError(counterForm.errors) }}</p>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" @click="counterOpen = false">Cancel</Button>
-                    <Button :disabled="counterForm.processing || !counterForm.proposed_at || !props.pendingRequest" @click="submitCounter">
-                        {{ counterForm.processing ? 'Sending…' : 'Propose new time' }}
+                    <Button
+                        :disabled="counterForm.processing || filledTimes(counterForm.proposed_times).length === 0 || !props.pendingRequest"
+                        @click="submitCounter"
+                    >
+                        {{ counterForm.processing ? 'Sending…' : 'Send times' }}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -112,7 +112,7 @@ it('does not send a DraftStartedNotification when league has no webhook url', fu
 
 // ── MatchResultNotification ──────────────────────────────────────────────────
 
-it('sends a MatchResultNotification when a set result is submitted', function () {
+it('pings the opponent when a score is reported and posts the result once they confirm', function () {
     Notification::fake();
     Event::fake();
 
@@ -134,6 +134,18 @@ it('sends a MatchResultNotification when a set result is submitted', function ()
     ]);
 
     $this->actingAs($user1)->put('/match', [
+        'set_id' => $set->id,
+        'team1_id' => $team1->id,
+        'team2_id' => $team2->id,
+        'team1_score' => 2,
+        'team2_score' => 0,
+        'command' => 'update',
+    ]);
+
+    Notification::assertNotSentTo($league, MatchResultNotification::class);
+    Notification::assertSentTo($league, \App\Notifications\MatchResultReportedNotification::class);
+
+    $this->actingAs(User::query()->findOrFail($team2->user_id))->put('/match', [
         'set_id' => $set->id,
         'team1_id' => $team1->id,
         'team2_id' => $team2->id,

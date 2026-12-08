@@ -14,6 +14,8 @@ export interface ScoreboardTeam {
 
 const props = defineProps<{
     round: number;
+    /** Shown instead of the round number for playoff matches, e.g. "Semifinals". */
+    stageLabel?: string | null;
     team1: ScoreboardTeam;
     team2: ScoreboardTeam;
     team1Score: number | null;
@@ -27,7 +29,9 @@ const props = defineProps<{
     <div class="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <div class="h-1 bg-brand-gradient" aria-hidden="true" />
         <div class="p-4 sm:p-6">
-            <p class="mb-4 text-center text-xs font-medium tracking-wider text-muted-foreground uppercase">Round {{ props.round }}</p>
+            <p class="mb-4 text-center text-xs font-medium tracking-wider text-muted-foreground uppercase">
+                {{ props.stageLabel ?? `Round ${props.round}` }}
+            </p>
             <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 sm:gap-6">
                 <div
                     v-for="(team, index) in [props.team1, props.team2]"

@@ -4,7 +4,7 @@ import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
 interface FlashProps {
@@ -67,6 +67,7 @@ interface PlayoffMatchRow {
     winner_team_id: number | null;
     completed_at: string | null;
     pokepaste_sides?: PlayoffPokepasteSides;
+    set_id?: number | null;
 }
 
 interface PlayoffPayload {
@@ -173,9 +174,7 @@ const matchesByRound = computed(() => {
         list.push(m);
         groups.set(key, list);
     }
-    return [...groups.entries()]
-        .sort(([a], [b]) => a - b)
-        .map(([, rows]) => rows.sort((x, y) => x.sort_order - y.sort_order));
+    return [...groups.entries()].sort(([a], [b]) => a - b).map(([, rows]) => rows.sort((x, y) => x.sort_order - y.sort_order));
 });
 
 function roundLabel(match: PlayoffMatchRow): string {
@@ -269,21 +268,17 @@ function canRecord(match: PlayoffMatchRow): boolean {
 </script>
 
 <template>
-    <LeagueDetailLayout
-        :league="league"
-        section="commissioner"
-        :teams="teams"
-        :draft="draft"
-        :adminFlag="adminFlag"
-        :matchConfig="matchConfig"
-    >
+    <LeagueDetailLayout :league="league" section="commissioner" :teams="teams" :draft="draft" :adminFlag="adminFlag" :matchConfig="matchConfig">
         <Head :title="`Playoffs · ${league.name}`" />
 
         <div class="flex flex-col gap-8">
             <div class="flex max-w-3xl flex-col space-y-8">
                 <div class="border-b border-border pb-3">
                     <h2 class="text-xl font-semibold">Playoffs</h2>
-                    <p class="mt-0.5 text-sm text-muted-foreground">Configure seeds from standings, generate a single-elimination bracket with a bronze match, then record results. Only league admins can change the bracket.</p>
+                    <p class="mt-0.5 text-sm text-muted-foreground">
+                        Configure seeds from standings, generate a single-elimination bracket with a bronze match, then record results. Only league
+                        admins can change the bracket.
+                    </p>
                 </div>
 
                 <div
@@ -328,7 +323,9 @@ function canRecord(match: PlayoffMatchRow): boolean {
 
                     <div class="flex flex-col gap-2">
                         <Label>Seed order (drag to reorder)</Label>
-                        <p class="text-xs text-muted-foreground">Default order follows standings (points, then set wins). Top seeds are at the top.</p>
+                        <p class="text-xs text-muted-foreground">
+                            Default order follows standings (points, then set wins). Top seeds are at the top.
+                        </p>
                         <ul class="divide-y divide-border rounded-md border border-border bg-card">
                             <li
                                 v-for="(team, index) in orderedTeams"
@@ -347,7 +344,11 @@ function canRecord(match: PlayoffMatchRow): boolean {
                     </div>
 
                     <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                        <Button type="button" class="min-h-11 w-full touch-manipulation sm:w-auto" :disabled="configForm.processing" @click="saveConfig"
+                        <Button
+                            type="button"
+                            class="min-h-11 w-full touch-manipulation sm:w-auto"
+                            :disabled="configForm.processing"
+                            @click="saveConfig"
                             >Save configuration</Button
                         >
                         <Button
@@ -367,31 +368,41 @@ function canRecord(match: PlayoffMatchRow): boolean {
                 <section v-if="isActive || isCompleted" class="space-y-6">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="text-lg font-semibold">Bracket</h3>
-                        <Button v-if="isActive" type="button" variant="outline" :disabled="resetForm.processing" @click="resetBracket">Reset bracket</Button>
+                        <Button v-if="isActive" type="button" variant="outline" :disabled="resetForm.processing" @click="resetBracket"
+                            >Reset bracket</Button
+                        >
                     </div>
                     <p v-if="resetForm.errors.playoff" class="text-sm text-destructive">{{ resetForm.errors.playoff }}</p>
 
                     <div v-for="(group, gi) in matchesByRound" :key="gi" class="space-y-3">
                         <h4 class="text-sm font-semibold text-muted-foreground">{{ roundLabel(group[0]) }}</h4>
                         <div class="space-y-4">
-                            <div
-                                v-for="m in group"
-                                :key="m.id"
-                                class="rounded-md border border-border bg-card p-4 shadow-sm"
-                            >
+                            <div v-for="m in group" :key="m.id" class="rounded-md border border-border bg-card p-4 shadow-sm">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="text-sm">
                                         <span class="font-medium">{{ m.team1_name ?? 'TBD' }}</span>
                                         <span class="mx-2 text-muted-foreground">vs</span>
                                         <span class="font-medium">{{ m.team2_name ?? 'TBD' }}</span>
                                     </div>
-                                    <div v-if="m.completed_at" class="text-xs text-muted-foreground">
-                                        {{ m.team1_score }} – {{ m.team2_score }}
-                                    </div>
+                                    <div v-if="m.completed_at" class="text-xs text-muted-foreground">{{ m.team1_score }} – {{ m.team2_score }}</div>
+                                    <Link
+                                        v-if="m.set_id"
+                                        :href="route('sets.show', m.set_id)"
+                                        class="text-xs text-primary underline-offset-4 hover:underline"
+                                    >
+                                        Match page
+                                    </Link>
                                 </div>
 
                                 <div
-                                    v-if="isActive && m.team1_id !== null && m.team2_id !== null && m.winner_team_id === null && playoff.require_team_match_pokepaste_before_results && !playoffPasteBothReady(m)"
+                                    v-if="
+                                        isActive &&
+                                        m.team1_id !== null &&
+                                        m.team2_id !== null &&
+                                        m.winner_team_id === null &&
+                                        playoff.require_team_match_pokepaste_before_results &&
+                                        !playoffPasteBothReady(m)
+                                    "
                                     class="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-100"
                                 >
                                     Both teams must submit playoff team paste before recording (you can see ready status only, not rosters).
@@ -431,13 +442,7 @@ function canRecord(match: PlayoffMatchRow): boolean {
                                 </div>
 
                                 <div v-if="isActive && m.winner_team_id !== null" class="mt-3">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        :disabled="rollbackForm.processing"
-                                        @click="submitRollback(m)"
-                                    >
+                                    <Button type="button" variant="outline" size="sm" :disabled="rollbackForm.processing" @click="submitRollback(m)">
                                         Roll back result
                                     </Button>
                                     <p v-if="rollbackForm.errors.playoff_match_id" class="mt-1 text-sm text-destructive">
@@ -449,11 +454,16 @@ function canRecord(match: PlayoffMatchRow): boolean {
                     </div>
 
                     <div v-if="isActive" class="flex flex-col gap-2 border-t border-border pt-4">
-                        <Button type="button" class="min-h-11 w-full touch-manipulation sm:w-auto" :disabled="closeForm.processing" @click="closePlayoffs"
+                        <Button
+                            type="button"
+                            class="min-h-11 w-full touch-manipulation sm:w-auto"
+                            :disabled="closeForm.processing"
+                            @click="closePlayoffs"
                             >Close playoffs & finalize league</Button
                         >
                         <p class="text-xs text-muted-foreground">
-                            Requires a completed finals match and bronze match (when applicable). Sets league champion, 1st–3rd medals, and marks the league complete.
+                            Requires a completed finals match and bronze match (when applicable). Sets league champion, 1st–3rd medals, and marks the
+                            league complete.
                         </p>
                         <p v-if="closeForm.errors.playoff" class="text-sm text-destructive">{{ closeForm.errors.playoff }}</p>
                     </div>

@@ -126,6 +126,9 @@ class LeagueOperationsService implements LeagueOperations
             'playoff_bracket_size_options' => PlayoffBracketService::allowedBracketSizes(),
             'playoffs_enabled' => (bool) ($league?->playoffs_enabled ?? true),
             'free_trade_window_hours' => $league?->free_trade_window_hours ?? 24,
+            'leagueShell' => $request->command === 'edit' && $league !== null
+                ? ($this->leagueDetailLayoutDataAction)(League::query()->findOrFail($league->id))
+                : null,
         ];
     }
 
@@ -323,18 +326,25 @@ class LeagueOperationsService implements LeagueOperations
             ->map(fn (Team $team) => [
                 'id' => $team->id,
                 'league_id' => $team->league_id,
+                'user_id' => $team->user_id,
                 'name' => $team->name,
                 'logo' => $team->logo !== null && trim($team->logo) !== ''
                     ? $logoAction->logoToUrl($team->logo)
                     : null,
                 'coach' => $team->user?->name ?? '—',
                 'coach_discord_avatar_url' => $team->user?->discord_avatar_url,
+                'set_wins' => (int) $team->set_wins,
+                'set_losses' => (int) $team->set_losses,
+                'victory_points' => (int) $team->victory_points,
+                'points_spent' => (int) $team->pokemon->sum('cost'),
                 'pokemon' => $team->pokemon
                     ->map(fn ($tp) => [
                         'id' => $tp->id,
                         'name' => $tp->name,
+                        'cost' => (int) $tp->cost,
                         'sprite_url' => $tp->pokemon?->sprite_url,
                         'type1' => $tp->pokemon?->type1,
+                        'type2' => $tp->pokemon?->type2,
                     ])
                     ->all(),
             ])
@@ -344,6 +354,7 @@ class LeagueOperationsService implements LeagueOperations
             ...($this->leagueDetailLayoutDataAction)($league),
             'section' => 'rosters',
             'rosterTeams' => $rosterTeams,
+            'draftPoints' => DraftConfig::query()->where('league_id', $leagueId)->value('draft_points'),
         ];
     }
 

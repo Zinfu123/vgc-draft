@@ -274,3 +274,41 @@ it('non-admins cannot update the trade deadline', function () {
         ])
         ->assertForbidden();
 });
+
+// ── Trades page: window status ───────────────────────────────────────────────
+
+it('tells the trades page when trading is open and when the deadline is', function () {
+    $deadline = now()->addDays(3)->startOfMinute();
+    [$league, $owner] = makeDeadlineLeague($deadline);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.trades', $league))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('tradeWindow.closed_reason', null)
+            ->where('tradeWindow.deadline_at', $deadline->toIso8601String())
+        );
+});
+
+it('tells the trades page why trading is closed after the deadline', function () {
+    [$league, $owner] = makeDeadlineLeague(now()->subHour());
+
+    $this->actingAs($owner)
+        ->get(route('leagues.trades', $league))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('tradeWindow.closed_reason', 'The trade deadline for this league has passed.')
+        );
+});
+
+it('tells the trades page that trading is closed in a phase without trades', function () {
+    [$league, $owner] = makeDeadlineLeague(null);
+    $league->update(['status' => LeagueStatus::Completed->value]);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.trades', $league))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('tradeWindow.closed_reason', 'Trades are not allowed during the current league phase.')
+        );
+});

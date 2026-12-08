@@ -96,6 +96,29 @@ class League extends Model
     }
 
     /**
+     * Why trades cannot be made right now, or null when they can.
+     * Mirrors the checks in the trade actions so the page can say so up front.
+     */
+    public function tradesClosedReason(): ?string
+    {
+        $phaseAllowsTrades = match ($this->status) {
+            LeagueStatus::RegularSeason, LeagueStatus::Playoffs => true,
+            LeagueStatus::Staging => $this->isFreeTradeWindowActive(),
+            default => false,
+        };
+
+        if (! $phaseAllowsTrades) {
+            return 'Trades are not allowed during the current league phase.';
+        }
+
+        if ($this->isTradeDeadlinePassed()) {
+            return 'The trade deadline for this league has passed.';
+        }
+
+        return null;
+    }
+
+    /**
      * Whether the league is in a running state (Registration through Playoffs).
      */
     public function isActive(): bool

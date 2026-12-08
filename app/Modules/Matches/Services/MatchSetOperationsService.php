@@ -14,6 +14,8 @@ use App\Modules\Matches\Models\MatchMessage;
 use App\Modules\Matches\Models\MatchScheduleRequest;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Matches\Models\SetGameResult;
+use App\Modules\Playoffs\Models\PlayoffMatch;
+use App\Modules\Playoffs\Services\PlayoffMatchSetSync;
 use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokepaste\Actions\ImportSetTeamsFromShowdownReplayAction;
 use App\Modules\Pokepaste\Actions\ReadMatchPokepastePayloadAction;
@@ -26,6 +28,7 @@ use App\Modules\Teams\Models\Team;
 use App\Notifications\MatchScheduleRequestedNotification;
 use App\Notifications\MatchScheduleRespondedNotification;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 
 class MatchSetOperationsService implements MatchSetOperations
@@ -100,7 +103,6 @@ class MatchSetOperationsService implements MatchSetOperations
             'isLeagueAdmin' => fn () => $isLeagueAdmin,
             'requireTeamMatchPokepasteBeforeResults' => fn () => (bool) ($league?->matchConfig?->require_team_match_pokepaste_before_results ?? false),
             'requireReplaysBeforeResults' => fn () => (bool) ($league?->matchConfig?->require_replays_before_results ?? false),
-            'autoCompleteFromReplays' => fn () => (bool) ($league?->matchConfig?->auto_complete_set_from_replays ?? false),
             'matchMessages' => Inertia::defer(function () use ($set): array {
                 return MatchMessage::query()
                     ->where('set_id', $set->id)
@@ -119,6 +121,9 @@ class MatchSetOperationsService implements MatchSetOperations
                     ->all();
             }),
             'isParticipant' => fn () => $isParticipant,
+            'playoffStage' => fn () => $set->playoff_match_id !== null
+                ? $this->playoffStageLabel((int) $set->playoff_match_id)
+                : null,
             'games' => fn () => $this->gameBreakdown($set),
             'pendingScheduleRequest' => Inertia::defer(function () use ($set, $user): ?array {
                 $request = MatchScheduleRequest::query()
@@ -134,6 +139,7 @@ class MatchSetOperationsService implements MatchSetOperations
                 return [
                     'id' => $request->id,
                     'proposed_at' => $request->proposed_at?->toISOString(),
+                    'offered_times' => array_map(fn ($time): string => $time->toISOString(), $request->offeredTimes()),
                     'proposed_by_user_id' => $request->proposed_by_user_id,
                     'status' => $request->status->value,
                     'is_mine' => $user !== null && $request->proposed_by_user_id === $user->id,
@@ -142,6 +148,13 @@ class MatchSetOperationsService implements MatchSetOperations
         ];
     }
 
+
+    private function playoffStageLabel(int $playoffMatchId): ?string
+    {
+        $match = PlayoffMatch::query()->find($playoffMatchId);
+
+        return $match === null ? null : app(PlayoffMatchSetSync::class)->stageLabel($match);
+    }
 
     /**
      * Per-game breakdown parsed from the saved replays, oriented to the set's team1 / team2.
@@ -205,24 +218,60 @@ class MatchSetOperationsService implements MatchSetOperations
     public function updateSet(array $validated): array
     {
         $result = ($this->createEditSetsAction)($validated);
+        $set = Set::query()->find((int) $validated['set_id']);
 
         return [
             'set_id' => (int) $validated['set_id'],
             'success' => $result === true,
+            'awaiting_confirmation' => $set !== null && (int) $set->status === 1 && $set->hasPendingReport(),
         ];
     }
 
-    public function updateReplays(array $data): int
+    public function updateReplays(array $data): array
     {
-        ($this->createEditSetsAction)([
-            'command' => 'updateReplays',
-            'set_id' => $data['set_id'],
-            'replay1' => $data['replay1'] ?? null,
-            'replay2' => $data['replay2'] ?? null,
-            'replay3' => $data['replay3'] ?? null,
+        [$replay1, $replay2, $replay3] = $this->replaysInPlayedOrder([
+            $data['replay1'] ?? null,
+            $data['replay2'] ?? null,
+            $data['replay3'] ?? null,
         ]);
 
-        return (int) $data['set_id'];
+        $result = ($this->createEditSetsAction)([
+            'command' => 'updateReplays',
+            'set_id' => $data['set_id'],
+            'replay1' => $replay1,
+            'replay2' => $replay2,
+            'replay3' => $replay3,
+        ]);
+
+        return [
+            'set_id' => (int) $data['set_id'],
+            'warnings' => is_array($result) ? array_values($result['warnings'] ?? []) : [],
+        ];
+    }
+
+    /**
+     * Drop empty links and order the rest by Showdown battle number, which rises with every battle,
+     * so game 1 is always the first game played whatever box the coach pasted it into.
+     *
+     * @param  list<string|null>  $urls
+     * @return array{0: ?string, 1: ?string, 2: ?string}
+     */
+    private function replaysInPlayedOrder(array $urls): array
+    {
+        $links = array_values(array_filter(
+            array_map(fn (?string $url): string => trim((string) $url), $urls),
+            fn (string $url): bool => $url !== '',
+        ));
+
+        $battleNumbers = array_map(function (string $url): ?int {
+            return preg_match('/-(\d+)(?:-[a-z0-9]+pw)?\/?(?:[?#].*)?$/i', $url, $matches) === 1 ? (int) $matches[1] : null;
+        }, $links);
+
+        if (! in_array(null, $battleNumbers, true)) {
+            array_multisort($battleNumbers, SORT_ASC, $links);
+        }
+
+        return [$links[0] ?? null, $links[1] ?? null, $links[2] ?? null];
     }
 
     public function previewReplayPlayers(array $validated): array
@@ -274,11 +323,39 @@ class MatchSetOperationsService implements MatchSetOperations
         ];
     }
 
+    public function confirmExpiredReports(): int
+    {
+        $confirmed = 0;
+
+        Set::query()
+            ->where('status', 1)
+            ->whereNotNull('reported_by_team_id')
+            ->where('reported_at', '<=', now()->subDay())
+            ->each(function (Set $set) use (&$confirmed): void {
+                if ($this->createEditSetsAction->confirmReportedResult($set)) {
+                    $confirmed++;
+                }
+            });
+
+        return $confirmed;
+    }
+
     public function importReplayTeams(int $setId, int $replaySlot, int $p1TeamId): RedirectResponse
     {
         $set = Set::query()->findOrFail($setId);
 
-        return ($this->importSetTeamsFromShowdownReplayAction)($set, $replaySlot, $p1TeamId);
+        $errors = $this->importSetTeamsFromShowdownReplayAction->import($set, $replaySlot, $p1TeamId);
+        $redirect = redirect()->route('sets.show', ['set_id' => $set->id]);
+
+        if ($errors !== null) {
+            return $redirect->withErrors($errors);
+        }
+
+        $completed = $this->createEditSetsAction->completeFromReplayResults($set);
+
+        return $redirect->with('success', $completed
+            ? 'Imported both teams from the replay and recorded the result.'
+            : 'Imported team species from the Showdown replay for both teams. Finish abilities, moves, and items in each team paste.');
     }
 
     public function listMessages(int $setId): array
@@ -339,7 +416,7 @@ class MatchSetOperationsService implements MatchSetOperations
         return ['ok' => true];
     }
 
-    public function storeScheduleRequest(int $setId, int $userId, string $proposedAt): array
+    public function storeScheduleRequest(int $setId, int $userId, array $proposedTimes): array
     {
         $set = Set::query()->with(['team1.user', 'team2.user'])->findOrFail($setId);
         $league = League::query()->find($set->league_id);
@@ -352,7 +429,7 @@ class MatchSetOperationsService implements MatchSetOperations
         $scheduleRequest = MatchScheduleRequest::query()->create([
             'set_id' => $set->id,
             'proposed_by_user_id' => $userId,
-            'proposed_at' => $proposedAt,
+            ...$this->offeredTimeAttributes($proposedTimes),
             'status' => ScheduleRequestStatus::Pending->value,
         ]);
 
@@ -366,7 +443,7 @@ class MatchSetOperationsService implements MatchSetOperations
 
         return [
             'set_id' => (int) $set->id,
-            'flash' => ['success' => 'Your time request has been sent.'],
+            'flash' => ['success' => count($proposedTimes) > 1 ? 'Your times have been sent.' : 'Your time request has been sent.'],
         ];
     }
 
@@ -382,8 +459,13 @@ class MatchSetOperationsService implements MatchSetOperations
         $action = $validated['action'];
 
         if ($action === 'accept') {
-            $scheduleRequest->update(['status' => ScheduleRequestStatus::Accepted->value]);
-            $set->update(['scheduled_at' => $scheduleRequest->proposed_at]);
+            // The accepted time becomes proposed_at so notifications and history show the time that was agreed.
+            $acceptedAt = ! empty($validated['accepted_at']) ? Carbon::parse($validated['accepted_at']) : $scheduleRequest->proposed_at;
+            $scheduleRequest->update([
+                'status' => ScheduleRequestStatus::Accepted->value,
+                'proposed_at' => $acceptedAt,
+            ]);
+            $set->update(['scheduled_at' => $acceptedAt]);
 
             $otherUser = $this->resolveTargetUser($set, $userId);
 
@@ -426,7 +508,7 @@ class MatchSetOperationsService implements MatchSetOperations
         $newRequest = MatchScheduleRequest::query()->create([
             'set_id' => $set->id,
             'proposed_by_user_id' => $userId,
-            'proposed_at' => $validated['proposed_at'],
+            ...$this->offeredTimeAttributes($validated['proposed_times'] ?? [$validated['proposed_at']]),
             'status' => ScheduleRequestStatus::Pending->value,
         ]);
 
@@ -443,6 +525,20 @@ class MatchSetOperationsService implements MatchSetOperations
         return [
             'set_id' => (int) $set->id,
             'flash' => ['success' => 'New time proposed. Waiting for your opponent to respond.'],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $times  First choice first
+     * @return array{proposed_at: string, alternative_times: list<string>|null}
+     */
+    private function offeredTimeAttributes(array $times): array
+    {
+        $isoTimes = array_values(array_map(fn (string $time): string => Carbon::parse($time)->toIso8601String(), $times));
+
+        return [
+            'proposed_at' => $isoTimes[0],
+            'alternative_times' => count($isoTimes) > 1 ? array_slice($isoTimes, 1) : null,
         ];
     }
 
@@ -473,8 +569,10 @@ class MatchSetOperationsService implements MatchSetOperations
             $matchConfig->frequency_value = (int) $validated['frequency_value'];
         }
 
-        if ($matchConfig->exists) {
-            $matchConfig->require_team_match_pokepaste_before_results = true;
+        foreach (['require_team_match_pokepaste_before_results', 'require_replays_before_results'] as $reportingRule) {
+            if (array_key_exists($reportingRule, $validated)) {
+                $matchConfig->{$reportingRule} = (bool) $validated[$reportingRule];
+            }
         }
 
         $matchConfig->save();

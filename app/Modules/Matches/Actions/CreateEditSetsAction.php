@@ -7,11 +7,14 @@ use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\League;
 use App\Modules\Matches\Models\Pool;
 use App\Modules\Matches\Models\Set;
+use App\Modules\Matches\Models\SetGameResult;
 use App\Modules\Matches\Services\PoolSetStandingsAdjuster;
+use App\Modules\Playoffs\Models\PlayoffMatch;
+use App\Modules\Playoffs\Services\PlayoffBracketService;
+use App\Modules\Pokepaste\Actions\ImportSetTeamsFromShowdownReplayAction;
 use App\Modules\Pokepaste\Services\EnforceTeamMatchPokepasteChecker;
-use App\Modules\Pokepaste\Services\ReplaySetOutcomeAggregator;
 use App\Modules\Teams\Models\Team;
-use App\Notifications\MatchReplaysNotification;
+use App\Notifications\MatchResultReportedNotification;
 use App\Notifications\MatchResultNotification;
 use Illuminate\Support\Facades\Auth;
 
@@ -70,11 +73,12 @@ class CreateEditSetsAction
                 $isLeagueAdmin = $leagueForPaste !== null
                     && $user !== null
                     && $user->can('admin', $leagueForPaste);
-                $isSetParticipant = $user !== null && Team::query()
+                $submitterTeam = $user === null ? null : Team::query()
                     ->where('user_id', $user->id)
                     ->where('league_id', $set->league_id)
                     ->whereIn('id', [$set->team1_id, $set->team2_id])
-                    ->exists();
+                    ->first();
+                $isSetParticipant = $submitterTeam !== null;
                 $canBypassRequirements = $isLeagueAdmin && ! $isSetParticipant;
                 if (! $canBypassRequirements && $leagueForPaste?->matchConfig?->require_team_match_pokepaste_before_results === true) {
                     if (! app(EnforceTeamMatchPokepasteChecker::class)->poolSetBothSidesHaveData($set)) {
@@ -82,11 +86,26 @@ class CreateEditSetsAction
                     }
                 }
 
-                $winner = $this->CalculateWinner($data);
-                $set->team1_score = $data['team1_score'];
-                $set->team2_score = $data['team2_score'];
+                $team1Score = (int) $data['team1_score'];
+                $team2Score = (int) $data['team2_score'];
                 $this->applyPokepasteUrlsFromSubmitter($data, $set);
-                $this->completeSet($set, (int) $data['team1_score'], (int) $data['team2_score'], (int) $winner);
+
+                // A coach's hand-entered score waits for the opponent, unless it confirms the opponent's report.
+                $isFinal = ($data['final'] ?? false) === true || ! $isSetParticipant;
+                $confirmsOpponentReport = $isSetParticipant
+                    && $set->hasPendingReport()
+                    && (int) $set->reported_by_team_id !== (int) $submitterTeam->id
+                    && (int) $set->reported_team1_score === $team1Score
+                    && (int) $set->reported_team2_score === $team2Score;
+
+                if (! $isFinal && ! $confirmsOpponentReport) {
+                    $this->recordReport($set, $submitterTeam, $team1Score, $team2Score);
+
+                    return true;
+                }
+
+                $winner = $this->CalculateWinner($data);
+                $this->completeSet($set, $team1Score, $team2Score, (int) $winner);
 
                 return true;
             }
@@ -117,6 +136,10 @@ class CreateEditSetsAction
                 return false;
             }
 
+            if ($set->isPlayoff()) {
+                return $this->reopenPlayoffSet($set);
+            }
+
             if ($set->is_bye) {
                 if ($set->team1_id === null) {
                     return false;
@@ -137,6 +160,7 @@ class CreateEditSetsAction
             $set->team2_score = null;
             $set->forfeit_team_id = null;
             $set->is_bye = false;
+            $this->clearReport($set);
             $set->save();
             SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
 
@@ -162,34 +186,183 @@ class CreateEditSetsAction
             $set->save();
 
             $hasReplays = $set->replay1 || $set->replay2 || $set->replay3;
-            if ($hasReplays) {
-                $league = League::find($set->league_id);
-                $set->load(['team1', 'team2']);
-                $league->notify(new MatchReplaysNotification($set));
-            }
 
-            app(ParseSetGameResultsFromReplaysAction::class)($set);
+            $warnings = array_values(app(ParseSetGameResultsFromReplaysAction::class)->parseWithWarnings($set));
 
             $set->refresh();
-            $leagueForAuto = League::with('matchConfig')->find($set->league_id);
-            if ((int) $set->status === 1
-                && $set->team2_id !== null
-                && $leagueForAuto?->matchConfig?->auto_complete_set_from_replays === true) {
-                $scores = app(ReplaySetOutcomeAggregator::class)->aggregateScoresFromSetReplays($set);
-                if ($scores !== null) {
-                    $this->__invoke([
-                        'command' => 'update',
-                        'set_id' => $set->id,
-                        'team1_id' => $set->team1_id,
-                        'team2_id' => $set->team2_id,
-                        'team1_score' => $scores['team1_score'],
-                        'team2_score' => $scores['team2_score'],
-                    ]);
+            if ($hasReplays && (int) $set->status === 1 && $set->team2_id !== null) {
+                $importError = $this->importRosterFromReplaysWhenPasteMissing($set);
+                if ($importError !== null) {
+                    $warnings[] = $importError;
                 }
+
+                $this->completeFromReplayResults($set);
             }
 
-            return true;
+            return ['warnings' => $warnings];
         }
+    }
+
+    /**
+     * Fill the match pastes with species from the first readable replay when either side has no paste yet,
+     * so leagues that require pastes don't block a result the replays already prove.
+     */
+    protected function importRosterFromReplaysWhenPasteMissing(Set $set): ?string
+    {
+        if (app(EnforceTeamMatchPokepasteChecker::class)->poolSetBothSidesHaveData($set)) {
+            return null;
+        }
+
+        $firstGame = SetGameResult::query()
+            ->where('set_id', $set->id)
+            ->orderBy('game_number')
+            ->first();
+
+        if ($firstGame === null || $firstGame->p1_team_id === null) {
+            return null;
+        }
+
+        $errors = app(ImportSetTeamsFromShowdownReplayAction::class)
+            ->import($set, (int) $firstGame->game_number, (int) $firstGame->p1_team_id);
+
+        if ($errors === null) {
+            return null;
+        }
+
+        $pastesRequired = League::with('matchConfig')->find($set->league_id)?->matchConfig?->require_team_match_pokepaste_before_results === true;
+        if (! $pastesRequired) {
+            return null;
+        }
+
+        $message = collect($errors)->flatten()->filter()->implode(' ');
+
+        return 'Team sheets could not be filled from the replay: '.$message;
+    }
+
+    /**
+     * Complete an open set when its parsed replays show one team winning two games.
+     *
+     * Returns true when the set was completed.
+     */
+    public function completeFromReplayResults(Set $set): bool
+    {
+        $set->refresh();
+        if ((int) $set->status !== 1 || $set->team2_id === null) {
+            return false;
+        }
+
+        $team1Wins = 0;
+        $team2Wins = 0;
+        $games = SetGameResult::query()
+            ->where('set_id', $set->id)
+            ->orderBy('game_number')
+            ->get();
+
+        foreach ($games as $game) {
+            if ((int) $game->winner_team_id === (int) $set->team1_id) {
+                $team1Wins++;
+            } elseif ((int) $game->winner_team_id === (int) $set->team2_id) {
+                $team2Wins++;
+            }
+
+            if ($team1Wins >= 2 || $team2Wins >= 2) {
+                break;
+            }
+        }
+
+        if ($team1Wins < 2 && $team2Wins < 2) {
+            return false;
+        }
+
+        return $this->__invoke([
+            'command' => 'update',
+            'set_id' => $set->id,
+            'team1_id' => $set->team1_id,
+            'team2_id' => $set->team2_id,
+            'team1_score' => min($team1Wins, 2),
+            'team2_score' => min($team2Wins, 2),
+            'final' => true,
+        ]) === true;
+    }
+
+    /**
+     * Complete a set with the score one coach reported, once the opponent has had their chance to confirm it.
+     */
+    public function confirmReportedResult(Set $set): bool
+    {
+        $set->refresh();
+        if ((int) $set->status !== 1 || $set->team2_id === null || ! $set->hasPendingReport()) {
+            return false;
+        }
+
+        $team1Score = (int) $set->reported_team1_score;
+        $team2Score = (int) $set->reported_team2_score;
+        $winner = $team1Score > $team2Score ? (int) $set->team1_id : (int) $set->team2_id;
+        $this->completeSet($set, $team1Score, $team2Score, $winner);
+
+        return true;
+    }
+
+    /**
+     * Hold a coach's score until the opponent confirms it, and ping the opponent.
+     */
+    protected function recordReport(Set $set, Team $reporter, int $team1Score, int $team2Score): void
+    {
+        $set->reported_by_team_id = $reporter->id;
+        $set->reported_team1_score = $team1Score;
+        $set->reported_team2_score = $team2Score;
+        $set->reported_at = now();
+        $set->save();
+
+        SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
+
+        $league = League::find($set->league_id);
+        $opponentTeamId = (int) $reporter->id === (int) $set->team1_id ? $set->team2_id : $set->team1_id;
+        $opponent = Team::query()->with('user')->find($opponentTeamId);
+        if ($league !== null && $opponent !== null) {
+            $set->load(['team1', 'team2']);
+            $league->notify(new MatchResultReportedNotification($set, $reporter, $opponent));
+        }
+    }
+
+    /**
+     * Playoff sets don't touch regular-season standings: the result moves the winner along the bracket instead.
+     */
+    protected function advancePlayoffBracket(Set $set, int $team1Score, int $team2Score): void
+    {
+        SetUpdatedEvent::dispatch(['set_id' => $set->id, 'status' => $set->status]);
+
+        $match = PlayoffMatch::query()->find($set->playoff_match_id);
+        if ($match !== null && $match->winner_team_id === null) {
+            app(PlayoffBracketService::class)->recordResult($match, $team1Score, $team2Score, enforcePastes: false);
+        }
+
+        $league = League::find($set->league_id);
+        $set->load(['team1', 'team2']);
+        $league?->notify(new MatchResultNotification($set));
+    }
+
+    /**
+     * Reopening a playoff set rolls the bracket back; the bracket sync then reopens this set.
+     */
+    protected function reopenPlayoffSet(Set $set): bool
+    {
+        $match = PlayoffMatch::query()->find($set->playoff_match_id);
+        if ($match === null) {
+            return false;
+        }
+
+        app(PlayoffBracketService::class)->rollbackMatch($match);
+
+        return true;
+    }
+
+    protected function clearReport(Set $set): void
+    {
+        $set->reported_by_team_id = null;
+        $set->reported_team1_score = null;
+        $set->reported_team2_score = null;
+        $set->reported_at = null;
     }
 
     /**
@@ -231,7 +404,14 @@ class CreateEditSetsAction
         $set->team2_score = $team2Score;
         $set->winner_id = $winner;
         $set->status = 0;
+        $this->clearReport($set);
         $set->save();
+
+        if ($set->isPlayoff()) {
+            $this->advancePlayoffBracket($set, $team1Score, $team2Score);
+
+            return;
+        }
 
         $team1 = Team::where('id', $set->team1_id)->first();
         $team1->victory_points += $team1points;

@@ -39,10 +39,14 @@ class MatchScheduleRespondedNotification extends Notification
         $team2 = $this->set->team2;
         $matchUrl = route('sets.show', ['set_id' => $this->set->id]);
 
+        $offeredTimes = $this->scheduleRequest->offeredTimes();
+        $offeredLine = (count($offeredTimes) > 1 ? 'New proposed times: ' : 'New proposed time: ')
+            .collect($offeredTimes)->map(fn ($time): string => "**<t:{$time->getTimestamp()}:F>**")->implode(', ');
+
         [$title, $description, $color] = match ($this->scheduleRequest->status) {
             ScheduleRequestStatus::Accepted => [
                 '✅ Match Time Confirmed',
-                "**{$this->respondingUser->name}** accepted the proposed time for **{$team1->name}** vs **{$team2->name}**.\n\nProposed time: **{$this->scheduleRequest->proposed_at->format('D, M j \a\t g:i A T')}**\n\n[View match]({$matchUrl})",
+                "**{$this->respondingUser->name}** accepted the proposed time for **{$team1->name}** vs **{$team2->name}**.\n\nMatch time: **<t:{$this->scheduleRequest->proposed_at->getTimestamp()}:F>**\n\n[View match]({$matchUrl})",
                 0x57F287,
             ],
             ScheduleRequestStatus::Declined => [
@@ -52,7 +56,7 @@ class MatchScheduleRespondedNotification extends Notification
             ],
             ScheduleRequestStatus::Reschedule => [
                 '🔄 New Match Time Proposed',
-                "**{$this->respondingUser->name}** has proposed a new time for **{$team1->name}** vs **{$team2->name}**.\n\nNew proposed time: **{$this->scheduleRequest->proposed_at->format('D, M j \a\t g:i A T')}**\n\n[View & respond]({$matchUrl})",
+                "**{$this->respondingUser->name}** has proposed a new time for **{$team1->name}** vs **{$team2->name}**.\n\n{$offeredLine}\n\n[View & respond]({$matchUrl})",
                 0xFEE75C,
             ],
             default => [

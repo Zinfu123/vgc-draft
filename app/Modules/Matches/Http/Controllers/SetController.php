@@ -47,14 +47,20 @@ class SetController extends Controller
             ]);
         }
 
-        return redirect()->route('sets.show', ['set_id' => $result['set_id']]);
+        return redirect()
+            ->route('sets.show', ['set_id' => $result['set_id']])
+            ->with('success', ($result['awaiting_confirmation'] ?? false)
+                ? 'Score sent. Your opponent can confirm or correct it, and it counts automatically after 24 hours.'
+                : 'Result recorded.');
     }
 
     public function updateReplays(UpdateSetReplaysRequest $request, MatchSetOperations $matchSetOperations): RedirectResponse
     {
-        $setId = $matchSetOperations->updateReplays($request->validated());
+        $result = $matchSetOperations->updateReplays($request->validated());
 
-        return redirect()->route('sets.show', ['set_id' => $setId]);
+        return redirect()
+            ->route('sets.show', ['set_id' => $result['set_id']])
+            ->with('replay_warnings', $result['warnings']);
     }
 
     public function previewReplayPlayers(

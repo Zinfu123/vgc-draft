@@ -172,6 +172,7 @@ it('renders the league create wizard page', function () {
         ->assertInertia(fn ($page) => $page
             ->component('league/LeagueCreateEdit')
             ->where('command', 'create')
+            ->where('leagueShell', null)
             ->where('discord_webhook_url', '')
             ->where('discord_replay_webhook_url', '')
             ->where('playoff_format', PlayoffFormat::SingleElimination->value)
@@ -293,7 +294,9 @@ it('lets the league owner open the league settings page', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('league/LeagueCreateEdit')
-            ->where('league_name', 'Owned League'));
+            ->where('league_name', 'Owned League')
+            ->where('leagueShell.league.id', $league->id)
+            ->has('leagueShell.teams'));
 });
 
 it('forbids other users from opening another league\'s settings page', function () {
@@ -318,6 +321,25 @@ it('lets the league owner save league settings', function () {
     ]))->assertRedirect(route('leagues.dashboard', ['league' => $league->id]));
 
     expect($league->fresh()->name)->toBe('Renamed League');
+});
+
+it('keeps the existing logo when league settings are saved without a new one', function () {
+    $owner = User::factory()->create();
+    $league = createLeagueOwnedBy($owner);
+    $league->forceFill(['logo' => 'LeagueLogos/existing.png'])->save();
+
+    $this->actingAs($owner)->post('/leagues', baseLeagueCreatePayload([
+        'command' => 'edit',
+        'league_id' => $league->id,
+        'name' => 'Renamed Again',
+        'pokemon_generation' => 9,
+        'regulation' => 'scarlet-violet',
+        'playoff_bracket_size' => 4,
+    ]))->assertSessionHasNoErrors()->assertRedirect(route('leagues.dashboard', ['league' => $league->id]));
+
+    expect($league->fresh())
+        ->name->toBe('Renamed Again')
+        ->logo->toBe('LeagueLogos/existing.png');
 });
 
 it('forbids other users from saving another league\'s settings', function () {

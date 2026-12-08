@@ -15,20 +15,30 @@ interface MatchSetOperations
 
     /**
      * @param  array<string, mixed>  $validated
-     * @return array{set_id: int, success: bool}
+     * @return array{set_id: int, success: bool, awaiting_confirmation: bool}
      */
     public function updateSet(array $validated): array;
 
     /**
+     * Save a set's replay links, parse them, and complete the set when the replays prove a result.
+     *
      * @param  array<string, mixed>  $data
+     * @return array{set_id: int, warnings: list<string>}
      */
-    public function updateReplays(array $data): int;
+    public function updateReplays(array $data): array;
 
     /**
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
      */
     public function previewReplayPlayers(array $validated): array;
+
+    /**
+     * Complete every set whose hand-entered score has waited 24 hours without the opponent answering.
+     *
+     * @return int Number of sets completed
+     */
+    public function confirmExpiredReports(): int;
 
     public function importReplayTeams(int $setId, int $replaySlot, int $p1TeamId): RedirectResponse;
 
@@ -45,9 +55,12 @@ interface MatchSetOperations
     public function markMessagesRead(int $setId, int $userId): array;
 
     /**
+     * Offer the opponent one to three times to play.
+     *
+     * @param  list<string>  $proposedTimes  First choice first
      * @return array{set_id: int, flash: array{success: string}}
      */
-    public function storeScheduleRequest(int $setId, int $userId, string $proposedAt): array;
+    public function storeScheduleRequest(int $setId, int $userId, array $proposedTimes): array;
 
     /**
      * @param  array<string, mixed>  $validated
