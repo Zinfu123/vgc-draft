@@ -34,13 +34,37 @@ class ParseSetGameResultsFromReplaysAction
 
     public function __invoke(Set $set): void
     {
+        $this->parseWithWarnings($set);
+    }
+
+    /**
+     * Parse every saved replay into per-game results and report the games that could not be read.
+     *
+     * Games whose replay slot is now empty are removed so the breakdown never shows stale games.
+     *
+     * @return array<int, string> Coach-facing problems keyed by game number
+     */
+    public function parseWithWarnings(Set $set): array
+    {
         $set->loadMissing(['team1.user', 'team2.user']);
+        $warnings = [];
 
         $slots = [
             1 => $set->replay1,
             2 => $set->replay2,
             3 => $set->replay3,
         ];
+
+        $emptyGameNumbers = array_keys(array_filter(
+            $slots,
+            fn ($replayUrl): bool => ! is_string($replayUrl) || trim($replayUrl) === '',
+        ));
+        if ($emptyGameNumbers !== []) {
+            SetGameResult::query()
+                ->where('set_id', $set->id)
+                ->whereIn('game_number', $emptyGameNumbers)
+                ->delete();
+        }
 
         foreach ($slots as $gameNumber => $replayUrl) {
             if (! is_string($replayUrl) || trim($replayUrl) === '') {
@@ -52,18 +76,22 @@ class ParseSetGameResultsFromReplaysAction
                 $logText = $this->logFetcher->fetch($logUrl);
             } catch (\Throwable $e) {
                 Log::warning("SetGameResult: could not fetch replay {$replayUrl} for set {$set->id}: {$e->getMessage()}");
+                $warnings[$gameNumber] = "Game {$gameNumber}: the replay could not be loaded from Showdown. Check the link is public and correct.";
 
                 continue;
             }
 
             $playerNames = $this->playerNamesParser->parse($logText);
             if ($playerNames['errors'] !== []) {
+                $warnings[$gameNumber] = "Game {$gameNumber}: the replay is missing its player names.";
+
                 continue;
             }
 
             $p1TeamId = $this->suggestP1Team->suggest($set, $playerNames['p1'], $playerNames['p2']);
             if ($p1TeamId === null) {
                 Log::warning("SetGameResult: could not resolve p1 team for replay slot {$gameNumber} on set {$set->id}");
+                $warnings[$gameNumber] = "Game {$gameNumber}: the Showdown names ({$playerNames['p1']} vs {$playerNames['p2']}) don't match either coach's Showdown username. Add your Showdown username to your profile, then save the replays again.";
 
                 continue;
             }
@@ -73,12 +101,17 @@ class ParseSetGameResultsFromReplaysAction
             $winnerParsed = $this->winnerParser->parse($logText);
             if ($winnerParsed['errors'] !== [] || $winnerParsed['is_tie']) {
                 $winnerTeamId = null;
+                $warnings[$gameNumber] = $winnerParsed['is_tie']
+                    ? "Game {$gameNumber}: the replay ended in a tie."
+                    : "Game {$gameNumber}: the replay has no winner. Was the game finished?";
             } else {
                 $winnerTeamId = $this->resolveWinnerTeamId(
                     $set,
                     $p1TeamId,
                     $p2TeamId,
                     $winnerParsed['winner'],
+                    $playerNames['p1'],
+                    $playerNames['p2'],
                 );
             }
 
@@ -114,11 +147,21 @@ class ParseSetGameResultsFromReplaysAction
         }
 
         Cache::forget("league:{$set->league_id}:kill_leaders");
+
+        return $warnings;
     }
 
-    private function resolveWinnerTeamId(Set $set, int $p1TeamId, int $p2TeamId, string $winnerName): ?int
+    private function resolveWinnerTeamId(Set $set, int $p1TeamId, int $p2TeamId, string $winnerName, ?string $p1ReplayName = null, ?string $p2ReplayName = null): ?int
     {
         $normalized = ShowdownUsernameNormalizer::normalize($winnerName);
+
+        if ($normalized !== null && $normalized === ShowdownUsernameNormalizer::normalize($p1ReplayName)) {
+            return $p1TeamId;
+        }
+
+        if ($normalized !== null && $normalized === ShowdownUsernameNormalizer::normalize($p2ReplayName)) {
+            return $p2TeamId;
+        }
 
         $p1Team = $p1TeamId === (int) $set->team1_id ? $set->team1 : $set->team2;
         $p1Username = ShowdownUsernameNormalizer::normalize($p1Team?->effectiveShowdownUsername());

@@ -2,6 +2,7 @@
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -41,6 +42,7 @@ interface MatchConfigData {
     frequency_value: number;
     status: number;
     require_team_match_pokepaste_before_results?: boolean;
+    require_replays_before_results?: boolean;
 }
 
 const props = defineProps<{
@@ -58,6 +60,11 @@ const matchConfigForm = useForm({
     number_of_pools: props.matchConfig?.number_of_pools ?? 1,
     frequency_type: props.matchConfig?.frequency_type ?? 2,
     frequency_value: props.matchConfig?.frequency_value || null,
+    // New leagues start with team sheets required, matching how existing leagues have run.
+    require_team_match_pokepaste_before_results: hasMatchConfig.value
+        ? Boolean(props.matchConfig?.require_team_match_pokepaste_before_results)
+        : true,
+    require_replays_before_results: Boolean(props.matchConfig?.require_replays_before_results),
 });
 
 const handleMatchConfigSubmit = () => {
@@ -86,14 +93,7 @@ const handleStartRegularSeason = (): void => {
 </script>
 
 <template>
-    <LeagueDetailLayout
-        :league="league"
-        section="commissioner"
-        :teams="teams"
-        :draft="draft"
-        :adminFlag="adminFlag"
-        :matchConfig="matchConfig"
-    >
+    <LeagueDetailLayout :league="league" section="commissioner" :teams="teams" :draft="draft" :adminFlag="adminFlag" :matchConfig="matchConfig">
         <Head :title="`Match Config · ${league.name}`" />
 
         <div class="flex flex-col gap-8">
@@ -107,27 +107,58 @@ const handleStartRegularSeason = (): void => {
                     <div class="flex flex-col gap-1.5">
                         <label class="text-sm font-medium" for="number_of_pools">Number of Pools</label>
                         <Input id="number_of_pools" v-model="matchConfigForm.number_of_pools" type="number" min="1" class="max-w-xs" />
-                        <p v-if="matchConfigForm.errors.number_of_pools" class="text-sm text-destructive">{{ matchConfigForm.errors.number_of_pools }}</p>
+                        <p v-if="matchConfigForm.errors.number_of_pools" class="text-sm text-destructive">
+                            {{ matchConfigForm.errors.number_of_pools }}
+                        </p>
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <label class="text-sm font-medium" for="frequency_type">Frequency Type</label>
                         <select
                             id="frequency_type"
                             v-model="matchConfigForm.frequency_type"
-                            class="max-w-xs rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring dark:bg-background"
+                            class="max-w-xs rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none dark:bg-background"
                         >
                             <option :value="1">Daily</option>
                             <option :value="2">Weekly</option>
                             <option :value="3">Single Day</option>
                             <option :value="4">Custom</option>
                         </select>
-                        <p v-if="matchConfigForm.errors.frequency_type" class="text-sm text-destructive">{{ matchConfigForm.errors.frequency_type }}</p>
+                        <p v-if="matchConfigForm.errors.frequency_type" class="text-sm text-destructive">
+                            {{ matchConfigForm.errors.frequency_type }}
+                        </p>
                     </div>
                     <div v-if="matchConfigForm.frequency_type === 4" class="flex flex-col gap-1.5">
                         <label class="text-sm font-medium" for="frequency_value">Frequency Value</label>
                         <Input id="frequency_value" v-model="matchConfigForm.frequency_value" type="number" min="1" class="max-w-xs" />
-                        <p v-if="matchConfigForm.errors.frequency_value" class="text-sm text-destructive">{{ matchConfigForm.errors.frequency_value }}</p>
+                        <p v-if="matchConfigForm.errors.frequency_value" class="text-sm text-destructive">
+                            {{ matchConfigForm.errors.frequency_value }}
+                        </p>
                     </div>
+                    <fieldset class="flex flex-col gap-3 pt-2">
+                        <legend class="text-sm font-medium">Match reporting</legend>
+                        <p class="text-sm text-muted-foreground">
+                            Saved replays always decide the score when one team has won two games. These rules decide what coaches need before a
+                            result counts.
+                        </p>
+                        <label class="flex items-start gap-3 text-sm">
+                            <Checkbox v-model="matchConfigForm.require_team_match_pokepaste_before_results" class="mt-0.5" />
+                            <span>
+                                <span class="font-medium">Require team sheets</span>
+                                <span class="block text-muted-foreground">
+                                    Both coaches need the six Pokémon they brought on their match paste. Saving replays fills this in automatically.
+                                </span>
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-3 text-sm">
+                            <Checkbox v-model="matchConfigForm.require_replays_before_results" class="mt-0.5" />
+                            <span>
+                                <span class="font-medium">Require replays</span>
+                                <span class="block text-muted-foreground"
+                                    >Coaches can't enter a score by hand until at least one replay is saved.</span
+                                >
+                            </span>
+                        </label>
+                    </fieldset>
                     <div class="flex pt-2">
                         <Button type="submit" :disabled="matchConfigForm.processing">
                             {{ hasMatchConfig ? 'Save Match Config' : 'Create Match Config' }}
@@ -136,12 +167,15 @@ const handleStartRegularSeason = (): void => {
                 </form>
             </section>
 
-            <section v-if="isStaging" class="flex flex-col gap-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-4 dark:border-amber-900 dark:bg-amber-950/40">
+            <section
+                v-if="isStaging"
+                class="flex flex-col gap-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-4 dark:border-amber-900 dark:bg-amber-950/40"
+            >
                 <div>
                     <h2 class="text-lg font-semibold">Start regular season</h2>
                     <p class="mt-1 text-sm text-muted-foreground">
-                        This league is still in staging. Match results cannot be submitted until the regular season begins.
-                        It will start automatically on {{ league.set_start_date }} if the draft is complete, or you can start it now.
+                        This league is still in staging. Match results cannot be submitted until the regular season begins. It will start
+                        automatically on {{ league.set_start_date }} if the draft is complete, or you can start it now.
                     </p>
                     <p v-if="startRegularSeasonForm.errors.league" class="mt-2 text-sm text-destructive">
                         {{ startRegularSeasonForm.errors.league }}

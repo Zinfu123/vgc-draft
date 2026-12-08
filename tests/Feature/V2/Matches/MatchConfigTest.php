@@ -81,7 +81,32 @@ it('updates an existing match config for a team admin and saves the custom frequ
         ->and($matchConfig->frequency_type)->toBe(4)
         ->and($matchConfig->frequency_value)->toBe(10)
         ->and($matchConfig->overdue_grace_days)->toBe(5)
-        ->and($matchConfig->require_team_match_pokepaste_before_results)->toBeTrue();
+        ->and($matchConfig->require_team_match_pokepaste_before_results)->toBeFalse();
+});
+
+it('saves the match reporting rules', function () {
+    $owner = User::factory()->create();
+    $league = makeMatchConfigLeague($owner);
+    MatchConfig::create([
+        'league_id' => $league->id,
+        'number_of_pools' => 1,
+        'frequency_type' => 2,
+        'require_team_match_pokepaste_before_results' => true,
+    ]);
+
+    $this->actingAs($owner)
+        ->put(route('leagues.admin.match-config.update', ['league' => $league->id]), [
+            'number_of_pools' => 1,
+            'frequency_type' => 2,
+            'require_team_match_pokepaste_before_results' => false,
+            'require_replays_before_results' => true,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $matchConfig = MatchConfig::query()->where('league_id', $league->id)->sole();
+
+    expect($matchConfig->require_team_match_pokepaste_before_results)->toBeFalse()
+        ->and($matchConfig->require_replays_before_results)->toBeTrue();
 });
 
 it('forbids league members who are not admins', function () {

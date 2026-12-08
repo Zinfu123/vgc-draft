@@ -141,6 +141,12 @@ const flashSuccess = computed((): string | null => {
     return f?.success ?? null;
 });
 
+/** Games from the last replay save that couldn't be read, explained for the coach. */
+const replayWarnings = computed((): string[] => {
+    const f = page.props.flash as { replayWarnings?: string[] } | undefined;
+    return f?.replayWarnings ?? [];
+});
+
 // — Chat —
 const chatSheetOpen = ref(false);
 const localUnreadCount = ref(0);
@@ -305,15 +311,19 @@ const importReplayModalOpen = ref(false);
 const replayImport = ref<InstanceType<typeof MatchReplayImport> | null>(null);
 const isImportingReplay = computed(() => replayImport.value?.isImporting ?? false);
 
+/**
+ * Save replays. The server fills both team sheets and records the result when it can match the
+ * Showdown names; if the league needs team sheets and they're still missing, ask which side was which.
+ */
 function submitReplays(): void {
-    if (props.requireReplaysBeforeResults) {
-        replayForm.put(route('sets.update-replays'), {
-            preserveScroll: true,
-            onSuccess: () => void replayImport.value?.importFirstSavedReplay(),
-        });
-    } else {
-        replayForm.put(route('sets.update-replays'));
-    }
+    replayForm.put(route('sets.update-replays'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            if (!isSetCompleted.value && props.requireTeamMatchPokepasteBeforeResults && !bothSidesPasteReady.value) {
+                void replayImport.value?.importFirstSavedReplay();
+            }
+        },
+    });
 }
 
 // — Result —
@@ -464,7 +474,8 @@ const breadcrumbs: BreadcrumbItem[] = [
                 <section class="rounded-xl border border-border bg-card p-4 sm:p-6">
                     <h2 class="font-semibold">Replays</h2>
                     <p class="mb-4 text-sm text-muted-foreground">
-                        Paste your Pokémon Showdown replay links. Rosters and results are imported automatically.
+                        Paste your Pokémon Showdown replay links. Once one team has won two games, the result is recorded for you and both team sheets
+                        are filled in.
                     </p>
 
                     <div class="space-y-3">
@@ -472,7 +483,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                             <span class="w-14 shrink-0 text-sm font-medium text-muted-foreground">{{ slot.label }}</span>
                             <div class="relative min-w-0 flex-1">
                                 <input
-                                    v-if="isUserInSet && !isSetCompleted"
+                                    v-if="canManageSetResult && !isSetCompleted"
                                     v-model="replayForm[slot.key]"
                                     type="url"
                                     placeholder="https://replay.pokemonshowdown.com/..."
@@ -495,19 +506,23 @@ const breadcrumbs: BreadcrumbItem[] = [
                         </div>
                     </div>
 
-                    <div v-if="isUserInSet && !isSetCompleted" class="mt-4">
+                    <div v-if="canManageSetResult && !isSetCompleted" class="mt-4">
                         <Button :disabled="replayForm.processing || isImportingReplay" @click="submitReplays">
                             {{ replayForm.processing ? 'Saving…' : isImportingReplay ? 'Importing…' : 'Save replays' }}
                         </Button>
                     </div>
                     <p v-if="replayImportError" class="mt-2 text-sm text-destructive">{{ replayImportError }}</p>
+                    <ul v-if="replayWarnings.length > 0" class="mt-2 space-y-1 text-sm text-amber-700 dark:text-amber-400">
+                        <li v-for="warning in replayWarnings" :key="warning">{{ warning }}</li>
+                    </ul>
                 </section>
 
                 <!-- Match pastes -->
                 <section class="rounded-xl border border-border bg-card p-4 sm:p-6">
                     <h2 class="font-semibold">Match pastes</h2>
                     <p class="mb-4 text-sm text-muted-foreground">
-                        Each team's six Pokémon with full builds. Only the submitting player sees a paste until the match is complete.
+                        Each team's six Pokémon. Saving replays fills in the species; adding builds is optional. Only the submitting player sees a
+                        paste until the match is complete.
                         <span v-if="isLeagueAdmin && !isUserInSet"
                             >League admins can open either team's paste editor while the match is in progress.</span
                         >
@@ -530,7 +545,7 @@ const breadcrumbs: BreadcrumbItem[] = [
             <section v-if="!isSetCompleted && canManageSetResult" class="rounded-xl border border-border bg-card p-4 sm:p-6">
                 <h2 class="font-semibold">Set result</h2>
                 <p class="mb-4 text-sm text-muted-foreground">
-                    Results are calculated automatically when replays are saved. You can also enter them manually here.
+                    No replays, or they didn't settle it? Pick the final score here.
                     <span v-if="isLeagueAdmin && !isUserInSet"> As league admin, you can submit on behalf of the players.</span>
                 </p>
 

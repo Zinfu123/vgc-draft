@@ -100,7 +100,6 @@ class MatchSetOperationsService implements MatchSetOperations
             'isLeagueAdmin' => fn () => $isLeagueAdmin,
             'requireTeamMatchPokepasteBeforeResults' => fn () => (bool) ($league?->matchConfig?->require_team_match_pokepaste_before_results ?? false),
             'requireReplaysBeforeResults' => fn () => (bool) ($league?->matchConfig?->require_replays_before_results ?? false),
-            'autoCompleteFromReplays' => fn () => (bool) ($league?->matchConfig?->auto_complete_set_from_replays ?? false),
             'matchMessages' => Inertia::defer(function () use ($set): array {
                 return MatchMessage::query()
                     ->where('set_id', $set->id)
@@ -212,9 +211,9 @@ class MatchSetOperationsService implements MatchSetOperations
         ];
     }
 
-    public function updateReplays(array $data): int
+    public function updateReplays(array $data): array
     {
-        ($this->createEditSetsAction)([
+        $result = ($this->createEditSetsAction)([
             'command' => 'updateReplays',
             'set_id' => $data['set_id'],
             'replay1' => $data['replay1'] ?? null,
@@ -222,7 +221,10 @@ class MatchSetOperationsService implements MatchSetOperations
             'replay3' => $data['replay3'] ?? null,
         ]);
 
-        return (int) $data['set_id'];
+        return [
+            'set_id' => (int) $data['set_id'],
+            'warnings' => is_array($result) ? array_values($result['warnings'] ?? []) : [],
+        ];
     }
 
     public function previewReplayPlayers(array $validated): array
@@ -278,7 +280,18 @@ class MatchSetOperationsService implements MatchSetOperations
     {
         $set = Set::query()->findOrFail($setId);
 
-        return ($this->importSetTeamsFromShowdownReplayAction)($set, $replaySlot, $p1TeamId);
+        $errors = $this->importSetTeamsFromShowdownReplayAction->import($set, $replaySlot, $p1TeamId);
+        $redirect = redirect()->route('sets.show', ['set_id' => $set->id]);
+
+        if ($errors !== null) {
+            return $redirect->withErrors($errors);
+        }
+
+        $completed = $this->createEditSetsAction->completeFromReplayResults($set);
+
+        return $redirect->with('success', $completed
+            ? 'Imported both teams from the replay and recorded the result.'
+            : 'Imported team species from the Showdown replay for both teams. Finish abilities, moves, and items in each team paste.');
     }
 
     public function listMessages(int $setId): array
@@ -473,8 +486,10 @@ class MatchSetOperationsService implements MatchSetOperations
             $matchConfig->frequency_value = (int) $validated['frequency_value'];
         }
 
-        if ($matchConfig->exists) {
-            $matchConfig->require_team_match_pokepaste_before_results = true;
+        foreach (['require_team_match_pokepaste_before_results', 'require_replays_before_results'] as $reportingRule) {
+            if (array_key_exists($reportingRule, $validated)) {
+                $matchConfig->{$reportingRule} = (bool) $validated[$reportingRule];
+            }
         }
 
         $matchConfig->save();
