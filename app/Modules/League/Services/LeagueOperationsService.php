@@ -32,10 +32,9 @@ use App\Modules\Pokedex\Services\RegulationRegistry;
 use App\Modules\Shared\Actions\LogoToUrlAction;
 use App\Modules\Teams\Actions\ReadTeamAction;
 use App\Modules\Teams\Models\Team;
+use App\Modules\Trade\Actions\ReadLeagueTradeHistoryAction;
 use App\Modules\Trade\Actions\ReadTradesAction;
-use App\Modules\Trade\Models\Trade;
 use Closure;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +47,7 @@ class LeagueOperationsService implements LeagueOperations
         private ReadLeagueAction $readLeagueAction,
         private ReadTeamAction $readTeamAction,
         private ReadTradesAction $readTradesAction,
+        private ReadLeagueTradeHistoryAction $readLeagueTradeHistoryAction,
         private ReadLeaguePokemonAction $readLeaguePokemonAction,
         private ShowSetsAction $showSetsAction,
         private ReadLeagueKillLeadersAction $readLeagueKillLeadersAction,
@@ -227,7 +227,7 @@ class LeagueOperationsService implements LeagueOperations
             'freeTradeWindowEndsAt' => $league->freeTradeWindowEndsAt()?->toIso8601String(),
             'nextSet' => $this->nextSetData($leagueId, $userTeamId, $userTeamId, $userId, $isLeagueActive),
             'standings' => ($this->readTeamAction)(['league_id' => $leagueId, 'command' => 'standings']),
-            'leagueTransactions' => $this->recentLeagueTransactions($leagueId),
+            'leagueTransactions' => ($this->readLeagueTradeHistoryAction)($leagueId),
         ];
     }
 
@@ -286,27 +286,6 @@ class LeagueOperationsService implements LeagueOperations
                 'is_mine' => $nextSetPendingScheduleRequest->proposed_by_user_id === $userId,
             ] : null,
         ] : null;
-    }
-
-    /**
-     * Latest accepted trades and free-agency moves in the league, newest first.
-     *
-     * @return EloquentCollection<int, Trade>
-     */
-    private function recentLeagueTransactions(int $leagueId): EloquentCollection
-    {
-        return Trade::query()
-            ->where('league_id', $leagueId)
-            ->where('status', 'accepted')
-            ->with([
-                'requestingTeam:id,name,user_id',
-                'targetTeam:id,name,user_id',
-                'offeredPokemon.leaguePokemon.pokemon:id,name,sprite_url',
-                'requestedPokemon.leaguePokemon.pokemon:id,name,sprite_url',
-            ])
-            ->latest()
-            ->take(80)
-            ->get();
     }
 
     public function teamsPageProps(int $leagueId): array

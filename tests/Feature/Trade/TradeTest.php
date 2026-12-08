@@ -797,3 +797,44 @@ it('includes all league accepted trades in trade history on the trades page', fu
         ->where('trades', fn ($trades) => count($trades) === 1)
     );
 });
+
+it('shows offered and requested pokemon on trade cards and history', function () {
+    [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB] = createLeagueForTradeTests();
+
+    $trade = Trade::create([
+        'league_id' => $league->id,
+        'requesting_team_id' => $teamA->id,
+        'target_team_id' => $teamB->id,
+        'status' => 'accepted',
+    ]);
+    $trade->tradePokemon()->create(['league_pokemon_id' => $pikachuA->id, 'direction' => 'offered']);
+    $trade->tradePokemon()->create(['league_pokemon_id' => $blastoiseB->id, 'direction' => 'requested']);
+
+    $this->actingAs($userA)
+        ->get(route('leagues.trades', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('trades.0.requesting_team.name', 'Team Alpha')
+            ->where('trades.0.target_team.name', 'Team Beta')
+            ->has('trades.0.offered_pokemon', 1)
+            ->where('trades.0.offered_pokemon.0.league_pokemon.pokemon.name', 'Pikachu')
+            ->has('trades.0.requested_pokemon', 1)
+            ->where('trades.0.requested_pokemon.0.league_pokemon.pokemon.name', 'Blastoise')
+            ->missing('trades.0.trade_pokemon')
+            ->where('leagueTradeHistory.0.offered_pokemon.0.league_pokemon.pokemon.name', 'Pikachu')
+            ->where('leagueTradeHistory.0.requested_pokemon.0.league_pokemon.pokemon.name', 'Blastoise')
+        );
+
+    $this->actingAs($userA)
+        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('leagueTransactions.0.offered_pokemon.0.league_pokemon.pokemon.name', 'Pikachu')
+            ->where('leagueTransactions.0.requested_pokemon.0.league_pokemon.pokemon.name', 'Blastoise')
+            ->where('adminFlag', 1)
+        );
+
+    $this->actingAs($userB)
+        ->get(route('leagues.dashboard', ['league' => $league->id]))
+        ->assertInertia(fn ($page) => $page->where('adminFlag', 0));
+});
