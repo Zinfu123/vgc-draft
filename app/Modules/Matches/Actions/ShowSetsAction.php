@@ -6,6 +6,7 @@ namespace App\Modules\Matches\Actions;
 use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Shared\Actions\LogoToUrlAction;
+use Illuminate\Support\Collection;
 
 /* End Define Models */
 
@@ -102,52 +103,16 @@ class ShowSetsAction
 
             return $set;
         } elseif ($data['command'] == 'played') {
-            $sets = Set::where('league_id', $data['league_id'])->regularSeason()
-                ->where('status', 0)
-                ->with('team1', 'team2')
-                ->orderBy('round', 'asc')
-                ->get();
-
-            $sets = $sets->map(function ($set) {
-                if ($set->team1 && $set->team1->logo !== null) {
-                    $action = new LogoToUrlAction;
-                    $set->team1->logo = $action->logoToUrl($set->team1->logo);
-                }
-                if ($set->team2 && $set->team2->logo !== null) {
-                    $action = new LogoToUrlAction;
-                    $set->team2->logo = $action->logoToUrl($set->team2->logo);
-                }
-
-                return $set;
-            });
-            $grouped = $sets->mapToGroups(function ($set) {
-                return [$set->round => $set];
-            });
-
-            return $grouped;
+            return $this->regularSeasonSetsByRound($data['league_id'], [0])->get(0, collect());
         } elseif ($data['command'] == 'upcoming') {
-            $sets = Set::where('league_id', $data['league_id'])->regularSeason()
-                ->where('status', 1)
-                ->with('team1', 'team2')
-                ->orderBy('round', 'asc')
-                ->get();
-            $sets = $sets->map(function ($set) {
-                if ($set->team1 && $set->team1->logo !== null) {
-                    $action = new LogoToUrlAction;
-                    $set->team1->logo = $action->logoToUrl($set->team1->logo);
-                }
-                if ($set->team2 && $set->team2->logo !== null) {
-                    $action = new LogoToUrlAction;
-                    $set->team2->logo = $action->logoToUrl($set->team2->logo);
-                }
+            return $this->regularSeasonSetsByRound($data['league_id'], [1])->get(1, collect());
+        } elseif ($data['command'] == 'played_and_upcoming') {
+            $setsByStatus = $this->regularSeasonSetsByRound($data['league_id'], [0, 1]);
 
-                return $set;
-            });
-            $grouped = $sets->mapToGroups(function ($set) {
-                return [$set->round => $set];
-            });
-
-            return $grouped;
+            return [
+                'played' => $setsByStatus->get(0, collect()),
+                'upcoming' => $setsByStatus->get(1, collect()),
+            ];
         } elseif ($data['command'] == 'team_by_round') {
             if (empty($data['team_id'])) {
                 return [];
@@ -178,5 +143,34 @@ class ShowSetsAction
 
             return $sets->mapToGroups(fn ($set) => [$set->round => $set]);
         }
+    }
+
+    /**
+     * Regular-season sets with the given statuses (0 played, 1 upcoming) in one query,
+     * keyed by status and then grouped by round in round order.
+     *
+     * @param  array<int, int>  $statuses
+     * @return Collection<int, Collection<int|string, Collection<int, Set>>>
+     */
+    private function regularSeasonSetsByRound(int $leagueId, array $statuses): Collection
+    {
+        $logoAction = new LogoToUrlAction;
+
+        $sets = Set::where('league_id', $leagueId)->regularSeason()
+            ->whereIn('status', $statuses)
+            ->with('team1', 'team2')
+            ->orderBy('round', 'asc')
+            ->get()
+            ->each(function (Set $set) use ($logoAction): void {
+                if ($set->team1 && $set->team1->logo !== null) {
+                    $set->team1->logo = $logoAction->logoToUrl($set->team1->logo);
+                }
+                if ($set->team2 && $set->team2->logo !== null) {
+                    $set->team2->logo = $logoAction->logoToUrl($set->team2->logo);
+                }
+            });
+
+        return $sets->groupBy(fn (Set $set): int => (int) $set->status)
+            ->map(fn (Collection $setsWithStatus): Collection => $setsWithStatus->mapToGroups(fn (Set $set) => [$set->round => $set]));
     }
 }

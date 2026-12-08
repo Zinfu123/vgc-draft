@@ -37,6 +37,7 @@ use App\Modules\Trade\Actions\ReadTradesAction;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -340,7 +341,10 @@ class LeagueOperationsService implements LeagueOperations
     public function schedulePageProps(int $leagueId, int $userId, ?int $requestedTeamId, string $requestedView): array
     {
         $league = League::query()->findOrFail($leagueId);
-        $user = User::query()->findOrFail($userId);
+        $authUser = Auth::user();
+        $user = $authUser instanceof User && (int) $authUser->id === $userId
+            ? $authUser
+            : User::query()->findOrFail($userId);
 
         $userTeam = Team::query()
             ->where('user_id', $userId)
@@ -377,10 +381,12 @@ class LeagueOperationsService implements LeagueOperations
         $teamsById = $data['teams']->keyBy('id');
         $bracketLayout = $this->playoffBracketLayoutService->build($playoff, $teamsById);
 
-        $canAdjustPlayoff = $user->can('admin', $league) === true
+        $isLeagueAdmin = $user->can('admin', $league) === true;
+
+        $canAdjustPlayoff = $isLeagueAdmin
             && $playoff->status === PlayoffStatus::Draft;
 
-        $canRecordPlayoffResults = $user->can('admin', $league) === true
+        $canRecordPlayoffResults = $isLeagueAdmin
             && $playoff->status === PlayoffStatus::Active;
 
         $league->loadMissing('matchConfig');
@@ -389,11 +395,13 @@ class LeagueOperationsService implements LeagueOperations
 
         $scheduleView = in_array($requestedView, ['matches', 'standings', 'playoffs']) ? $requestedView : 'matches';
 
+        $setsByStatus = ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'played_and_upcoming']);
+
         return [
             ...$data,
             'section' => 'schedule',
-            'played_sets' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'played']),
-            'upcoming_sets' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'upcoming']),
+            'played_sets' => $setsByStatus['played'],
+            'upcoming_sets' => $setsByStatus['upcoming'],
             'team_next' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'team_next', 'team_id' => $teamIdForNextSet]),
             'matches_filter_team_id' => $matchesFilterTeamId,
             'standings' => ($this->readTeamAction)(['league_id' => $leagueId, 'command' => 'standings']),
@@ -427,12 +435,13 @@ class LeagueOperationsService implements LeagueOperations
 
         $teamIdForNextSet = $matchesFilterTeamId ?? $userTeam?->id;
         $league = League::query()->findOrFail($leagueId);
+        $setsByStatus = ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'played_and_upcoming']);
 
         return [
             ...($this->leagueDetailLayoutDataAction)($league),
             'section' => 'matches',
-            'played_sets' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'played']),
-            'upcoming_sets' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'upcoming']),
+            'played_sets' => $setsByStatus['played'],
+            'upcoming_sets' => $setsByStatus['upcoming'],
             'team_next' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'team_next', 'team_id' => $teamIdForNextSet]),
             'matches_filter_team_id' => $matchesFilterTeamId,
         ];
