@@ -82,6 +82,7 @@ class CreateEditLeagueAction
             'free_trade_window_hours' => ['required', 'integer', 'min:0'],
             'trade_deadline_at' => ['nullable', 'date'],
             'require_showdown_username' => 'boolean',
+            'owner_plays' => 'boolean',
         ]);
 
         $this->assertRegulationMatchesGeneration($request);
@@ -140,6 +141,10 @@ class CreateEditLeagueAction
             'status' => PlayoffStatus::Draft,
             'seed_order' => null,
         ]);
+
+        if (! $request->boolean('owner_plays', true)) {
+            return $league;
+        }
 
         $owner = Auth::user();
         $pool = Pool::query()->where('league_id', $league->id)->orderBy('id')->first();

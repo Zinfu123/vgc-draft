@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Modules\Draft\Actions\ReadCurrentDraftAction;
 use App\Modules\Draft\Models\Draft;
 use App\Modules\Draft\Models\DraftConfig;
+use App\Modules\Draft\Models\DraftOrder;
 use App\Modules\League\Actions\CreateEditLeagueAction;
 use App\Modules\League\Actions\LeagueDetailLayoutDataAction;
 use App\Modules\League\Actions\ReadLeagueAction;
@@ -38,6 +39,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class LeagueOperationsService implements LeagueOperations
 {
@@ -735,6 +737,54 @@ class LeagueOperationsService implements LeagueOperations
             ->firstOrFail();
 
         ($this->dropTeamFromLeagueService)($team);
+    }
+
+    public function removeOwnerTeam(int $leagueId): void
+    {
+        $league = League::query()->findOrFail($leagueId);
+
+        if ($league->status !== LeagueStatus::Registration) {
+            throw ValidationException::withMessages([
+                'team' => 'You can only step out as a player while the league is in registration.',
+            ]);
+        }
+
+        $ownerTeam = Team::query()
+            ->where('league_id', $league->id)
+            ->where('user_id', $league->league_owner)
+            ->whereNull('dropped_at')
+            ->first();
+
+        if ($ownerTeam === null) {
+            throw ValidationException::withMessages([
+                'team' => 'You do not have a team in this league.',
+            ]);
+        }
+
+        DB::transaction(function () use ($league, $ownerTeam): void {
+            DraftOrder::query()->where('team_id', $ownerTeam->id)->delete();
+            $ownerTeam->delete();
+
+            Team::query()
+                ->where('league_id', $league->id)
+                ->orderByRaw('pick_position is null')
+                ->orderBy('pick_position')
+                ->orderBy('id')
+                ->get(['id', 'pick_position'])
+                ->values()
+                ->each(function (Team $team, int $index): void {
+                    if ((int) $team->pick_position !== $index + 1) {
+                        $team->pick_position = $index + 1;
+                        $team->save();
+                    }
+                });
+
+            $teamCount = Team::query()->where('league_id', $league->id)->count();
+            if (! $league->open && ($league->maximum_teams === null || $teamCount < (int) $league->maximum_teams)) {
+                $league->open = true;
+                $league->save();
+            }
+        });
     }
 
     public function reopenMatchSet(int $leagueId, int $setId): void

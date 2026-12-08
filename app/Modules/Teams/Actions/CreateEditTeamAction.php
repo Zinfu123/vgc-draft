@@ -148,8 +148,7 @@ class CreateEditTeamAction
             'pick_position' => $request->pick_position,
             'draft_points' => $draftPoints,
         ]);
-        $teamcount = Team::where('league_id', $request->league_id)->count();
-        if ($teamcount == 1) {
+        if ((int) $joiningLeague->league_owner === (int) $team->user_id) {
             $team->admin_flag = 1;
         }
 
