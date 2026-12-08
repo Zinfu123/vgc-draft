@@ -31,13 +31,9 @@ function num(v: number | null | undefined): number | null {
     return Number(v);
 }
 
-const myScore = computed(() =>
-    props.team1Id === props.myTeamId ? num(props.team1Score) : num(props.team2Score),
-);
+const myScore = computed(() => (props.team1Id === props.myTeamId ? num(props.team1Score) : num(props.team2Score)));
 
-const oppScore = computed(() =>
-    props.team1Id === props.myTeamId ? num(props.team2Score) : num(props.team1Score),
-);
+const oppScore = computed(() => (props.team1Id === props.myTeamId ? num(props.team2Score) : num(props.team1Score)));
 
 const scoresLine = computed((): string | null => {
     const a = myScore.value;
@@ -82,9 +78,7 @@ const replayLinks = computed(() => {
     return rows;
 });
 
-const hasMatchInfo = computed(
-    () => outcomeLine.value !== null || scoresLine.value !== null || replayLinks.value.length > 0,
-);
+const hasMatchInfo = computed(() => outcomeLine.value !== null || scoresLine.value !== null || replayLinks.value.length > 0);
 </script>
 
 <template>
@@ -104,7 +98,7 @@ const hasMatchInfo = computed(
                     <li v-for="(row, i) in replayLinks" :key="i">
                         <a
                             :href="row.url"
-                            class="text-primary break-all underline-offset-4 hover:underline"
+                            class="break-all text-primary underline-offset-4 hover:underline"
                             target="_blank"
                             rel="noopener noreferrer"
                             >{{ row.label }}</a
@@ -113,10 +107,8 @@ const hasMatchInfo = computed(
                 </ul>
             </template>
             <p v-else class="text-muted-foreground">No match result or replay links recorded yet.</p>
-            <p v-if="showMatchPageLink" class="text-muted-foreground text-xs">
-                <Link :href="route('sets.show', setId)" class="text-primary underline-offset-4 hover:underline">
-                    Open match
-                </Link>
+            <p v-if="showMatchPageLink" class="text-xs text-muted-foreground">
+                <Link :href="route('sets.show', setId)" class="text-primary underline-offset-4 hover:underline"> Open match </Link>
                 to enter scores and Showdown replay URLs.
             </p>
         </CardContent>

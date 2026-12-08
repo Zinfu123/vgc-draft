@@ -28,7 +28,7 @@ class MatchPrepController extends Controller
     {
         $leagueId = $matchPrepOperations->saveNote((int) $request->user()->id, $set, $request->validated());
 
-        return redirect()->route('match-prep.index', ['league_id' => $leagueId]);
+        return redirect()->route('match-prep.index', ['league_id' => $leagueId, 'set' => $set]);
     }
 
     public function updateShare(UpdateMatchPrepShareRequest $request, int $set, MatchPrepOperations $matchPrepOperations): RedirectResponse
@@ -40,7 +40,7 @@ class MatchPrepController extends Controller
             $request->boolean('regenerate_uuid'),
         );
 
-        return redirect()->route('match-prep.index', ['league_id' => $leagueId]);
+        return redirect()->route('match-prep.index', ['league_id' => $leagueId, 'set' => $set]);
     }
 
     public function showShare(string $shareUuid, MatchPrepOperations $matchPrepOperations): Response
