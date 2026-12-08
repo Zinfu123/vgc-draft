@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Modules\League\Actions\LeagueDetailLayoutDataAction;
 use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\League;
+use App\Modules\Matches\Models\Set;
 use App\Modules\Playoffs\Models\Playoff;
 use App\Modules\Playoffs\Models\PlayoffMatch;
 use App\Modules\Pokepaste\Actions\ReadPlayoffMatchPokepasteSideSummariesAction;
@@ -217,6 +218,10 @@ class PlayoffsOperationsService implements PlayoffsOperations
      */
     private function playoffPayload(Playoff $playoff): array
     {
+        $setIdsByMatch = Set::query()
+            ->whereIn('playoff_match_id', $playoff->matches->pluck('id'))
+            ->pluck('id', 'playoff_match_id');
+
         return [
             'id' => $playoff->id,
             'format' => $playoff->format->value,
@@ -237,6 +242,7 @@ class PlayoffsOperationsService implements PlayoffsOperations
                 'team2_score' => $m->team2_score,
                 'winner_team_id' => $m->winner_team_id,
                 'completed_at' => $m->completed_at?->toIso8601String(),
+                'set_id' => isset($setIdsByMatch[$m->id]) ? (int) $setIdsByMatch[$m->id] : null,
             ])->values()->all(),
         ];
     }

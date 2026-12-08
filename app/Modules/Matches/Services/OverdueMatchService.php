@@ -158,6 +158,7 @@ class OverdueMatchService implements OverdueMatchOperations
         $finalRound = $this->finalRound($league);
 
         return Set::query()
+            ->regularSeason()
             ->where('league_id', $league->id)
             ->where('status', 1)
             ->where('is_bye', false)
@@ -183,6 +184,7 @@ class OverdueMatchService implements OverdueMatchOperations
     private function unplayedSetInLeague(int $leagueId, int $setId): ?Set
     {
         return Set::query()
+            ->regularSeason()
             ->where('league_id', $leagueId)
             ->where('id', $setId)
             ->where('status', 1)

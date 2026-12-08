@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import BlobBackground from '@/components/BlobBackground.vue';
+import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import LeagueMatches from '@/components/league/LeagueMatches.vue';
 import StandingsList from '@/components/league/StandingsList.vue';
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useMobileLayout } from '@/composables/useMobileLayout';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
 const { isMobile } = useMobileLayout();
@@ -76,13 +76,16 @@ interface TeamNext extends SetRow {
     team2: SetSide | null;
 }
 
-type StandingsData = Record<string, Array<{
-    id: number;
-    name: string;
-    logo: string;
-    user: { name: string };
-    victory_points: number;
-}>>
+type StandingsData = Record<
+    string,
+    Array<{
+        id: number;
+        name: string;
+        logo: string;
+        user: { name: string };
+        victory_points: number;
+    }>
+>;
 
 interface BracketCell {
     kind: string;
@@ -143,6 +146,8 @@ interface PlayoffMatchPayload {
     winner_team_id: number | null;
     completed_at: string | null;
     pokepaste_sides?: PlayoffPokepasteSides;
+    /** The match page where coaches report this playoff match. */
+    set_id?: number | null;
 }
 
 interface PlayoffPayload {
@@ -529,8 +534,21 @@ function canRecordThisMatch(match: BracketMatchRow): boolean {
     return true;
 }
 
+function playoffMatchSetId(match: BracketMatchRow): number | null {
+    return playoffPayloadMatch(match)?.set_id ?? null;
+}
+
+function isPlayoffMatchClickable(match: BracketMatchRow): boolean {
+    return canOpenPlayoffMatchDialog(match) || playoffMatchSetId(match) !== null;
+}
+
+/** Admins get the result dialog; everyone else goes to the match page. */
 function openPlayoffMatchDialog(round: BracketRound, match: BracketMatchRow): void {
     if (!canOpenPlayoffMatchDialog(match)) {
+        const setId = playoffMatchSetId(match);
+        if (setId !== null) {
+            router.visit(route('sets.show', setId));
+        }
         return;
     }
 
@@ -585,25 +603,16 @@ function submitPlayoffRollback(): void {
 <template>
     <Head :title="`Schedule · ${league.name}`" />
 
-    <LeagueDetailLayout
-        :league="league"
-        section="schedule"
-        :teams="teams"
-        :draft="draft"
-        :adminFlag="adminFlag"
-        :matchConfig="matchConfig"
-    >
+    <LeagueDetailLayout :league="league" section="schedule" :teams="teams" :draft="draft" :adminFlag="adminFlag" :matchConfig="matchConfig">
         <div class="flex flex-col gap-6">
             <!-- Sub-tab navigation -->
             <div class="flex gap-1 rounded-lg border border-border bg-muted/40 p-1 dark:bg-muted/20">
                 <button
-                    v-for="tab in (['matches', 'standings', ...(hasActivePlayoffs ? ['playoffs'] : [])] as ScheduleTab[])"
+                    v-for="tab in ['matches', 'standings', ...(hasActivePlayoffs ? ['playoffs'] : [])] as ScheduleTab[]"
                     :key="tab"
-                    class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     :class="
-                        activeTab === tab
-                            ? 'bg-background text-foreground shadow-sm dark:bg-card'
-                            : 'text-muted-foreground hover:text-foreground'
+                        activeTab === tab ? 'bg-background text-foreground shadow-sm dark:bg-card' : 'text-muted-foreground hover:text-foreground'
                     "
                     @click="activeTab = tab"
                 >
@@ -632,14 +641,15 @@ function submitPlayoffRollback(): void {
             <!-- Standings view -->
             <div v-else-if="activeTab === 'standings'">
                 <!-- eslint-disable-next-line @typescript-eslint/no-explicit-any -->
-                <StandingsList :standings="(standings as any)" />
+                <StandingsList :standings="standings as any" />
             </div>
 
             <!-- Playoffs view -->
             <div v-else-if="activeTab === 'playoffs'" class="flex flex-col gap-6">
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm text-muted-foreground">
-                        Single-elimination bracket{{ bracketLayout.mode === 'draft' ? ' (preview)' : '' }}. Everyone can view; league admins can arrange seeds, then click a match while playoffs are active to enter results.
+                        Single-elimination bracket{{ bracketLayout.mode === 'draft' ? ' (preview)' : '' }}. Everyone can view; league admins can
+                        arrange seeds, then click a match while playoffs are active to enter results.
                     </p>
                     <div v-if="adminFlag === true || adminFlag === 1" class="flex flex-wrap gap-2">
                         <Button v-if="playoff.status === 0 || playoff.status === 1" variant="outline" size="sm" as-child>
@@ -648,13 +658,11 @@ function submitPlayoffRollback(): void {
                     </div>
                 </div>
 
-                <div
-                    v-if="canAdjustPlayoff"
-                    class="rounded-lg border border-dashed border-border bg-muted/30 p-4 dark:bg-muted/15"
-                >
+                <div v-if="canAdjustPlayoff" class="rounded-lg border border-dashed border-border bg-muted/30 p-4 dark:bg-muted/15">
                     <h2 class="mb-2 text-sm font-semibold">Arrange the field (draft)</h2>
                     <p class="mb-3 text-xs text-muted-foreground">
-                        Drag coaches between seed slots and the bench. Top seeds sit in earlier rounds. Save, then generate the bracket from the admin page or below.
+                        Drag coaches between seed slots and the bench. Top seeds sit in earlier rounds. Save, then generate the bracket from the admin
+                        page or below.
                     </p>
                     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
                         <div class="flex flex-col gap-1">
@@ -689,7 +697,7 @@ function submitPlayoffRollback(): void {
                     <p v-if="generateForm.errors.playoff" class="mb-2 text-sm text-destructive">{{ generateForm.errors.playoff }}</p>
                     <p v-if="generateForm.errors.format" class="mb-2 text-sm text-destructive">{{ generateForm.errors.format }}</p>
 
-                    <h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Bench</h3>
+                    <h3 class="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Bench</h3>
                     <div class="flex flex-wrap gap-2">
                         <div
                             v-for="t in poolTeams"
@@ -716,12 +724,12 @@ function submitPlayoffRollback(): void {
                         <div
                             v-for="match in round.matches"
                             :key="match.slot"
-                            :role="canOpenPlayoffMatchDialog(match) ? 'button' : undefined"
-                            :tabindex="canOpenPlayoffMatchDialog(match) ? 0 : undefined"
+                            :role="isPlayoffMatchClickable(match) ? 'button' : undefined"
+                            :tabindex="isPlayoffMatchClickable(match) ? 0 : undefined"
                             class="flex flex-col overflow-hidden rounded-lg border border-border bg-card text-sm shadow-sm outline-none"
                             :class="{
-                                'min-h-11 touch-manipulation cursor-pointer transition active:scale-[0.99] hover:ring-2 hover:ring-green-500/40 focus-visible:ring-2 focus-visible:ring-green-500/50':
-                                    canOpenPlayoffMatchDialog(match),
+                                'min-h-11 cursor-pointer touch-manipulation transition hover:ring-2 hover:ring-green-500/40 focus-visible:ring-2 focus-visible:ring-green-500/50 active:scale-[0.99]':
+                                    isPlayoffMatchClickable(match),
                             }"
                             @click="openPlayoffMatchDialog(round, match)"
                             @keydown.enter.prevent="openPlayoffMatchDialog(round, match)"
@@ -737,7 +745,7 @@ function submitPlayoffRollback(): void {
                                     class="relative min-h-[3.25rem] px-3 py-2.5 transition-colors"
                                     :class="{
                                         'bg-green-500/15 dark:bg-green-500/20': bracketLayout.mode === 'live' && cellWon(cell, match),
-                                        'ring-1 ring-dashed ring-primary/40': canAdjustPlayoff && cell.kind === 'seed',
+                                        'ring-dashed ring-1 ring-primary/40': canAdjustPlayoff && cell.kind === 'seed',
                                     }"
                                     :draggable="canAdjustPlayoff && cell.kind === 'seed' && cell.seed_index !== null && cell.seed_index !== undefined"
                                     @dragstart="
@@ -752,20 +760,24 @@ function submitPlayoffRollback(): void {
                                             : undefined
                                     "
                                 >
-                                    <span v-if="cell.seed_number" class="absolute top-2 right-2 text-[10px] font-semibold text-muted-foreground">#{{ cell.seed_number }}</span>
+                                    <span v-if="cell.seed_number" class="absolute top-2 right-2 text-[10px] font-semibold text-muted-foreground"
+                                        >#{{ cell.seed_number }}</span
+                                    >
                                     <template v-if="cell.kind === 'pending'">
                                         <span class="text-xs text-muted-foreground">{{ cell.pending_label }}</span>
                                     </template>
                                     <template v-else>
-                                        <span class="block font-medium leading-tight">{{ cell.name }}</span>
+                                        <span class="block leading-tight font-medium">{{ cell.name }}</span>
                                         <span v-if="cell.coach" class="block text-xs text-muted-foreground">{{ cell.coach }}</span>
                                     </template>
                                 </div>
                                 <div
-                                    v-if="bracketLayout.mode === 'live' && match.id !== null && match.team1_score !== null && match.team2_score !== null"
+                                    v-if="
+                                        bracketLayout.mode === 'live' && match.id !== null && match.team1_score !== null && match.team2_score !== null
+                                    "
                                     class="border-t border-border bg-muted/20 px-3 py-2 text-center text-xs text-muted-foreground dark:bg-muted/10"
                                 >
-                                    <span class="font-semibold tabular-nums text-foreground">{{ match.team1_score }}–{{ match.team2_score }}</span>
+                                    <span class="font-semibold text-foreground tabular-nums">{{ match.team1_score }}–{{ match.team2_score }}</span>
                                     <span class="mt-0.5 block text-[10px] font-medium">{{ totalGamesPlayed(match) }} games</span>
                                 </div>
                             </div>
@@ -780,18 +792,20 @@ function submitPlayoffRollback(): void {
                             <div
                                 v-for="{ round, match } in col.entries"
                                 :key="match.slot"
-                                :role="canOpenPlayoffMatchDialog(match) ? 'button' : undefined"
-                                :tabindex="canOpenPlayoffMatchDialog(match) ? 0 : undefined"
+                                :role="isPlayoffMatchClickable(match) ? 'button' : undefined"
+                                :tabindex="isPlayoffMatchClickable(match) ? 0 : undefined"
                                 class="flex flex-col overflow-hidden rounded-md border border-border bg-card text-sm shadow-sm outline-none"
                                 :class="{
                                     'cursor-pointer transition hover:ring-2 hover:ring-green-500/40 focus-visible:ring-2 focus-visible:ring-green-500/50':
-                                        canOpenPlayoffMatchDialog(match),
+                                        isPlayoffMatchClickable(match),
                                 }"
                                 @click="openPlayoffMatchDialog(round, match)"
                                 @keydown.enter.prevent="openPlayoffMatchDialog(round, match)"
                                 @keydown.space.prevent="openPlayoffMatchDialog(round, match)"
                             >
-                                <div class="border-b border-border bg-muted/40 px-2 py-1 text-center text-xs font-medium text-muted-foreground dark:bg-muted/25">
+                                <div
+                                    class="border-b border-border bg-muted/40 px-2 py-1 text-center text-xs font-medium text-muted-foreground dark:bg-muted/25"
+                                >
                                     {{ roundTitle(round) }}
                                 </div>
                                 <div
@@ -804,9 +818,11 @@ function submitPlayoffRollback(): void {
                                         class="relative min-h-[3.25rem] px-2 py-2 transition-colors"
                                         :class="{
                                             'bg-green-500/15 dark:bg-green-500/20': bracketLayout.mode === 'live' && cellWon(cell, match),
-                                            'ring-1 ring-dashed ring-primary/40': canAdjustPlayoff && cell.kind === 'seed',
+                                            'ring-dashed ring-1 ring-primary/40': canAdjustPlayoff && cell.kind === 'seed',
                                         }"
-                                        :draggable="canAdjustPlayoff && cell.kind === 'seed' && cell.seed_index !== null && cell.seed_index !== undefined"
+                                        :draggable="
+                                            canAdjustPlayoff && cell.kind === 'seed' && cell.seed_index !== null && cell.seed_index !== undefined
+                                        "
                                         @dragstart="
                                             cell.kind === 'seed' && cell.seed_index !== null && cell.seed_index !== undefined
                                                 ? onDragStartSeed($event, cell.seed_index)
@@ -819,20 +835,29 @@ function submitPlayoffRollback(): void {
                                                 : undefined
                                         "
                                     >
-                                        <span v-if="cell.seed_number" class="absolute top-1 right-1 text-[10px] font-semibold text-muted-foreground">#{{ cell.seed_number }}</span>
+                                        <span v-if="cell.seed_number" class="absolute top-1 right-1 text-[10px] font-semibold text-muted-foreground"
+                                            >#{{ cell.seed_number }}</span
+                                        >
                                         <template v-if="cell.kind === 'pending'">
                                             <span class="text-xs text-muted-foreground">{{ cell.pending_label }}</span>
                                         </template>
                                         <template v-else>
-                                            <span class="block font-medium leading-tight">{{ cell.name }}</span>
+                                            <span class="block leading-tight font-medium">{{ cell.name }}</span>
                                             <span v-if="cell.coach" class="block text-xs text-muted-foreground">{{ cell.coach }}</span>
                                         </template>
                                     </div>
                                     <div
-                                        v-if="bracketLayout.mode === 'live' && match.id !== null && match.team1_score !== null && match.team2_score !== null"
+                                        v-if="
+                                            bracketLayout.mode === 'live' &&
+                                            match.id !== null &&
+                                            match.team1_score !== null &&
+                                            match.team2_score !== null
+                                        "
                                         class="border-t border-border bg-muted/20 px-2 py-1 text-center text-xs text-muted-foreground dark:bg-muted/10"
                                     >
-                                        <span class="font-semibold tabular-nums text-foreground">{{ match.team1_score }}–{{ match.team2_score }}</span>
+                                        <span class="font-semibold text-foreground tabular-nums"
+                                            >{{ match.team1_score }}–{{ match.team2_score }}</span
+                                        >
                                         <span class="mt-0.5 block text-[10px] font-medium">{{ totalGamesPlayed(match) }} games</span>
                                     </div>
                                 </div>
@@ -853,9 +878,7 @@ function submitPlayoffRollback(): void {
                     >
                         Close playoffs &amp; finalize league
                     </Button>
-                    <p class="text-xs text-muted-foreground">
-                        Sets league champion, 1st–3rd medals, and marks the league complete.
-                    </p>
+                    <p class="text-xs text-muted-foreground">Sets league champion, 1st–3rd medals, and marks the league complete.</p>
                     <p v-if="closeForm.errors.playoff" class="text-sm text-destructive">{{ closeForm.errors.playoff }}</p>
                 </div>
 
@@ -878,8 +901,10 @@ function submitPlayoffRollback(): void {
                     <div class="space-y-2 rounded-md border border-border bg-muted/20 p-3 text-sm dark:bg-muted/10">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <p class="font-medium leading-tight">{{ selectedRoundAndMatch.match.top.name ?? 'TBD' }}</p>
-                                <p v-if="selectedRoundAndMatch.match.top.coach" class="text-xs text-muted-foreground">{{ selectedRoundAndMatch.match.top.coach }}</p>
+                                <p class="leading-tight font-medium">{{ selectedRoundAndMatch.match.top.name ?? 'TBD' }}</p>
+                                <p v-if="selectedRoundAndMatch.match.top.coach" class="text-xs text-muted-foreground">
+                                    {{ selectedRoundAndMatch.match.top.coach }}
+                                </p>
                             </div>
                             <span v-if="selectedRoundAndMatch.match.top.seed_number" class="shrink-0 text-xs font-semibold text-muted-foreground">
                                 Seed {{ selectedRoundAndMatch.match.top.seed_number }}
@@ -888,8 +913,10 @@ function submitPlayoffRollback(): void {
                         <p class="text-center text-xs text-muted-foreground">vs</p>
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <p class="font-medium leading-tight">{{ selectedRoundAndMatch.match.bottom.name ?? 'TBD' }}</p>
-                                <p v-if="selectedRoundAndMatch.match.bottom.coach" class="text-xs text-muted-foreground">{{ selectedRoundAndMatch.match.bottom.coach }}</p>
+                                <p class="leading-tight font-medium">{{ selectedRoundAndMatch.match.bottom.name ?? 'TBD' }}</p>
+                                <p v-if="selectedRoundAndMatch.match.bottom.coach" class="text-xs text-muted-foreground">
+                                    {{ selectedRoundAndMatch.match.bottom.coach }}
+                                </p>
                             </div>
                             <span v-if="selectedRoundAndMatch.match.bottom.seed_number" class="shrink-0 text-xs font-semibold text-muted-foreground">
                                 Seed {{ selectedRoundAndMatch.match.bottom.seed_number }}
@@ -926,12 +953,23 @@ function submitPlayoffRollback(): void {
                     </template>
                     <template v-else-if="selectedRoundAndMatch.match.complete && totalGamesPlayed(selectedRoundAndMatch.match) !== null">
                         <p class="text-center text-sm">
-                            <span class="font-semibold tabular-nums">{{ selectedRoundAndMatch.match.team1_score }}–{{ selectedRoundAndMatch.match.team2_score }}</span>
-                            <span class="mt-1 block text-xs text-muted-foreground">{{ totalGamesPlayed(selectedRoundAndMatch.match) }} games played</span>
+                            <span class="font-semibold tabular-nums"
+                                >{{ selectedRoundAndMatch.match.team1_score }}–{{ selectedRoundAndMatch.match.team2_score }}</span
+                            >
+                            <span class="mt-1 block text-xs text-muted-foreground"
+                                >{{ totalGamesPlayed(selectedRoundAndMatch.match) }} games played</span
+                            >
                         </p>
                     </template>
                     <p v-else class="text-sm text-muted-foreground">Both teams must be set before you can record a result.</p>
                 </div>
+                <Link
+                    v-if="playoffMatchSetId(selectedRoundAndMatch.match) !== null"
+                    :href="route('sets.show', playoffMatchSetId(selectedRoundAndMatch.match)!)"
+                    class="text-sm text-primary underline-offset-4 hover:underline"
+                >
+                    Open match page (replays, chat, coach reports)
+                </Link>
                 <DialogFooter class="flex-col gap-2 sm:flex-col">
                     <div v-if="canRecordThisMatch(selectedRoundAndMatch.match)" class="flex w-full justify-end gap-2">
                         <Button type="button" variant="outline" @click="scoreDialogOpen = false">Cancel</Button>

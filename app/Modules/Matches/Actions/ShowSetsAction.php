@@ -18,7 +18,7 @@ class ShowSetsAction
     public function __invoke($data)
     {
         if ($data['command'] == 'all') {
-            $sets = Set::where('league_id', $data['league_id'])->orderBy('round', 'asc')->get();
+            $sets = Set::where('league_id', $data['league_id'])->regularSeason()->orderBy('round', 'asc')->get();
 
             return $sets;
         } elseif ($data['command'] == 'detail') {
@@ -44,11 +44,11 @@ class ShowSetsAction
 
             return $set;
         } elseif ($data['command'] == 'round') {
-            $sets = Set::where('league_id', $data['league_id'])->where('round', $data['round'])->get();
+            $sets = Set::where('league_id', $data['league_id'])->regularSeason()->where('round', $data['round'])->get();
 
             return $sets;
         } elseif ($data['command'] == 'team') {
-            $sets = Set::where('league_id', $data['league_id'])
+            $sets = Set::where('league_id', $data['league_id'])->regularSeason()
                 ->where(function ($query) use ($data) {
                     $query->where('team1_id', $data['team_id'])
                         ->orWhere('team2_id', $data['team_id']);
@@ -67,7 +67,7 @@ class ShowSetsAction
 
             return $sets;
         } elseif ($data['command'] == 'team_played') {
-            $sets = Set::where('league_id', $data['league_id'])
+            $sets = Set::where('league_id', $data['league_id'])->regularSeason()
                 ->where('status', 0)
                 ->where(function ($query) use ($data) {
                     $query->where('team1_id', $data['team_id'])
@@ -102,7 +102,7 @@ class ShowSetsAction
 
             return $set;
         } elseif ($data['command'] == 'played') {
-            $sets = Set::where('league_id', $data['league_id'])
+            $sets = Set::where('league_id', $data['league_id'])->regularSeason()
                 ->where('status', 0)
                 ->with('team1', 'team2')
                 ->orderBy('round', 'asc')
@@ -126,7 +126,7 @@ class ShowSetsAction
 
             return $grouped;
         } elseif ($data['command'] == 'upcoming') {
-            $sets = Set::where('league_id', $data['league_id'])
+            $sets = Set::where('league_id', $data['league_id'])->regularSeason()
                 ->where('status', 1)
                 ->with('team1', 'team2')
                 ->orderBy('round', 'asc')
@@ -155,7 +155,7 @@ class ShowSetsAction
 
             $action = new LogoToUrlAction;
 
-            $sets = Set::query()
+            $sets = Set::query()->regularSeason()
                 ->where('league_id', $data['league_id'])
                 ->where(function ($query) use ($data): void {
                     $query->where('team1_id', $data['team_id'])

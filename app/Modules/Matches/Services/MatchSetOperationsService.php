@@ -14,6 +14,8 @@ use App\Modules\Matches\Models\MatchMessage;
 use App\Modules\Matches\Models\MatchScheduleRequest;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Matches\Models\SetGameResult;
+use App\Modules\Playoffs\Models\PlayoffMatch;
+use App\Modules\Playoffs\Services\PlayoffMatchSetSync;
 use App\Modules\Pokedex\Models\Pokedex;
 use App\Modules\Pokepaste\Actions\ImportSetTeamsFromShowdownReplayAction;
 use App\Modules\Pokepaste\Actions\ReadMatchPokepastePayloadAction;
@@ -118,6 +120,9 @@ class MatchSetOperationsService implements MatchSetOperations
                     ->all();
             }),
             'isParticipant' => fn () => $isParticipant,
+            'playoffStage' => fn () => $set->playoff_match_id !== null
+                ? $this->playoffStageLabel((int) $set->playoff_match_id)
+                : null,
             'games' => fn () => $this->gameBreakdown($set),
             'pendingScheduleRequest' => Inertia::defer(function () use ($set, $user): ?array {
                 $request = MatchScheduleRequest::query()
@@ -141,6 +146,13 @@ class MatchSetOperationsService implements MatchSetOperations
         ];
     }
 
+
+    private function playoffStageLabel(int $playoffMatchId): ?string
+    {
+        $match = PlayoffMatch::query()->find($playoffMatchId);
+
+        return $match === null ? null : app(PlayoffMatchSetSync::class)->stageLabel($match);
+    }
 
     /**
      * Per-game breakdown parsed from the saved replays, oriented to the set's team1 / team2.

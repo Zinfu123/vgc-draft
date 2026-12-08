@@ -43,7 +43,7 @@ class SeasonWrapUpService implements SeasonWrapUpOperations
 
     private function regularSeasonIsComplete(League $league): bool
     {
-        $sets = Set::query()->where('league_id', $league->id);
+        $sets = Set::query()->regularSeason()->where('league_id', $league->id);
 
         if (! (clone $sets)->exists()) {
             return false;
