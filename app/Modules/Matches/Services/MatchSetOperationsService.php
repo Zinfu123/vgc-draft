@@ -204,27 +204,60 @@ class MatchSetOperationsService implements MatchSetOperations
     public function updateSet(array $validated): array
     {
         $result = ($this->createEditSetsAction)($validated);
+        $set = Set::query()->find((int) $validated['set_id']);
 
         return [
             'set_id' => (int) $validated['set_id'],
             'success' => $result === true,
+            'awaiting_confirmation' => $set !== null && (int) $set->status === 1 && $set->hasPendingReport(),
         ];
     }
 
     public function updateReplays(array $data): array
     {
+        [$replay1, $replay2, $replay3] = $this->replaysInPlayedOrder([
+            $data['replay1'] ?? null,
+            $data['replay2'] ?? null,
+            $data['replay3'] ?? null,
+        ]);
+
         $result = ($this->createEditSetsAction)([
             'command' => 'updateReplays',
             'set_id' => $data['set_id'],
-            'replay1' => $data['replay1'] ?? null,
-            'replay2' => $data['replay2'] ?? null,
-            'replay3' => $data['replay3'] ?? null,
+            'replay1' => $replay1,
+            'replay2' => $replay2,
+            'replay3' => $replay3,
         ]);
 
         return [
             'set_id' => (int) $data['set_id'],
             'warnings' => is_array($result) ? array_values($result['warnings'] ?? []) : [],
         ];
+    }
+
+    /**
+     * Drop empty links and order the rest by Showdown battle number, which rises with every battle,
+     * so game 1 is always the first game played whatever box the coach pasted it into.
+     *
+     * @param  list<string|null>  $urls
+     * @return array{0: ?string, 1: ?string, 2: ?string}
+     */
+    private function replaysInPlayedOrder(array $urls): array
+    {
+        $links = array_values(array_filter(
+            array_map(fn (?string $url): string => trim((string) $url), $urls),
+            fn (string $url): bool => $url !== '',
+        ));
+
+        $battleNumbers = array_map(function (string $url): ?int {
+            return preg_match('/-(\d+)(?:-[a-z0-9]+pw)?\/?(?:[?#].*)?$/i', $url, $matches) === 1 ? (int) $matches[1] : null;
+        }, $links);
+
+        if (! in_array(null, $battleNumbers, true)) {
+            array_multisort($battleNumbers, SORT_ASC, $links);
+        }
+
+        return [$links[0] ?? null, $links[1] ?? null, $links[2] ?? null];
     }
 
     public function previewReplayPlayers(array $validated): array
@@ -274,6 +307,23 @@ class MatchSetOperationsService implements MatchSetOperations
                 'needs_manual_p1_map' => $suggested === null,
             ],
         ];
+    }
+
+    public function confirmExpiredReports(): int
+    {
+        $confirmed = 0;
+
+        Set::query()
+            ->where('status', 1)
+            ->whereNotNull('reported_by_team_id')
+            ->where('reported_at', '<=', now()->subDay())
+            ->each(function (Set $set) use (&$confirmed): void {
+                if ($this->createEditSetsAction->confirmReportedResult($set)) {
+                    $confirmed++;
+                }
+            });
+
+        return $confirmed;
     }
 
     public function importReplayTeams(int $setId, int $replaySlot, int $p1TeamId): RedirectResponse

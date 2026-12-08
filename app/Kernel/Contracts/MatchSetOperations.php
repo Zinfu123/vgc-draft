@@ -15,7 +15,7 @@ interface MatchSetOperations
 
     /**
      * @param  array<string, mixed>  $validated
-     * @return array{set_id: int, success: bool}
+     * @return array{set_id: int, success: bool, awaiting_confirmation: bool}
      */
     public function updateSet(array $validated): array;
 
@@ -32,6 +32,13 @@ interface MatchSetOperations
      * @return array<string, mixed>
      */
     public function previewReplayPlayers(array $validated): array;
+
+    /**
+     * Complete every set whose hand-entered score has waited 24 hours without the opponent answering.
+     *
+     * @return int Number of sets completed
+     */
+    public function confirmExpiredReports(): int;
 
     public function importReplayTeams(int $setId, int $replaySlot, int $p1TeamId): RedirectResponse;
 

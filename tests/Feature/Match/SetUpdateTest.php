@@ -83,6 +83,16 @@ test('updating a set updates team statistics correctly when team1 wins 2-0', fun
         'command' => 'update',
     ]);
 
+    // The opponent confirms the reported score.
+    $this->actingAs($user2)->put('/match', [
+        'set_id' => $set->id,
+        'team1_id' => $team1->id,
+        'team2_id' => $team2->id,
+        'team1_score' => 2,
+        'team2_score' => 0,
+        'command' => 'update',
+    ]);
+
     $response->assertRedirect(route('sets.show', ['set_id' => $set->id]));
 
     $set->refresh();
@@ -186,6 +196,16 @@ test('updating a set updates team statistics correctly when team1 wins 2-1', fun
         'command' => 'update',
     ]);
 
+    // The opponent confirms the reported score.
+    $this->actingAs($user2)->put('/match', [
+        'set_id' => $set->id,
+        'team1_id' => $team1->id,
+        'team2_id' => $team2->id,
+        'team1_score' => 2,
+        'team2_score' => 1,
+        'command' => 'update',
+    ]);
+
     $response->assertRedirect(route('sets.show', ['set_id' => $set->id]));
 
     $set->refresh();
@@ -277,6 +297,16 @@ test('updating a set updates team statistics correctly when team2 wins 2-1', fun
     ]);
 
     $response = $this->actingAs($user1)->put('/match', [
+        'set_id' => $set->id,
+        'team1_id' => $team1->id,
+        'team2_id' => $team2->id,
+        'team1_score' => 1,
+        'team2_score' => 2,
+        'command' => 'update',
+    ]);
+
+    // The opponent confirms the reported score.
+    $this->actingAs($user2)->put('/match', [
         'set_id' => $set->id,
         'team1_id' => $team1->id,
         'team2_id' => $team2->id,
@@ -579,6 +609,16 @@ test('league admin can reopen a completed set and reverse team statistics', func
         'team2_score' => 1,
         'command' => 'update',
     ])->assertRedirect(route('sets.show', ['set_id' => $set->id]));
+
+    // The opponent confirms the reported score.
+    $this->actingAs($user2)->put('/match', [
+        'set_id' => $set->id,
+        'team1_id' => $team1->id,
+        'team2_id' => $team2->id,
+        'team1_score' => 2,
+        'team2_score' => 1,
+        'command' => 'update',
+    ]);
 
     $set->refresh();
     $team1->refresh();

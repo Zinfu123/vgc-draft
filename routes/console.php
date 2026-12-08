@@ -51,6 +51,11 @@ Schedule::command('matches:flag-overdue')
     ->timezone('America/New_York')
     ->withoutOverlapping(10);
 
+Schedule::command('matches:confirm-reported-results')
+    ->name('matches-confirm-reported-results')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10);
+
 Schedule::command('leagues:wrap-up-seasons')
     ->name('leagues-wrap-up-seasons')
     ->everyFifteenMinutes()
