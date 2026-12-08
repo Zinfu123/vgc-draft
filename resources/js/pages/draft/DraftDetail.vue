@@ -489,7 +489,7 @@ const submitAction = () => {
             <title>{{ props.league.name }} Draft</title>
         </Head>
 
-        <div class="mx-auto w-full max-w-[120rem] space-y-6 px-4 pt-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
+        <div class="mx-auto w-full max-w-[120rem] space-y-6 px-4 pt-4 pb-40 sm:px-6 md:pb-8 lg:px-8">
             <LeagueSectionNav
                 :league-id="props.league.id"
                 section="draft"
@@ -650,7 +650,7 @@ const submitAction = () => {
         <!-- Sticky Points Card -->
         <div
             v-if="userTeamData"
-            class="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-white/10 dark:bg-gray-800"
+            class="fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-lg md:bottom-4 dark:border-white/10 dark:bg-gray-800"
         >
             <div class="flex flex-col items-center">
                 <div class="flex items-center gap-2">
