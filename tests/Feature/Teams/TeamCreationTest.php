@@ -252,3 +252,36 @@ it('allows editing a team without triggering a self-conflict on showdown usernam
 
     expect($team->fresh()->name)->toBe('My Team Renamed');
 });
+
+it('does not make the first joiner an admin when the owner has no team', function () {
+    $owner = User::factory()->create();
+    [$league] = createLeagueWithPool();
+    $league->update(['league_owner' => $owner->id]);
+    $coach = User::factory()->create(['showdown_username' => 'FirstCoach']);
+
+    $this->actingAs($coach)->post('/teams', [
+        'name' => 'First Team',
+        'league_id' => $league->id,
+        'user_id' => $coach->id,
+        'pick_position' => 1,
+    ])->assertRedirect();
+
+    $team = Team::query()->where('league_id', $league->id)->where('user_id', $coach->id)->firstOrFail();
+    expect((int) $team->admin_flag)->toBe(0);
+});
+
+it('marks the owner team as admin when the owner joins their own league', function () {
+    $owner = User::factory()->create(['showdown_username' => 'OwnerCoach']);
+    [$league] = createLeagueWithPool();
+    $league->update(['league_owner' => $owner->id]);
+
+    $this->actingAs($owner)->post('/teams', [
+        'name' => 'Owner Team',
+        'league_id' => $league->id,
+        'user_id' => $owner->id,
+        'pick_position' => 1,
+    ])->assertRedirect();
+
+    $team = Team::query()->where('league_id', $league->id)->where('user_id', $owner->id)->firstOrFail();
+    expect((int) $team->admin_flag)->toBe(1);
+});

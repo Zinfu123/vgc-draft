@@ -123,6 +123,11 @@ interface LeagueOperations
 
     public function dropTeamFromLeague(int $leagueId, int $teamId): void;
 
+    /**
+     * Remove the league owner's own team during registration so they run the league without playing.
+     */
+    public function removeOwnerTeam(int $leagueId): void;
+
     public function reopenMatchSet(int $leagueId, int $setId): void;
 
     public function updateDiscordWebhook(int $leagueId, Request $request): void;

@@ -75,7 +75,7 @@ test('dashboard includes leagues marked as open that the user has not joined', f
         'status' => LeagueStatus::Registration->value,
         'open' => true,
         'draft_points' => 100,
-        'league_owner' => $user->id,
+        'league_owner' => User::factory()->create()->id,
     ]);
 
     $response = $this->actingAs($user)->get('/dashboard');
@@ -299,5 +299,27 @@ test('dashboard excludes leagues marked as not open', function () {
     $response->assertOk();
     $response->assertInertia(
         fn ($page) => $page->has('openLeagues', 0)
+    );
+});
+
+test('dashboard lists leagues the user runs without a team as active, not open', function () {
+    $user = User::factory()->create();
+
+    League::create([
+        'name' => 'Commissioner Only League',
+        'status' => LeagueStatus::Registration->value,
+        'open' => true,
+        'draft_points' => 100,
+        'league_owner' => $user->id,
+    ]);
+
+    $response = $this->actingAs($user)->get('/dashboard');
+
+    $response->assertOk();
+    $response->assertInertia(
+        fn ($page) => $page
+            ->has('usersActiveLeagues', 1)
+            ->where('usersActiveLeagues.0.name', 'Commissioner Only League')
+            ->has('openLeagues', 0)
     );
 });
