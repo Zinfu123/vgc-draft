@@ -25,6 +25,8 @@ class ReadLeagueKillLeadersAction
      *     type1: string|null,
      *     type2: string|null,
      *     coach: string|null,
+     *     team_id: int|null,
+     *     team_name: string|null,
      *     kills: int,
      *     deaths: int,
      *     differential: int,
@@ -51,6 +53,8 @@ class ReadLeagueKillLeadersAction
      *     type1: string|null,
      *     type2: string|null,
      *     coach: string|null,
+     *     team_id: int|null,
+     *     team_name: string|null,
      *     kills: int,
      *     deaths: int,
      *     differential: int,
@@ -124,7 +128,7 @@ class ReadLeagueKillLeadersAction
             ->where('league_id', $league->id)
             ->whereIn('pokedex_id', $allDexIds)
             ->whereNotNull('drafted_by')
-            ->with(['pokemon:id,name,sprite_url,type1,type2', 'draftedBy:id,user_id', 'draftedBy.user:id,name'])
+            ->with(['pokemon:id,name,sprite_url,type1,type2', 'draftedBy:id,name,user_id', 'draftedBy.user:id,name'])
             ->get();
 
         return $leaguePokemon
@@ -141,6 +145,8 @@ class ReadLeagueKillLeadersAction
                     'type1' => $lp->pokemon?->type1,
                     'type2' => $lp->pokemon?->type2,
                     'coach' => $lp->draftedBy?->user?->name,
+                    'team_id' => $lp->drafted_by !== null ? (int) $lp->drafted_by : null,
+                    'team_name' => $lp->draftedBy?->name,
                     'kills' => $kills,
                     'deaths' => $deaths,
                     'differential' => $kills - $deaths,
