@@ -126,6 +126,9 @@ class LeagueOperationsService implements LeagueOperations
             'playoff_bracket_size_options' => PlayoffBracketService::allowedBracketSizes(),
             'playoffs_enabled' => (bool) ($league?->playoffs_enabled ?? true),
             'free_trade_window_hours' => $league?->free_trade_window_hours ?? 24,
+            'leagueShell' => $request->command === 'edit' && $league !== null
+                ? ($this->leagueDetailLayoutDataAction)(League::query()->findOrFail($league->id))
+                : null,
         ];
     }
 
