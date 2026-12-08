@@ -13,9 +13,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import AppLayout from '@/layouts/AppLayout.vue';
 import { isReverbBroadcastClientConfigured } from '@/lib/broadcasting';
 import { type BreadcrumbItem } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { useEchoPublic } from '@laravel/echo-vue';
-import { CalendarClock, ExternalLink, MessageSquare } from 'lucide-vue-next';
+import { CalendarClock, ExternalLink, MessageSquare, NotebookPen } from 'lucide-vue-next';
 import { computed, ref, watch } from 'vue';
 
 const page = usePage();
@@ -355,8 +355,15 @@ const breadcrumbs: BreadcrumbItem[] = [
             />
 
             <!-- Chat + scheduling (match players only, active matches only) -->
-            <div v-if="isUserInSet && !isSetCompleted" class="flex justify-end gap-2">
-                <template v-if="matchMessages === undefined">
+            <div v-if="isUserInSet" class="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" size="sm" class="gap-1.5" as-child>
+                    <Link :href="route('match-prep.index', { league_id: set.league_id, set: set.id })">
+                        <NotebookPen class="size-4" />
+                        Prep for this match
+                    </Link>
+                </Button>
+                <template v-if="isSetCompleted" />
+                <template v-else-if="matchMessages === undefined">
                     <div class="h-9 w-24 animate-pulse rounded-md bg-muted" />
                     <div class="h-9 w-32 animate-pulse rounded-md bg-muted" />
                 </template>

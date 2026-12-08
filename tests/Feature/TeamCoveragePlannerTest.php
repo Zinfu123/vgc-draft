@@ -137,6 +137,71 @@ it('forbids roster fetch for another users team', function () {
     $this->actingAs($intruder)->getJson(route('team-coverage.roster', ['team' => $team->id]))->assertForbidden();
 });
 
+function addTeamCoverageTeam(int $leagueId, int $poolId, string $name): array
+{
+    $user = User::factory()->create();
+
+    $team = Team::query()->create([
+        'name' => $name,
+        'league_id' => $leagueId,
+        'user_id' => $user->id,
+        'admin_flag' => 0,
+        'pick_position' => 2,
+        'seed' => 2,
+        'pool_id' => $poolId,
+        'draft_points' => 80,
+        'victory_points' => 0,
+        'set_wins' => 0,
+        'set_losses' => 0,
+        'game_wins' => 0,
+        'game_losses' => 0,
+        'trades' => 3,
+    ]);
+
+    return [$user, $team];
+}
+
+it('lets a coach load another roster in the same league', function () {
+    [$coach, $team] = createTeamCoverageLeagueWithCoachTeam();
+    [, $opponent] = addTeamCoverageTeam($team->league_id, (int) $team->pool_id, 'Rival Squad');
+
+    $dex = Pokedex::query()->create([
+        'nationaldex_id' => 99904,
+        'name' => 'rivalmon',
+        'type1' => 'Fire',
+    ]);
+
+    LeaguePokemon::query()->create([
+        'league_id' => $team->league_id,
+        'pokedex_id' => $dex->id,
+        'name' => 'Rivalmon',
+        'cost' => 12,
+        'is_drafted' => true,
+        'drafted_by' => $opponent->id,
+        'banned' => false,
+    ]);
+
+    $this->actingAs($coach)
+        ->getJson(route('team-coverage.roster', ['team' => $opponent->id]))
+        ->assertOk()
+        ->assertJsonPath('team_name', 'Rival Squad')
+        ->assertJsonPath('slots.0.name', 'Rivalmon')
+        ->assertJsonPath('slots.0.cost', 12);
+});
+
+it('lists league opponents for each of my teams', function () {
+    [$coach, $team] = createTeamCoverageLeagueWithCoachTeam();
+    [, $opponent] = addTeamCoverageTeam($team->league_id, (int) $team->pool_id, 'Rival Squad');
+
+    $this->actingAs($coach)
+        ->get(route('team-coverage.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('myTeams.0.id', $team->id)
+            ->where('myTeams.0.opponents', [['id' => $opponent->id, 'name' => 'Rival Squad']])
+        );
+});
+
 it('runs team coverage module audit command', function () {
     $this->artisan('module:audit', ['module' => 'TeamCoverage'])
         ->expectsOutput('Module audit: TeamCoverage')

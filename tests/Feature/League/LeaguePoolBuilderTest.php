@@ -289,7 +289,7 @@ it('filters the catalog by another regulation when asked', function () {
             ->where('regulation', 'champions-reg-ma')
             ->where('leagueRegulation', 'scarlet-violet')
             ->where('gameName', 'Pokémon Champions (Reg MA)')
-            ->has('regulations', 2)
+            ->where('regulationHasData', true)
             ->has('catalog', 1)
             ->where('catalog.0.id', $champions->id));
 
@@ -298,4 +298,65 @@ it('filters the catalog by another regulation when asked', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('regulation', 'scarlet-violet')
             ->where('catalog.0.name', 'incineroar'));
+});
+
+it('lists every regulation with whether its pokemon are loaded', function () {
+    $owner = User::factory()->create();
+    $league = poolBuilderLeague($owner);
+    poolBuilderDex('incineroar', 727);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.pool-builder', ['league' => $league->id]))
+        ->assertInertia(function (AssertableInertia $page): void {
+            $regulations = collect($page->toArray()['props']['regulations'])->keyBy('slug');
+
+            expect($regulations->keys()->all())->toContain('scarlet-violet', 'champions-reg-ma', 'champions-reg-md')
+                ->and($regulations['scarlet-violet']['has_data'])->toBeTrue()
+                ->and($regulations['champions-reg-ma']['has_data'])->toBeFalse()
+                ->and($regulations['champions-reg-ma']['name'])->toBe('Pokémon Champions (Reg MA)');
+        });
+});
+
+it('shows every pokemon when the regulation filter is turned off', function () {
+    $owner = User::factory()->create();
+    $league = poolBuilderLeague($owner);
+    $incineroar = poolBuilderDex('incineroar', 727);
+    $mewtwo = poolBuilderDex('mewtwo', 150, inGame: false);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.pool-builder', ['league' => $league->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('regulation', 'scarlet-violet')
+            ->where('regulationHasData', true)
+            ->has('catalog', 1));
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.pool-builder', ['league' => $league->id, 'regulation' => 'all']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('regulation', 'all')
+            ->where('gameName', null)
+            ->where('leagueRegulation', 'scarlet-violet')
+            ->where('catalog', function ($catalog) use ($mewtwo, $incineroar): bool {
+                $ids = collect($catalog)->pluck('id')->all();
+
+                return in_array($mewtwo->id, $ids, true)
+                    && in_array($incineroar->id, $ids, true)
+                    && collect($catalog)->every(fn (array $entry): bool => $entry['legal']);
+            }));
+});
+
+it('shows every pokemon and flags it when the league regulation has no pokemon loaded', function () {
+    $owner = User::factory()->create();
+    $league = poolBuilderLeague($owner);
+    $league->update(['regulation' => 'champions-reg-ma']);
+    poolBuilderDex('incineroar', 727);
+    $mewtwo = poolBuilderDex('mewtwo', 150, inGame: false);
+
+    $this->actingAs($owner)
+        ->get(route('leagues.admin.pool-builder', ['league' => $league->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('regulation', 'champions-reg-ma')
+            ->where('leagueRegulation', 'champions-reg-ma')
+            ->where('regulationHasData', false)
+            ->where('catalog', fn ($catalog): bool => collect($catalog)->pluck('id')->contains($mewtwo->id)));
 });

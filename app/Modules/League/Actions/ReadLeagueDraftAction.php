@@ -5,7 +5,6 @@ namespace App\Modules\League\Actions;
 /* Define Models */
 use App\Events\DraftDetailEvent;
 use App\Modules\Draft\Models\Draft;
-use App\Modules\League\Models\League;
 
 /* End Define Models */
 
@@ -26,10 +25,7 @@ class ReadLeagueDraftAction
             ]);
 
         } else {
-            $league = League::find($data['league_id']);
-            $draft = Draft::where('league_id', $league->id)->first() ?: null;
-
-            return $draft;
+            return Draft::where('league_id', $data['league_id'])->first();
         }
     }
 }

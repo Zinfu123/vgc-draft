@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/vue3';
-import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-vue-next';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { ChevronDown, ChevronUp, ChevronsUpDown, Search } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface StatRow {
@@ -36,7 +37,14 @@ interface Charts {
     top_ko_values: number[];
 }
 
+interface RegulationOption {
+    slug: string;
+    name: string;
+}
+
 const props = defineProps<{
+    filters: { regulation: string };
+    regulations: RegulationOption[];
     meta: {
         total_picks: number;
         total_bans: number;
@@ -48,9 +56,34 @@ const props = defineProps<{
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Home', href: '/dashboard' },
     { title: 'Usage stats', href: '/usage-stats' },
 ];
+
+// — Filters —
+const regulationName = computed(() => props.regulations.find((r) => r.slug === props.filters.regulation)?.name ?? null);
+const loadingRegulation = ref<string | null>(null);
+
+function setRegulation(slug: string): void {
+    if (slug === props.filters.regulation) {
+        return;
+    }
+    loadingRegulation.value = slug;
+    router.get(route('usage-stats.index'), slug ? { regulation: slug } : {}, {
+        preserveScroll: true,
+        preserveState: true,
+        onFinish: () => (loadingRegulation.value = null),
+    });
+}
+
+const search = ref('');
+
+function showHref(pokedexId: number): string {
+    return route(
+        'usage-stats.show',
+        props.filters.regulation ? { pokedex_id: pokedexId, regulation: props.filters.regulation } : { pokedex_id: pokedexId },
+    );
+}
 
 // — Sorting —
 type SortKey = keyof StatRow;
@@ -67,7 +100,10 @@ function setSort(key: SortKey): void {
 }
 
 const sortedRows = computed(() => {
-    return [...props.rows].sort((a, b) => {
+    const q = search.value.trim().toLowerCase();
+    const rows = q ? props.rows.filter((r) => (r.name ?? '').toLowerCase().includes(q)) : props.rows;
+
+    return [...rows].sort((a, b) => {
         const av = a[sortKey.value] ?? -Infinity;
         const bv = b[sortKey.value] ?? -Infinity;
         if (av === bv) return 0;
@@ -149,9 +185,47 @@ const columns: { label: string; key: SortKey; format?: (r: StatRow) => string }[
         <div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
             <!-- Header -->
             <PageHeader class="mb-6" eyebrow="Reference" title="Pokémon usage stats">
-                Pick, ban, bring, and game performance across all league matches.
+                Pick, ban, bring, and game performance
+                <template v-if="regulationName">in leagues played on {{ regulationName }}.</template>
+                <template v-else>across all league matches.</template>
                 <span v-if="meta.rebuilt_at" class="block">Last rebuilt: {{ new Date(meta.rebuilt_at).toLocaleString() }}</span>
             </PageHeader>
+
+            <!-- Filter bar -->
+            <div class="mb-6 flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:p-4 md:flex-row md:items-center">
+                <div class="min-w-0 flex-1">
+                    <p class="mb-1.5 text-xs font-medium tracking-wider text-muted-foreground uppercase">Regulation</p>
+                    <div role="radiogroup" aria-label="Regulation" class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+                        <button
+                            v-for="option in [{ slug: '', name: 'All leagues' }, ...regulations]"
+                            :key="option.slug"
+                            type="button"
+                            role="radio"
+                            :aria-checked="filters.regulation === option.slug"
+                            class="shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors"
+                            :class="
+                                filters.regulation === option.slug
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-border bg-background text-muted-foreground hover:text-foreground'
+                            "
+                            :disabled="loadingRegulation !== null"
+                            @click="setRegulation(option.slug)"
+                        >
+                            {{ option.name }}
+                        </button>
+                    </div>
+                </div>
+                <div class="relative md:w-64">
+                    <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        v-model="search"
+                        type="search"
+                        placeholder="Find a Pokémon in the table"
+                        class="pl-8"
+                        aria-label="Find a Pokémon in the table"
+                    />
+                </div>
+            </div>
 
             <!-- Summary cards -->
             <div class="mb-10 grid gap-4 sm:grid-cols-3">
@@ -231,7 +305,11 @@ const columns: { label: string; key: SortKey; format?: (r: StatRow) => string }[
                                             loading="lazy"
                                         />
                                         <div v-else class="h-8 w-8 shrink-0" />
-                                        <span class="font-medium whitespace-nowrap">{{ r.name ?? '—' }}</span>
+                                        <Link
+                                            :href="showHref(r.pokedex_id)"
+                                            class="font-medium whitespace-nowrap hover:text-primary hover:underline"
+                                            >{{ r.name ?? '—' }}</Link
+                                        >
                                     </div>
                                 </td>
                                 <!-- Picks -->

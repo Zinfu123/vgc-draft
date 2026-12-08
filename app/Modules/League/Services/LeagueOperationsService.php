@@ -32,12 +32,12 @@ use App\Modules\Pokedex\Services\RegulationRegistry;
 use App\Modules\Shared\Actions\LogoToUrlAction;
 use App\Modules\Teams\Actions\ReadTeamAction;
 use App\Modules\Teams\Models\Team;
+use App\Modules\Trade\Actions\ReadLeagueTradeHistoryAction;
 use App\Modules\Trade\Actions\ReadTradesAction;
-use App\Modules\Trade\Models\Trade;
 use Closure;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -48,6 +48,7 @@ class LeagueOperationsService implements LeagueOperations
         private ReadLeagueAction $readLeagueAction,
         private ReadTeamAction $readTeamAction,
         private ReadTradesAction $readTradesAction,
+        private ReadLeagueTradeHistoryAction $readLeagueTradeHistoryAction,
         private ReadLeaguePokemonAction $readLeaguePokemonAction,
         private ShowSetsAction $showSetsAction,
         private ReadLeagueKillLeadersAction $readLeagueKillLeadersAction,
@@ -227,7 +228,7 @@ class LeagueOperationsService implements LeagueOperations
             'freeTradeWindowEndsAt' => $league->freeTradeWindowEndsAt()?->toIso8601String(),
             'nextSet' => $this->nextSetData($leagueId, $userTeamId, $userTeamId, $userId, $isLeagueActive),
             'standings' => ($this->readTeamAction)(['league_id' => $leagueId, 'command' => 'standings']),
-            'leagueTransactions' => $this->recentLeagueTransactions($leagueId),
+            'leagueTransactions' => ($this->readLeagueTradeHistoryAction)($leagueId),
         ];
     }
 
@@ -288,27 +289,6 @@ class LeagueOperationsService implements LeagueOperations
         ] : null;
     }
 
-    /**
-     * Latest accepted trades and free-agency moves in the league, newest first.
-     *
-     * @return EloquentCollection<int, Trade>
-     */
-    private function recentLeagueTransactions(int $leagueId): EloquentCollection
-    {
-        return Trade::query()
-            ->where('league_id', $leagueId)
-            ->where('status', 'accepted')
-            ->with([
-                'requestingTeam:id,name,user_id',
-                'targetTeam:id,name,user_id',
-                'offeredPokemon.leaguePokemon.pokemon:id,name,sprite_url',
-                'requestedPokemon.leaguePokemon.pokemon:id,name,sprite_url',
-            ])
-            ->latest()
-            ->take(80)
-            ->get();
-    }
-
     public function teamsPageProps(int $leagueId): array
     {
         $league = League::query()->findOrFail($leagueId);
@@ -361,7 +341,10 @@ class LeagueOperationsService implements LeagueOperations
     public function schedulePageProps(int $leagueId, int $userId, ?int $requestedTeamId, string $requestedView): array
     {
         $league = League::query()->findOrFail($leagueId);
-        $user = User::query()->findOrFail($userId);
+        $authUser = Auth::user();
+        $user = $authUser instanceof User && (int) $authUser->id === $userId
+            ? $authUser
+            : User::query()->findOrFail($userId);
 
         $userTeam = Team::query()
             ->where('user_id', $userId)
@@ -398,10 +381,12 @@ class LeagueOperationsService implements LeagueOperations
         $teamsById = $data['teams']->keyBy('id');
         $bracketLayout = $this->playoffBracketLayoutService->build($playoff, $teamsById);
 
-        $canAdjustPlayoff = $user->can('admin', $league) === true
+        $isLeagueAdmin = $user->can('admin', $league) === true;
+
+        $canAdjustPlayoff = $isLeagueAdmin
             && $playoff->status === PlayoffStatus::Draft;
 
-        $canRecordPlayoffResults = $user->can('admin', $league) === true
+        $canRecordPlayoffResults = $isLeagueAdmin
             && $playoff->status === PlayoffStatus::Active;
 
         $league->loadMissing('matchConfig');
@@ -410,11 +395,13 @@ class LeagueOperationsService implements LeagueOperations
 
         $scheduleView = in_array($requestedView, ['matches', 'standings', 'playoffs']) ? $requestedView : 'matches';
 
+        $setsByStatus = ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'played_and_upcoming']);
+
         return [
             ...$data,
             'section' => 'schedule',
-            'played_sets' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'played']),
-            'upcoming_sets' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'upcoming']),
+            'played_sets' => $setsByStatus['played'],
+            'upcoming_sets' => $setsByStatus['upcoming'],
             'team_next' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'team_next', 'team_id' => $teamIdForNextSet]),
             'matches_filter_team_id' => $matchesFilterTeamId,
             'standings' => ($this->readTeamAction)(['league_id' => $leagueId, 'command' => 'standings']),
@@ -448,12 +435,13 @@ class LeagueOperationsService implements LeagueOperations
 
         $teamIdForNextSet = $matchesFilterTeamId ?? $userTeam?->id;
         $league = League::query()->findOrFail($leagueId);
+        $setsByStatus = ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'played_and_upcoming']);
 
         return [
             ...($this->leagueDetailLayoutDataAction)($league),
             'section' => 'matches',
-            'played_sets' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'played']),
-            'upcoming_sets' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'upcoming']),
+            'played_sets' => $setsByStatus['played'],
+            'upcoming_sets' => $setsByStatus['upcoming'],
             'team_next' => ($this->showSetsAction)(['league_id' => $leagueId, 'command' => 'team_next', 'team_id' => $teamIdForNextSet]),
             'matches_filter_team_id' => $matchesFilterTeamId,
         ];
@@ -632,7 +620,6 @@ class LeagueOperationsService implements LeagueOperations
     public function adminDraftPageProps(int $leagueId, int $userId): array
     {
         $league = $this->leagueForAdmin($leagueId, $userId);
-        $data = ($this->leagueDetailLayoutDataAction)($league);
 
         DraftConfig::firstOrCreate(
             ['league_id' => $league->id],
@@ -647,6 +634,9 @@ class LeagueOperationsService implements LeagueOperations
 
         $league->refresh();
         $league->load('draftConfig');
+
+        // Built after refresh(): the layout data turns league->logo into a URL, and refresh() would undo that.
+        $data = ($this->leagueDetailLayoutDataAction)($league);
 
         $teamsForPicks = $data['teams']->sortBy('pick_position')->values()->all();
         $draftExists = Draft::where('league_id', $league->id)->exists();

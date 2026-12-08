@@ -9,6 +9,7 @@ class PokemonUsageStatsMeta extends Model
     protected $table = 'pokemon_usage_stats_meta';
 
     protected $fillable = [
+        'regulation',
         'total_picks',
         'total_bans',
         'total_bring_units',

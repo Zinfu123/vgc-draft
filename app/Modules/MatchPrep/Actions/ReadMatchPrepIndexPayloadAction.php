@@ -3,6 +3,8 @@
 namespace App\Modules\MatchPrep\Actions;
 
 use App\Models\User;
+use App\Modules\League\Actions\LeagueDetailLayoutDataAction;
+use App\Modules\League\Models\League;
 use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Matches\Actions\ShowSetsAction;
 use App\Modules\Matches\Models\Set;
@@ -16,6 +18,7 @@ class ReadMatchPrepIndexPayloadAction
     public function __construct(
         private ShowSetsAction $showSetsAction,
         private BuildLeaguePokemonDraftPreviewAction $buildDraftPreview,
+        private LeagueDetailLayoutDataAction $leagueDetailLayoutDataAction,
     ) {}
 
     /**
@@ -123,7 +126,11 @@ class ReadMatchPrepIndexPayloadAction
             }
         }
 
+        $league = $team !== null ? League::query()->find($selectedLeagueId) : null;
+
         return [
+            'leagueShell' => $league !== null ? ($this->leagueDetailLayoutDataAction)($league) : null,
+            'my_team_name' => $team?->name,
             'leagues' => $leagues,
             'selected_league_id' => $selectedLeagueId,
             'team_id' => $team?->id,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { DraftMon, MatchPrepCalcPayload, MatchPrepNotePayload, MatchRow } from '@/components/match-prep/MatchPrepMatchRow.vue';
 import MatchPrepSetResultAndReplays from '@/components/match-prep/MatchPrepSetResultAndReplays.vue';
+import type { DraftMon, MatchPrepCalcPayload, MatchPrepNotePayload, MatchRow } from '@/components/match-prep/matchPrepTypes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppHeaderLayout from '@/layouts/app/AppHeaderLayout.vue';
 import { type BreadcrumbItemType } from '@/types';
@@ -70,11 +70,11 @@ function calcHeading(calc: MatchPrepCalcPayload, i: number): string {
     <Head :title="`Match prep — ${match.opponent.name}`" />
 
     <AppHeaderLayout :breadcrumbs="breadcrumbs">
-        <div class="flex w-full max-w-full min-w-0 flex-col gap-6 overflow-x-hidden px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
+        <div class="flex w-full max-w-full min-w-0 flex-col gap-6 overflow-x-hidden px-4 pt-4 pb-10 sm:px-6 sm:pt-6">
             <div>
-                <p v-if="league_name" class="text-muted-foreground text-sm">{{ league_name }}</p>
+                <p v-if="league_name" class="text-sm text-muted-foreground">{{ league_name }}</p>
                 <h1 class="text-2xl font-bold tracking-tight">Shared prep vs {{ match.opponent.name }}</h1>
-                <p class="text-muted-foreground mt-1 text-sm">Round {{ match.set.round }} · read-only</p>
+                <p class="mt-1 text-sm text-muted-foreground">Round {{ match.set.round }} · read-only</p>
             </div>
 
             <Card>
@@ -85,20 +85,15 @@ function calcHeading(calc: MatchPrepCalcPayload, i: number): string {
                     <div
                         v-for="mon in match.opponent.roster"
                         :key="mon.league_pokemon_id"
-                        class="bg-card flex w-[7.5rem] flex-col gap-1 rounded-lg border p-2 shadow-xs"
+                        class="flex w-[7.5rem] flex-col gap-1 rounded-lg border bg-card p-2 shadow-xs"
                     >
-                        <div class="bg-muted/50 flex aspect-square items-center justify-center rounded-md">
-                            <img
-                                v-if="mon.sprite_url"
-                                :src="mon.sprite_url"
-                                :alt="mon.species_label"
-                                class="max-h-full max-w-full object-contain"
-                            />
-                            <span v-else class="text-muted-foreground text-xs">No sprite</span>
+                        <div class="flex aspect-square items-center justify-center rounded-md bg-muted/50">
+                            <img v-if="mon.sprite_url" :src="mon.sprite_url" :alt="mon.species_label" class="max-h-full max-w-full object-contain" />
+                            <span v-else class="text-xs text-muted-foreground">No sprite</span>
                         </div>
                         <p class="line-clamp-2 text-center text-xs font-medium">{{ mon.species_label }}</p>
                     </div>
-                    <p v-if="match.opponent.roster.length === 0" class="text-muted-foreground text-sm">No Pokémon.</p>
+                    <p v-if="match.opponent.roster.length === 0" class="text-sm text-muted-foreground">No Pokémon.</p>
                 </CardContent>
             </Card>
 
@@ -165,7 +160,7 @@ function calcHeading(calc: MatchPrepCalcPayload, i: number): string {
                         <CardTitle class="text-sm">{{ calcHeading(calc, i) }}</CardTitle>
                     </CardHeader>
                     <CardContent class="flex flex-col gap-2 text-sm">
-                        <pre v-if="calc.body" class="bg-muted/50 max-h-96 overflow-auto rounded-md p-3 text-xs whitespace-pre-wrap">{{
+                        <pre v-if="calc.body" class="max-h-96 overflow-auto rounded-md bg-muted/50 p-3 text-xs whitespace-pre-wrap">{{
                             calc.body
                         }}</pre>
                     </CardContent>

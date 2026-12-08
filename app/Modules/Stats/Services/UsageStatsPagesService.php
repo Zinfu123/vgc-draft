@@ -3,21 +3,30 @@
 namespace App\Modules\Stats\Services;
 
 use App\Kernel\Contracts\UsageStatsPages;
+use App\Modules\League\Models\League;
+use App\Modules\Matches\Models\Set;
 use App\Modules\Matches\Models\SetGameResult;
 use App\Modules\Pokedex\Models\Pokedex;
+use App\Modules\Pokedex\Models\VersionGroup;
 use App\Modules\Stats\Models\PokemonUsageStat;
 use App\Modules\Stats\Models\PokemonUsageStatsMeta;
 
 class UsageStatsPagesService implements UsageStatsPages
 {
-    public function indexPageProps(): array
+    public function indexPageProps(string $regulation = ''): array
     {
-        $meta = PokemonUsageStatsMeta::query()->find(1);
+        $regulations = $this->regulationOptions();
+        if (! collect($regulations)->contains('slug', $regulation)) {
+            $regulation = '';
+        }
+
+        $meta = PokemonUsageStatsMeta::query()->where('regulation', $regulation)->first();
         $totalPicks = (int) ($meta?->total_picks ?? 0);
         $totalBans = (int) ($meta?->total_bans ?? 0);
         $totalBringUnits = (int) ($meta?->total_bring_units ?? 0);
 
         $stats = PokemonUsageStat::query()
+            ->where('regulation', $regulation)
             ->with('pokedex:id,name,nationaldex_id,sprite_url')
             ->orderByDesc('draft_pick_count')
             ->limit(500)
@@ -62,6 +71,8 @@ class UsageStatsPagesService implements UsageStatsPages
         $topKo = collect($rows)->sortByDesc('ko_count')->filter(fn (array $r) => $r['ko_count'] > 0)->take(12)->values()->all();
 
         return [
+            'filters' => ['regulation' => $regulation],
+            'regulations' => $regulations,
             'meta' => [
                 'total_picks' => $totalPicks,
                 'total_bans' => $totalBans,
@@ -84,8 +95,13 @@ class UsageStatsPagesService implements UsageStatsPages
         ];
     }
 
-    public function showPageProps(int $pokedexId): ?array
+    public function showPageProps(int $pokedexId, string $regulation = ''): ?array
     {
+        $regulations = $this->regulationOptions();
+        if (! collect($regulations)->contains('slug', $regulation)) {
+            $regulation = '';
+        }
+
         $pokedex = Pokedex::query()->find($pokedexId);
 
         if ($pokedex === null) {
@@ -94,6 +110,7 @@ class UsageStatsPagesService implements UsageStatsPages
 
         $stat = PokemonUsageStat::query()
             ->where('pokedex_id', $pokedexId)
+            ->where('regulation', $regulation)
             ->first();
 
         $gameResults = SetGameResult::query()
@@ -101,6 +118,10 @@ class UsageStatsPagesService implements UsageStatsPages
                 $query->whereJsonContains('p1_pokemon', $pokedexId)
                     ->orWhereJsonContains('p2_pokemon', $pokedexId);
             })
+            ->when($regulation !== '', fn ($query) => $query->whereIn(
+                'set_id',
+                Set::query()->whereIn('league_id', $this->leagueIdsFor($regulation))->select('id'),
+            ))
             ->with(['set.team1', 'set.team2'])
             ->get();
 
@@ -128,6 +149,8 @@ class UsageStatsPagesService implements UsageStatsPages
         })->values()->all();
 
         return [
+            'filters' => ['regulation' => $regulation],
+            'regulations' => $regulations,
             'pokemon' => [
                 'pokedex_id' => $pokedex->id,
                 'name' => $pokedex->name,
@@ -147,5 +170,49 @@ class UsageStatsPagesService implements UsageStatsPages
             ] : null,
             'games' => $games,
         ];
+    }
+
+    /**
+     * Regulations that have usage stats, newest version group first.
+     *
+     * @return list<array{slug: string, name: string}>
+     */
+    private function regulationOptions(): array
+    {
+        $slugs = PokemonUsageStatsMeta::query()
+            ->where('regulation', '!=', '')
+            ->pluck('regulation')
+            ->all();
+
+        if ($slugs === []) {
+            return [];
+        }
+
+        $groups = VersionGroup::query()->whereIn('slug', $slugs)->get(['slug', 'name', 'sort_order'])->keyBy('slug');
+
+        return collect($slugs)
+            ->map(fn (string $slug): array => [
+                'slug' => $slug,
+                'name' => (string) ($groups->get($slug)?->name ?? $slug),
+                'sort' => (int) ($groups->get($slug)?->sort_order ?? 0),
+            ])
+            ->sortByDesc('sort')
+            ->map(fn (array $row): array => ['slug' => $row['slug'], 'name' => $row['name']])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function leagueIdsFor(string $regulation): array
+    {
+        return League::query()
+            ->get(['id', 'regulation', 'pokemon_game'])
+            ->filter(fn (League $league): bool => $league->regulationSlug() === $regulation)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
     }
 }

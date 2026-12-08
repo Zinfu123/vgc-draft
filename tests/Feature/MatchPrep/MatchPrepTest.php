@@ -204,6 +204,29 @@ it('includes set scores, winner, and replays on match prep index', function () {
             ->where('matches.0.set.replay1', 'https://replay.pokemonshowdown.com/gen9vgc2025-prep-test'));
 });
 
+it('renders match prep inside the league shell for the selected league', function () {
+    $s = createMatchPrepScenario();
+
+    $this->actingAs($s['coach'])
+        ->get(route('match-prep.index', ['league_id' => $s['league']->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('match-prep/MatchPrepIndex')
+            ->where('leagueShell.league.id', $s['league']->id)
+            ->where('my_team_name', $s['team']->name));
+});
+
+it('has no league shell when the user has no team in the league', function () {
+    $outsider = User::factory()->create();
+
+    $this->actingAs($outsider)
+        ->get(route('match-prep.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('leagueShell', null)
+            ->where('team_id', null));
+});
+
 it('lets a coach save prep for their set', function () {
     $s = createMatchPrepScenario();
     $this->actingAs($s['coach']);
@@ -231,7 +254,7 @@ it('lets a coach save prep for their set', function () {
                 'body' => 'Alternate spread guess',
             ],
         ],
-    ]))->assertRedirect(route('match-prep.index', ['league_id' => $s['league']->id]));
+    ]))->assertRedirect(route('match-prep.index', ['league_id' => $s['league']->id, 'set' => $s['set']->id]));
 
     $this->assertDatabaseHas('match_prep_notes', [
         'user_id' => $s['coach']->id,
@@ -361,7 +384,7 @@ it('shows shared prep when enabled', function () {
     $this->post(route('match-prep.share', $s['set']), [
         'share_enabled' => true,
         'regenerate_uuid' => false,
-    ])->assertRedirect(route('match-prep.index', ['league_id' => $s['league']->id]));
+    ])->assertRedirect(route('match-prep.index', ['league_id' => $s['league']->id, 'set' => $s['set']->id]));
 
     $note = MatchPrepNote::query()->where('user_id', $s['coach']->id)->where('set_id', $s['set']->id)->first();
     expect($note->share_enabled)->toBeTrue();
