@@ -33,17 +33,17 @@ const time = computed(() => new Date(props.trade.created_at).toLocaleTimeString(
 
         <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
             <div class="flex min-w-0 items-center gap-2">
-                <span class="w-14 shrink-0 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase sm:w-auto">{{
+                <span class="w-[4.5rem] shrink-0 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase sm:w-auto">{{
                     isFreeAgency ? 'Dropped' : 'Sent'
                 }}</span>
-                <TradeMonStrip :mons="offered" :points="pointsPaid" empty-label="—" />
+                <TradeMonStrip :mons="offered" :points="pointsPaid" :points-verb="isFreeAgency ? 'paid' : ''" empty-label="—" />
             </div>
             <ArrowRight class="hidden size-4 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
             <div class="flex min-w-0 items-center gap-2">
-                <span class="w-14 shrink-0 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase sm:w-auto">{{
+                <span class="w-[4.5rem] shrink-0 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase sm:w-auto">{{
                     isFreeAgency ? 'Picked up' : 'Got'
                 }}</span>
-                <TradeMonStrip :mons="requested" :points="pointsGained" empty-label="—" />
+                <TradeMonStrip :mons="requested" :points="pointsGained" :points-verb="isFreeAgency ? 'refund' : ''" empty-label="—" />
             </div>
         </div>
     </li>

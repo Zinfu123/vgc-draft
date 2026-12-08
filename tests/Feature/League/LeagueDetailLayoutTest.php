@@ -251,8 +251,8 @@ it('renders the pokemon tab with pokedex ids for links', function () {
     $response->assertOk();
     $response->assertInertia(fn ($page) => $page
         ->component('league/LeaguePokemonPage')
-        ->has('pokemon', 1)
-        ->where('pokemon.0.pokedex_id', $dex->id)
+        ->has('pool', 1)
+        ->where('pool.0.pokedex_id', $dex->id)
         ->where('section', 'pokemon')
     );
 });

@@ -7,9 +7,11 @@ withDefaults(
         mons: TradeMon[];
         /** Draft points that go along with the Pokémon, shown as an extra chip. */
         points?: number;
+        /** Word shown before the points, e.g. "paid" in free agency history. */
+        pointsVerb?: string;
         emptyLabel?: string;
     }>(),
-    { points: 0, emptyLabel: 'Nothing' },
+    { points: 0, pointsVerb: '', emptyLabel: 'Nothing' },
 );
 </script>
 
@@ -26,7 +28,7 @@ withDefaults(
             <span class="capitalize">{{ formatMonName(mon.name) }}</span>
         </li>
         <li v-if="points > 0" class="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-            {{ points }} draft pts
+            {{ pointsVerb ? `${pointsVerb} ` : '' }}{{ points }} draft pts
         </li>
         <li v-if="mons.length === 0 && points <= 0" class="text-xs text-muted-foreground">{{ emptyLabel }}</li>
     </ul>
