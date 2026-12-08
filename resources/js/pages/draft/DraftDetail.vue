@@ -238,6 +238,7 @@ const isClickable = (pokemon: Pokemon) => {
 
 const statusCardProps = computed(() => ({
     leagueId: props.league.id,
+    isPreDraft: isPreDraft.value,
     isBanPhase: isBanPhase.value,
     isMyTurn: isMyTurn.value,
     showTimer: timerEnabled.value && isDraftActive.value,
@@ -575,6 +576,7 @@ const submitAction = () => {
                         <DraftLastActionCard :action="latestAction" />
                     </div>
                     <DraftOrderStrip
+                        v-if="orderSlots.length > 0"
                         :is-ban-phase="isBanPhase"
                         :round-number="orderRoundNumber"
                         :slots="orderSlots"
@@ -616,6 +618,7 @@ const submitAction = () => {
                         <DraftLastActionCard :action="latestAction" />
                     </div>
                     <DraftOrderStrip
+                        v-if="orderSlots.length > 0"
                         :is-ban-phase="isBanPhase"
                         :round-number="orderRoundNumber"
                         :slots="orderSlots"

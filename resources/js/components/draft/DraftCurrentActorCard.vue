@@ -5,6 +5,7 @@ import { ShieldBan, Swords } from 'lucide-vue-next';
 
 const props = defineProps<{
     leagueId: number;
+    isPreDraft: boolean;
     isBanPhase: boolean;
     isMyTurn: boolean;
     showTimer: boolean;
@@ -20,10 +21,13 @@ const props = defineProps<{
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-800/50">
         <div class="border-b border-gray-100 px-5 py-3 dark:border-white/10">
             <h2 class="text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                {{ props.isBanPhase ? 'Currently Banning' : 'Currently Picking' }}
+                {{ props.isPreDraft ? 'Draft status' : props.isBanPhase ? 'Currently Banning' : 'Currently Picking' }}
             </h2>
         </div>
-        <div class="flex items-center gap-4 px-5 py-4">
+        <div v-if="props.isPreDraft" class="flex items-center justify-center px-5 py-8 text-sm text-gray-400 dark:text-gray-500">
+            The draft hasn't started yet
+        </div>
+        <div v-else class="flex items-center gap-4 px-5 py-4">
             <template v-if="props.isBanPhase">
                 <img
                     v-if="props.currentBanner?.team?.logo"
