@@ -172,6 +172,7 @@ it('renders the league create wizard page', function () {
         ->assertInertia(fn ($page) => $page
             ->component('league/LeagueCreateEdit')
             ->where('command', 'create')
+            ->where('leagueShell', null)
             ->where('discord_webhook_url', '')
             ->where('discord_replay_webhook_url', '')
             ->where('playoff_format', PlayoffFormat::SingleElimination->value)
@@ -293,7 +294,9 @@ it('lets the league owner open the league settings page', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('league/LeagueCreateEdit')
-            ->where('league_name', 'Owned League'));
+            ->where('league_name', 'Owned League')
+            ->where('leagueShell.league.id', $league->id)
+            ->has('leagueShell.teams'));
 });
 
 it('forbids other users from opening another league\'s settings page', function () {
