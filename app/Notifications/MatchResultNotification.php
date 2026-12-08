@@ -3,7 +3,7 @@
 namespace App\Notifications;
 
 use App\Modules\Matches\Models\Set;
-use App\Notifications\Channels\DiscordChannel;
+use App\Notifications\Channels\DiscordReplayChannel;
 use Illuminate\Notifications\Notification;
 
 class MatchResultNotification extends Notification
@@ -15,7 +15,7 @@ class MatchResultNotification extends Notification
      */
     public function via(mixed $notifiable): array
     {
-        return [DiscordChannel::class];
+        return [DiscordReplayChannel::class];
     }
 
     /**

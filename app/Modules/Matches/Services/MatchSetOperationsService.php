@@ -28,6 +28,7 @@ use App\Modules\Teams\Models\Team;
 use App\Notifications\MatchScheduleRequestedNotification;
 use App\Notifications\MatchScheduleRespondedNotification;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 
 class MatchSetOperationsService implements MatchSetOperations
@@ -138,6 +139,7 @@ class MatchSetOperationsService implements MatchSetOperations
                 return [
                     'id' => $request->id,
                     'proposed_at' => $request->proposed_at?->toISOString(),
+                    'offered_times' => array_map(fn ($time): string => $time->toISOString(), $request->offeredTimes()),
                     'proposed_by_user_id' => $request->proposed_by_user_id,
                     'status' => $request->status->value,
                     'is_mine' => $user !== null && $request->proposed_by_user_id === $user->id,
@@ -414,7 +416,7 @@ class MatchSetOperationsService implements MatchSetOperations
         return ['ok' => true];
     }
 
-    public function storeScheduleRequest(int $setId, int $userId, string $proposedAt): array
+    public function storeScheduleRequest(int $setId, int $userId, array $proposedTimes): array
     {
         $set = Set::query()->with(['team1.user', 'team2.user'])->findOrFail($setId);
         $league = League::query()->find($set->league_id);
@@ -427,7 +429,7 @@ class MatchSetOperationsService implements MatchSetOperations
         $scheduleRequest = MatchScheduleRequest::query()->create([
             'set_id' => $set->id,
             'proposed_by_user_id' => $userId,
-            'proposed_at' => $proposedAt,
+            ...$this->offeredTimeAttributes($proposedTimes),
             'status' => ScheduleRequestStatus::Pending->value,
         ]);
 
@@ -441,7 +443,7 @@ class MatchSetOperationsService implements MatchSetOperations
 
         return [
             'set_id' => (int) $set->id,
-            'flash' => ['success' => 'Your time request has been sent.'],
+            'flash' => ['success' => count($proposedTimes) > 1 ? 'Your times have been sent.' : 'Your time request has been sent.'],
         ];
     }
 
@@ -457,8 +459,13 @@ class MatchSetOperationsService implements MatchSetOperations
         $action = $validated['action'];
 
         if ($action === 'accept') {
-            $scheduleRequest->update(['status' => ScheduleRequestStatus::Accepted->value]);
-            $set->update(['scheduled_at' => $scheduleRequest->proposed_at]);
+            // The accepted time becomes proposed_at so notifications and history show the time that was agreed.
+            $acceptedAt = ! empty($validated['accepted_at']) ? Carbon::parse($validated['accepted_at']) : $scheduleRequest->proposed_at;
+            $scheduleRequest->update([
+                'status' => ScheduleRequestStatus::Accepted->value,
+                'proposed_at' => $acceptedAt,
+            ]);
+            $set->update(['scheduled_at' => $acceptedAt]);
 
             $otherUser = $this->resolveTargetUser($set, $userId);
 
@@ -501,7 +508,7 @@ class MatchSetOperationsService implements MatchSetOperations
         $newRequest = MatchScheduleRequest::query()->create([
             'set_id' => $set->id,
             'proposed_by_user_id' => $userId,
-            'proposed_at' => $validated['proposed_at'],
+            ...$this->offeredTimeAttributes($validated['proposed_times'] ?? [$validated['proposed_at']]),
             'status' => ScheduleRequestStatus::Pending->value,
         ]);
 
@@ -518,6 +525,20 @@ class MatchSetOperationsService implements MatchSetOperations
         return [
             'set_id' => (int) $set->id,
             'flash' => ['success' => 'New time proposed. Waiting for your opponent to respond.'],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $times  First choice first
+     * @return array{proposed_at: string, alternative_times: list<string>|null}
+     */
+    private function offeredTimeAttributes(array $times): array
+    {
+        $isoTimes = array_values(array_map(fn (string $time): string => Carbon::parse($time)->toIso8601String(), $times));
+
+        return [
+            'proposed_at' => $isoTimes[0],
+            'alternative_times' => count($isoTimes) > 1 ? array_slice($isoTimes, 1) : null,
         ];
     }
 
