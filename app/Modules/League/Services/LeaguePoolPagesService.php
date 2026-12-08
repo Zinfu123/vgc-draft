@@ -13,7 +13,6 @@ use App\Modules\League\Models\LeaguePokemonTemplate;
 use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Pokedex\Models\VersionGroup;
 use App\Modules\Teams\Actions\ReadTeamAction;
-use App\Modules\Teams\Models\Team;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
@@ -37,8 +36,8 @@ class LeaguePoolPagesService implements LeaguePoolPages
         $league = League::query()->findOrFail($leagueId);
 
         $teams = ($this->readTeamAction)(['league_id' => $league->id, 'command' => 'league']);
-        $userTeam = Team::query()->where('user_id', $userId)->where('league_id', $league->id)->select('id', 'admin_flag')->first();
-        $adminFlag = $userTeam ? $userTeam->admin_flag : 0;
+        $viewer = User::query()->find($userId);
+        $adminFlag = $viewer !== null && $viewer->can('admin', $league) ? 1 : 0;
         $matchConfig = MatchConfig::query()->where('league_id', $league->id)->first();
         if ($matchConfig === null) {
             $matchConfig = (object) [

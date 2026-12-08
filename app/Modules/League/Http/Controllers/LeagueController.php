@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Draft\UpdateDraftConfigRequest;
 use App\Http\Requests\Draft\UpdateDraftPickOrderRequest;
 use App\Http\Requests\League\DropTeamFromLeagueRequest;
+use App\Http\Requests\League\RemoveOwnerTeamRequest;
 use App\Http\Requests\League\UpdateTeamAdminRequest;
 use App\Http\Requests\Match\ReopenMatchSetRequest;
 use App\Kernel\Contracts\LeagueHealthOperations;
@@ -220,6 +221,13 @@ class LeagueController extends Controller
         $leagueOperations->dropTeamFromLeague($league, $request->integer('team_id'));
 
         return back()->with('success', 'Team removed from the league. Their Pokémon returned to the pool; matches were converted to byes where applicable.');
+    }
+
+    public function removeOwnerTeam(RemoveOwnerTeamRequest $request, int $league, LeagueOperations $leagueOperations): RedirectResponse
+    {
+        $leagueOperations->removeOwnerTeam($league);
+
+        return back()->with('success', 'Your team was removed. You still run this league as commissioner.');
     }
 
     public function reopenMatchSet(ReopenMatchSetRequest $request, int $league, LeagueOperations $leagueOperations): RedirectResponse

@@ -116,6 +116,24 @@ function setTeamAdmin(team: Team, checked: boolean): void {
     );
 }
 
+const LEAGUE_STATUS_REGISTRATION = 2;
+
+const ownerTeam = computed(() => props.teams.find((team) => team.user_id === props.league.league_owner) ?? null);
+const canRemoveOwnerTeam = computed(
+    () => props.isLeagueOwner && ownerTeam.value !== null && props.league.status === LEAGUE_STATUS_REGISTRATION,
+);
+const removeOwnerTeamDialogOpen = ref(false);
+const removeOwnerTeamForm = useForm({});
+
+function confirmRemoveOwnerTeam(): void {
+    removeOwnerTeamForm.post(route('leagues.admin.remove-owner-team', { league: props.league.id }), {
+        preserveScroll: true,
+        onSuccess: () => {
+            removeOwnerTeamDialogOpen.value = false;
+        },
+    });
+}
+
 const roleLabel = (team: Team): string => {
     if ((team.user_id && team.user_id === props.league.league_owner) || team.admin_flag === 2) return 'Commissioner';
     if (team.admin_flag === 1) return 'Co-admin';
@@ -155,6 +173,27 @@ const roleBadgeClass = (team: Team): string => {
                 </svg>
                 {{ flashSuccess }}
             </div>
+
+            <!-- ─── Owner role ─── -->
+            <section
+                v-if="isLeagueOwner"
+                class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4 shadow-sm"
+            >
+                <div>
+                    <h2 class="text-base font-semibold">Your role</h2>
+                    <p v-if="ownerTeam" class="mt-0.5 text-sm text-muted-foreground">
+                        You are the commissioner and you play as {{ ownerTeam.name }}.
+                        <span v-if="!canRemoveOwnerTeam">Your team can only be removed while registration is open.</span>
+                    </p>
+                    <p v-else class="mt-0.5 text-sm text-muted-foreground">
+                        You are running this league without a team. You keep full admin access.
+                    </p>
+                    <p v-if="removeOwnerTeamForm.errors.team" class="mt-1 text-sm text-destructive">{{ removeOwnerTeamForm.errors.team }}</p>
+                </div>
+                <Button v-if="canRemoveOwnerTeam" variant="outline" size="sm" @click="removeOwnerTeamDialogOpen = true">
+                    Only run the league
+                </Button>
+            </section>
 
             <!-- ─── User Management ─── -->
             <section class="flex flex-col gap-4">
@@ -340,6 +379,23 @@ const roleBadgeClass = (team: Team): string => {
                     <Button type="button" variant="outline" @click="dropDialogOpen = false">Cancel</Button>
                     <Button type="button" variant="destructive" :disabled="dropForm.processing" @click="confirmDropTeam">
                         Drop team
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+        <Dialog v-model:open="removeOwnerTeamDialogOpen">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Run the league without a team?</DialogTitle>
+                    <DialogDescription>
+                        Your team {{ ownerTeam?.name }} is removed from the league and the draft order closes the gap. You stay the
+                        commissioner with full admin access, and you can join again with a new team while registration is open.
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button variant="outline" @click="removeOwnerTeamDialogOpen = false">Keep my team</Button>
+                    <Button variant="destructive" :disabled="removeOwnerTeamForm.processing" @click="confirmRemoveOwnerTeam">
+                        Remove my team
                     </Button>
                 </DialogFooter>
             </DialogContent>

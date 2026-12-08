@@ -118,6 +118,7 @@ const form = useForm({
     playoffs_enabled: props.playoffs_enabled,
     free_trade_window_hours: props.free_trade_window_hours,
     require_showdown_username: props.require_showdown_username,
+    owner_plays: true,
 });
 
 const regulationsForSelectedGeneration = computed(() =>
@@ -358,6 +359,41 @@ const submit = () => {
                                 />
                                 <InputError :message="form.errors.logo" />
                             </div>
+                            <fieldset v-if="isCreateFlow" class="grid gap-2">
+                                <legend class="mb-2 text-sm font-medium">Your role</legend>
+                                <label class="flex cursor-pointer items-start gap-3 rounded-md border p-3 dark:border-neutral-800">
+                                    <input
+                                        v-model="form.owner_plays"
+                                        type="radio"
+                                        name="owner_plays"
+                                        :value="true"
+                                        class="accent-primary mt-0.5 size-4"
+                                    />
+                                    <span class="grid gap-0.5">
+                                        <span class="text-sm font-medium">Run the league and play in it</span>
+                                        <span class="text-muted-foreground text-xs dark:text-neutral-500">
+                                            You get a team in the draft and are the commissioner.
+                                        </span>
+                                    </span>
+                                </label>
+                                <label class="flex cursor-pointer items-start gap-3 rounded-md border p-3 dark:border-neutral-800">
+                                    <input
+                                        v-model="form.owner_plays"
+                                        type="radio"
+                                        name="owner_plays"
+                                        :value="false"
+                                        class="accent-primary mt-0.5 size-4"
+                                    />
+                                    <span class="grid gap-0.5">
+                                        <span class="text-sm font-medium">Only run the league</span>
+                                        <span class="text-muted-foreground text-xs dark:text-neutral-500">
+                                            You are the commissioner with full admin access, but you don't get a team. You can still join
+                                            later while registration is open.
+                                        </span>
+                                    </span>
+                                </label>
+                                <InputError :message="form.errors.owner_plays" />
+                            </fieldset>
                         </div>
 
                         <!-- Schedule -->
@@ -676,6 +712,9 @@ const submit = () => {
                                 <ul class="text-muted-foreground list-inside list-disc space-y-1 dark:text-neutral-400">
                                     <li>
                                         <span class="text-foreground font-medium dark:text-neutral-200">{{ form.name || '—' }}</span>
+                                    </li>
+                                    <li>
+                                        {{ form.owner_plays ? 'You run the league and play with your own team.' : 'You run the league without a team.' }}
                                     </li>
                                     <li>
                                         Draft on {{ form.draft_date }}, season starts {{ form.set_start_date }}, {{ frequencyLabel }}

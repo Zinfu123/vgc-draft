@@ -20,27 +20,11 @@ class ReadDashboardAction
                 LeagueStatus::Playoffs->value,
             ];
 
-            return Team::where('user_id', $data['user_id'])
-                ->whereHas('league', fn ($query) => $query->whereIn('status', $activeStatuses))
-                ->with([
-                    'league.draftConfig',
-                    'league.winnerUser',
-                    'league.teams' => fn ($query) => $query->whereIn('medal_placement', [1, 2, 3])->with('user'),
-                ])
-                ->get()
-                ->map(fn (Team $team) => $this->leagueShape($team));
+            return $this->leaguesForUser((int) $data['user_id'], $activeStatuses);
         }
 
         if ($data['command'] == 'usersPastLeagues') {
-            return Team::where('user_id', $data['user_id'])
-                ->whereHas('league', fn ($query) => $query->where('status', LeagueStatus::Completed->value))
-                ->with([
-                    'league.draftConfig',
-                    'league.winnerUser',
-                    'league.teams' => fn ($query) => $query->whereIn('medal_placement', [1, 2, 3])->with('user'),
-                ])
-                ->get()
-                ->map(fn (Team $team) => $this->leagueShape($team));
+            return $this->leaguesForUser((int) $data['user_id'], [LeagueStatus::Completed->value]);
         }
 
         if ($data['command'] == 'userStats') {
@@ -77,10 +61,35 @@ class ReadDashboardAction
                 ->where('status', LeagueStatus::Registration->value)
                 ->where('open', true)
                 ->whereDoesntHave('teams', fn ($query) => $query->where('user_id', $data['user_id']))
+                ->where('league_owner', '!=', $data['user_id'])
                 ->with('draftConfig')
                 ->get()
                 ->map(fn (League $league) => $this->openLeagueShape($league));
         }
+    }
+
+    /**
+     * Leagues the user plays in or runs as commissioner (with or without a team).
+     *
+     * @param  list<int>  $statuses
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function leaguesForUser(int $userId, array $statuses): \Illuminate\Support\Collection
+    {
+        return League::query()
+            ->whereIn('status', $statuses)
+            ->where(function ($query) use ($userId): void {
+                $query->where('league_owner', $userId)
+                    ->orWhereHas('teams', fn ($teams) => $teams->where('user_id', $userId));
+            })
+            ->with([
+                'draftConfig',
+                'winnerUser',
+                'teams' => fn ($query) => $query->whereIn('medal_placement', [1, 2, 3])->with('user'),
+            ])
+            ->orderBy('id')
+            ->get()
+            ->map(fn (League $league) => $this->leagueShape($league));
     }
 
     /**
@@ -131,10 +140,8 @@ class ReadDashboardAction
      *     podium: array{first: string|null, second: string|null, third: string|null}
      * }
      */
-    private function leagueShape(Team $team): array
+    private function leagueShape(League $league): array
     {
-        $league = $team->league;
-
         $logo = $league->logo !== null
             ? str_replace('\\', '/', Storage::disk('s3-league-logos')->url($league->logo))
             : null;
