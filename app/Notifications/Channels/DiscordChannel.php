@@ -2,8 +2,8 @@
 
 namespace App\Notifications\Channels;
 
+use App\Jobs\PostDiscordWebhookJob;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\Http;
 
 class DiscordChannel
 {
@@ -18,6 +18,7 @@ class DiscordChannel
         /** @var array{content?: string, embeds?: array<int, mixed>} $message */
         $message = $notification->toDiscord($notifiable);
 
-        Http::post($webhookUrl, $message);
+        // The message is built now, from the state at notify time; only the HTTP post is queued.
+        PostDiscordWebhookJob::dispatch($webhookUrl, $message);
     }
 }
