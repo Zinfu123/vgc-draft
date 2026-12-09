@@ -7,6 +7,7 @@ import { isPlayed, type MatchRow, myScore, resultLabel, theirScore } from '@/com
 import PageHeader from '@/components/PageHeader.vue';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/AppLayout.vue';
+import type { SpeedStatSystem } from '@/lib/speedTiers';
 import { type BreadcrumbItemType } from '@/types';
 import { Head, router } from '@inertiajs/vue3';
 import { NotebookPen } from 'lucide-vue-next';
@@ -25,6 +26,7 @@ const props = defineProps<{
     team_id: number | null;
     my_team_name?: string | null;
     matches: MatchRow[];
+    speed_stat_system: SpeedStatSystem;
     leagueShell?: InstanceType<typeof LeagueDetailLayout>['$props'] | null;
 }>();
 
@@ -189,6 +191,7 @@ const selectClass = 'h-10 w-full rounded-md border border-input bg-background px
                             v-show="m.set.id === selectedSetId"
                             :key="m.set.id"
                             :row="m"
+                            :speed-stat-system="speed_stat_system"
                             @dirty="(d) => onDirty(m.set.id, d)"
                         />
                     </div>

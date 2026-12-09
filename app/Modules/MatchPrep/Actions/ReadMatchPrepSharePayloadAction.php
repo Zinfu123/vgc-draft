@@ -6,6 +6,8 @@ use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Matches\Models\Set;
 use App\Modules\MatchPrep\Models\MatchPrepNote;
 use App\Modules\MatchPrep\Support\MatchPrepNotePayload;
+use App\Modules\MatchPrep\Support\SpeedStatSystem;
+use App\Modules\Pokedex\Actions\ReadSpeciesBattleProfilesAction;
 use App\Modules\Shared\Actions\LogoToUrlAction;
 use App\Modules\Teams\Models\Team;
 
@@ -13,6 +15,7 @@ class ReadMatchPrepSharePayloadAction
 {
     public function __construct(
         private BuildLeaguePokemonDraftPreviewAction $buildDraftPreview,
+        private ReadSpeciesBattleProfilesAction $readBattleProfiles,
     ) {}
 
     /**
@@ -72,6 +75,11 @@ class ReadMatchPrepSharePayloadAction
             ->orderByDesc('cost')
             ->get();
 
+        $battleProfiles = ($this->readBattleProfiles)(
+            $myRoster->pluck('pokedex_id')->merge($opponentRoster->pluck('pokedex_id'))->filter()->map(fn ($id): int => (int) $id)->all(),
+            $set->league?->versionGroup(),
+        );
+
         return [
             'match' => [
                 'my_team_id' => $ownerTeam->id,
@@ -91,12 +99,13 @@ class ReadMatchPrepSharePayloadAction
                     'team_id' => $opponentTeam->id,
                     'name' => $opponentTeam->name,
                     'logo' => $opponentLogo,
-                    'roster' => ($this->buildDraftPreview)($opponentRoster),
+                    'roster' => ($this->buildDraftPreview)($opponentRoster, $battleProfiles),
                 ],
-                'my_roster' => ($this->buildDraftPreview)($myRoster),
+                'my_roster' => ($this->buildDraftPreview)($myRoster, $battleProfiles),
                 'note' => MatchPrepNotePayload::forNote($note),
             ],
             'league_name' => $set->league?->name ?? '',
+            'speed_stat_system' => SpeedStatSystem::forLeague($set->league),
         ];
     }
 }

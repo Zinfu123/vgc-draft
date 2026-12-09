@@ -10,9 +10,10 @@ class BuildLeaguePokemonDraftPreviewAction
 {
     /**
      * @param  Collection<int, LeaguePokemon>  $leaguePokemon
+     * @param  array<int, array{base_speed: int|null, support: list<string>}>  $battleProfiles  keyed by pokedex id
      * @return list<array<string, mixed>>
      */
-    public function __invoke(Collection $leaguePokemon): array
+    public function __invoke(Collection $leaguePokemon, array $battleProfiles = []): array
     {
         $out = [];
 
@@ -37,6 +38,8 @@ class BuildLeaguePokemonDraftPreviewAction
                 'type1' => $dex?->type1,
                 'type2' => $dex?->type2,
                 'cost' => $lp->cost,
+                'base_speed' => $dex !== null ? ($battleProfiles[$dex->id]['base_speed'] ?? null) : null,
+                'support' => $dex !== null ? ($battleProfiles[$dex->id]['support'] ?? []) : [],
             ];
         }
 
