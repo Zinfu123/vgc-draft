@@ -307,9 +307,9 @@ function seedPickOrderTeams(League $league, Pool $pool, int $count): array
 }
 
 it('puts a newly joined team at the first pick and moves the others down', function () {
+    $user = User::factory()->create();
     [$league, $pool] = createLeagueWithPool();
     [$first, $second] = seedPickOrderTeams($league, $pool, 2);
-    $user = User::factory()->create();
 
     $this->actingAs($user)->post('/teams', [
         'name' => 'Newcomer',
@@ -325,10 +325,10 @@ it('puts a newly joined team at the first pick and moves the others down', funct
 });
 
 it('keeps locked pick spots in place when a new team joins', function () {
+    $user = User::factory()->create();
     [$league, $pool] = createLeagueWithPool();
     [$first, $second, $third] = seedPickOrderTeams($league, $pool, 3);
     $first->update(['pick_position_locked' => true]);
-    $user = User::factory()->create();
 
     $this->actingAs($user)->post('/teams', [
         'name' => 'Newcomer',
