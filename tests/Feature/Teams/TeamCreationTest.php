@@ -307,7 +307,7 @@ function seedPickOrderTeams(League $league, Pool $pool, int $count): array
 }
 
 it('puts a newly joined team at the first pick and moves the others down', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['showdown_username' => 'PickOrderNewcomer']);
     [$league, $pool] = createLeagueWithPool();
     [$first, $second] = seedPickOrderTeams($league, $pool, 2);
 
@@ -315,7 +315,7 @@ it('puts a newly joined team at the first pick and moves the others down', funct
         'name' => 'Newcomer',
         'league_id' => $league->id,
         'user_id' => $user->id,
-    ])->assertRedirect();
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
     $newTeam = Team::where('league_id', $league->id)->where('user_id', $user->id)->first();
 
@@ -325,7 +325,7 @@ it('puts a newly joined team at the first pick and moves the others down', funct
 });
 
 it('keeps locked pick spots in place when a new team joins', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['showdown_username' => 'PickOrderNewcomer']);
     [$league, $pool] = createLeagueWithPool();
     [$first, $second, $third] = seedPickOrderTeams($league, $pool, 3);
     $first->update(['pick_position_locked' => true]);
@@ -334,7 +334,7 @@ it('keeps locked pick spots in place when a new team joins', function () {
         'name' => 'Newcomer',
         'league_id' => $league->id,
         'user_id' => $user->id,
-    ])->assertRedirect();
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
     $newTeam = Team::where('league_id', $league->id)->where('user_id', $user->id)->first();
 
