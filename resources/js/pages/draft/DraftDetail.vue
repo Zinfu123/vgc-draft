@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DraftPicksPanel from '@/components/draft/DraftPicksPanel.vue';
+import DraftPlannedOrder, { type PlannedOrderTeam } from '@/components/draft/DraftPlannedOrder.vue';
 import DraftPokemonActionDialog from '@/components/draft/DraftPokemonActionDialog.vue';
 import DraftPokemonBoard from '@/components/draft/DraftPokemonBoard.vue';
 import type {
@@ -32,7 +33,7 @@ import { useQuietHours } from '@/composables/useQuietHours';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { isReverbBroadcastClientConfigured } from '@/lib/broadcasting';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { useEchoPublic } from '@laravel/echo-vue';
 import { ArrowUp, Heart, ShieldBan, Swords } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
@@ -106,11 +107,16 @@ interface Props {
     lastBanSkip: LastBanSkip | null;
     allBans: BanEntry[];
     wishlist_league_pokemon_ids?: number[];
+    plannedOrder?: PlannedOrderTeam[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
     wishlist_league_pokemon_ids: () => [],
+    plannedOrder: () => [],
 });
+
+const page = usePage();
+const currentUserId = computed(() => (page.props.auth as { user?: { id: number } } | undefined)?.user?.id ?? null);
 
 const { isMobile } = useMobileLayout();
 
@@ -126,6 +132,15 @@ const isDraftPhase = computed(() => props.draft?.status === 1);
 const isDraftActive = computed(() => props.draft?.status === 1 || props.draft?.status === 2);
 
 const isPreDraft = computed(() => props.draft === null);
+
+const plannedOrderProps = computed(() => ({
+    leagueId: props.league.id,
+    teams: props.plannedOrder,
+    currentUserId: currentUserId.value,
+    canEdit: props.canManageDraftAsAdmin === true,
+    draftStartAt: props.draftConfig?.draft_start_at ?? null,
+    draftDate: props.draftConfig?.draft_date ?? null,
+}));
 
 const wishlistIdSet = computed(() => new Set(props.wishlist_league_pokemon_ids));
 
@@ -558,7 +573,7 @@ const submitAction = () => {
                 </div>
             </div>
 
-            <Tabs v-if="isMobile" default-value="board" class="w-full gap-4">
+            <Tabs v-if="isMobile" :default-value="isPreDraft ? 'overview' : 'board'" class="w-full gap-4">
                 <TabsList class="grid h-auto w-full gap-1 p-1" :class="props.userTeam ? 'grid-cols-4' : 'grid-cols-3'">
                     <TabsTrigger value="overview" class="touch-manipulation px-0.5 text-[10px] sm:px-1 sm:text-xs">Overview</TabsTrigger>
                     <TabsTrigger value="board" class="touch-manipulation px-0.5 text-[10px] sm:px-1 sm:text-xs">Board</TabsTrigger>
@@ -572,6 +587,7 @@ const submitAction = () => {
                 </TabsList>
                 <TabsContent value="overview" class="mt-4 space-y-4">
                     <DraftStatusBar v-bind="statusCardProps" />
+                    <DraftPlannedOrder v-if="isPreDraft" v-bind="plannedOrderProps" />
                 </TabsContent>
                 <TabsContent value="board" class="mt-4 space-y-4">
                     <PokemonFilter v-model="filters" :pokemon="props.pokemon" :is-ban-phase="isBanPhase" :min-cost-to-ban="minCostToBan" />
@@ -604,6 +620,7 @@ const submitAction = () => {
             <div v-if="!isMobile" class="flex flex-col gap-6 lg:flex-row lg:items-start">
                 <div class="min-w-0 flex-1 space-y-4">
                     <DraftStatusBar v-bind="statusCardProps" />
+                    <DraftPlannedOrder v-if="isPreDraft" v-bind="plannedOrderProps" />
                     <PokemonFilter v-model="filters" :pokemon="props.pokemon" :is-ban-phase="isBanPhase" :min-cost-to-ban="minCostToBan" />
                     <DraftPokemonBoard v-bind="boardProps" :touch="false" @select="openActionDialog" />
                 </div>

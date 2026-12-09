@@ -22,6 +22,7 @@ use App\Modules\League\Actions\ReadLeagueDraftAction;
 use App\Modules\League\Actions\ReadLeaguePokemonAction;
 use App\Modules\League\Models\League;
 use App\Modules\Teams\Models\Team;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 class DraftOperationsService implements DraftOperations
 {
@@ -88,6 +89,7 @@ class DraftOperationsService implements DraftOperations
         $lastSkip = $draft ? ($this->readCurrentDraftAction)(['league_id' => $leagueId, 'command' => 'lastskip']) : null;
         $lastBan = $draft ? ($this->readCurrentDraftAction)(['league_id' => $leagueId, 'command' => 'lastban']) : null;
         $lastBanSkip = $draft ? ($this->readCurrentDraftAction)(['league_id' => $leagueId, 'command' => 'lastbanskip']) : null;
+        $plannedOrder = $draft === null ? $this->plannedPickOrder($teams) : [];
 
         return [
             'type' => 'page',
@@ -110,8 +112,37 @@ class DraftOperationsService implements DraftOperations
                 'teams' => fn () => $teams,
                 'draft' => fn () => $draft,
                 'wishlist_league_pokemon_ids' => fn () => $wishlistLeaguePokemonIds,
+                'plannedOrder' => fn () => $plannedOrder,
             ],
         ];
+    }
+
+    /**
+     * The pick order coaches see before the draft starts (pick 1 first).
+     *
+     * @param  \Illuminate\Support\Collection<int, Team>  $teams
+     * @return list<array{id: int, name: string, coach: string, logo: string|null, user_id: int|null, pick_position: int, pick_position_locked: bool}>
+     */
+    private function plannedPickOrder(\Illuminate\Support\Collection $teams): array
+    {
+        $activeTeams = new EloquentCollection($teams
+            ->filter(fn (Team $team): bool => $team->dropped_at === null)
+            ->sortBy([['pick_position', 'asc'], ['id', 'asc']])
+            ->values()
+            ->all());
+        $activeTeams->loadMissing('user:id,name');
+
+        return $activeTeams
+            ->map(fn (Team $team): array => [
+                'id' => (int) $team->id,
+                'name' => (string) $team->name,
+                'coach' => $team->user?->name ?? '—',
+                'logo' => $team->logo,
+                'user_id' => $team->user_id !== null ? (int) $team->user_id : null,
+                'pick_position' => (int) $team->pick_position,
+                'pick_position_locked' => (bool) $team->pick_position_locked,
+            ])
+            ->all();
     }
 
     public function toggleWishlist(int $teamId, int $leaguePokemonId): int

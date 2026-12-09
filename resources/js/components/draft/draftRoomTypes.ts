@@ -22,6 +22,8 @@ export interface DraftRoomConfig {
     quiet_hours_start?: string | null;
     quiet_hours_end?: string | null;
     quiet_hours_timezone?: string | null;
+    draft_date?: string | null;
+    draft_start_at?: string | null;
 }
 
 export interface DraftRoomDraft {
