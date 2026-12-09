@@ -285,3 +285,61 @@ it('marks the owner team as admin when the owner joins their own league', functi
     $team = Team::query()->where('league_id', $league->id)->where('user_id', $owner->id)->firstOrFail();
     expect((int) $team->admin_flag)->toBe(1);
 });
+
+/**
+ * @return list<Team>
+ */
+function seedPickOrderTeams(League $league, Pool $pool, int $count): array
+{
+    $teams = [];
+    for ($i = 1; $i <= $count; $i++) {
+        $teams[] = Team::create([
+            'league_id' => $league->id,
+            'user_id' => User::factory()->create()->id,
+            'name' => "Existing {$i}",
+            'pick_position' => $i,
+            'draft_points' => 80,
+            'pool_id' => $pool->id,
+        ]);
+    }
+
+    return $teams;
+}
+
+it('puts a newly joined team at the first pick and moves the others down', function () {
+    $user = User::factory()->create(['showdown_username' => 'PickOrderNewcomer']);
+    [$league, $pool] = createLeagueWithPool();
+    [$first, $second] = seedPickOrderTeams($league, $pool, 2);
+
+    $this->actingAs($user)->post('/teams', [
+        'name' => 'Newcomer',
+        'league_id' => $league->id,
+        'user_id' => $user->id,
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $newTeam = Team::where('league_id', $league->id)->where('user_id', $user->id)->first();
+
+    expect($newTeam->pick_position)->toBe(1)
+        ->and($first->fresh()->pick_position)->toBe(2)
+        ->and($second->fresh()->pick_position)->toBe(3);
+});
+
+it('keeps locked pick spots in place when a new team joins', function () {
+    $user = User::factory()->create(['showdown_username' => 'PickOrderNewcomer']);
+    [$league, $pool] = createLeagueWithPool();
+    [$first, $second, $third] = seedPickOrderTeams($league, $pool, 3);
+    $first->update(['pick_position_locked' => true]);
+
+    $this->actingAs($user)->post('/teams', [
+        'name' => 'Newcomer',
+        'league_id' => $league->id,
+        'user_id' => $user->id,
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $newTeam = Team::where('league_id', $league->id)->where('user_id', $user->id)->first();
+
+    expect($first->fresh()->pick_position)->toBe(1)
+        ->and($newTeam->pick_position)->toBe(2)
+        ->and($second->fresh()->pick_position)->toBe(3)
+        ->and($third->fresh()->pick_position)->toBe(4);
+});

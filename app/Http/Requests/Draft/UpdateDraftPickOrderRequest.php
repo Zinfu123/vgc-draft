@@ -35,6 +35,8 @@ class UpdateDraftPickOrderRequest extends FormRequest
                     ->where('league_id', $league->id)
                     ->whereNull('dropped_at'),
             ],
+            'locked_team_ids' => ['sometimes', 'array'],
+            'locked_team_ids.*' => ['integer', 'distinct', Rule::in($this->input('team_ids', []))],
         ];
     }
 
