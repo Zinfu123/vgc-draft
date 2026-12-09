@@ -17,6 +17,9 @@ interface TagRow {
     theirs: DraftMon[];
 }
 
+/** With no opponent roster (e.g. the draft planner) the grid shows one column. */
+const singleSide = computed(() => props.theirRoster.length === 0);
+
 const rows = computed<TagRow[]>(() =>
     Object.entries(SUPPORT_TAGS)
         .map(([tag, info]) => ({
@@ -38,18 +41,23 @@ const rows = computed<TagRow[]>(() =>
 
         <p v-if="rows.length === 0" class="mt-3 text-sm text-muted-foreground">No support data for these rosters yet.</p>
         <div v-else class="-mx-3 mt-2 overflow-x-auto sm:mx-0">
-            <table class="w-full min-w-[26rem] text-sm">
+            <table :class="singleSide ? 'min-w-[16rem]' : 'min-w-[26rem]'" class="w-full text-sm">
                 <thead class="text-xs text-muted-foreground">
                     <tr class="border-b">
                         <th scope="col" class="py-1.5 pr-2 pl-3 text-left font-medium sm:pl-0">Option</th>
-                        <th scope="col" class="px-1.5 text-left font-medium">Yours</th>
-                        <th scope="col" class="pr-3 pl-1.5 text-left font-medium sm:pr-0">Theirs</th>
+                        <th scope="col" class="px-1.5 text-left font-medium">{{ singleSide ? 'Pokémon' : 'Yours' }}</th>
+                        <th v-if="!singleSide" scope="col" class="pr-3 pl-1.5 text-left font-medium sm:pr-0">Theirs</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="row in rows" :key="row.tag" class="border-b align-top last:border-0">
                         <th scope="row" class="py-1.5 pr-2 pl-3 text-left text-xs font-medium sm:pl-0" :title="row.hint">{{ row.label }}</th>
-                        <td v-for="(side, si) in [row.mine, row.theirs]" :key="si" class="px-1.5 py-1" :class="si === 1 ? 'pr-3 sm:pr-0' : ''">
+                        <td
+                            v-for="(side, si) in singleSide ? [row.mine] : [row.mine, row.theirs]"
+                            :key="si"
+                            class="px-1.5 py-1"
+                            :class="si === 1 ? 'pr-3 sm:pr-0' : ''"
+                        >
                             <span v-if="side.length === 0" class="text-xs text-muted-foreground">—</span>
                             <ul v-else class="flex flex-wrap gap-0.5">
                                 <li v-for="mon in side" :key="mon.league_pokemon_id" :title="mon.species_label">
