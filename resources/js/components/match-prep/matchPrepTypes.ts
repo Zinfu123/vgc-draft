@@ -1,5 +1,8 @@
 export interface DraftMon {
     league_pokemon_id: number;
+    pokedex_id?: number | null;
+    /** Showdown species id in the league's regulation (for the damage calculator). */
+    showdown_id?: string | null;
     species_label: string;
     nickname_label: string | null;
     sprite_url: string | null;
