@@ -158,6 +158,54 @@ it('updates pick order when no draft exists', function () {
         ->and(Team::find($team1->id)->pick_position)->toBe(2);
 });
 
+it('saves locked pick spots with the pick order', function () {
+    [$league, $team1, $team2, $owner] = createLeagueWithOwnerAndTwoTeams();
+
+    $this->actingAs($owner)
+        ->patch(route('leagues.admin.draft-pick-order.update', ['league' => $league->id]), [
+            'team_ids' => [$team2->id, $team1->id],
+            'locked_team_ids' => [$team2->id],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect(Team::find($team2->id)->pick_position_locked)->toBeTrue()
+        ->and(Team::find($team1->id)->pick_position_locked)->toBeFalse();
+
+    $this->actingAs($owner)
+        ->patch(route('leagues.admin.draft-pick-order.update', ['league' => $league->id]), [
+            'team_ids' => [$team2->id, $team1->id],
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(Team::find($team2->id)->pick_position_locked)->toBeFalse();
+});
+
+it('rejects locked team ids that are not in the pick order', function () {
+    [$league, $team1, $team2, $owner] = createLeagueWithOwnerAndTwoTeams();
+
+    $this->actingAs($owner)
+        ->patch(route('leagues.admin.draft-pick-order.update', ['league' => $league->id]), [
+            'team_ids' => [$team1->id, $team2->id],
+            'locked_team_ids' => [$team2->id + 1000],
+        ])
+        ->assertSessionHasErrors('locked_team_ids.0');
+});
+
+it('shows the planned pick order with lock flags on the league draft tab', function () {
+    [$league, $team1, $team2, , $coach1] = createLeagueWithOwnerAndTwoTeams();
+    $team2->update(['pick_position_locked' => true]);
+
+    $this->actingAs($coach1)
+        ->get(route('leagues.draft', ['league' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('league/LeagueDetailDraft')
+            ->has('teams', 2)
+            ->where('teams', fn ($teams) => collect($teams)->firstWhere('id', $team2->id)['pick_position_locked'] === true
+                && collect($teams)->firstWhere('id', $team1->id)['pick_position'] === 1));
+});
+
 it('updates pick order after a team has been dropped', function () {
     [$league, $team1, $team2, $owner] = createLeagueWithOwnerAndTwoTeams();
 

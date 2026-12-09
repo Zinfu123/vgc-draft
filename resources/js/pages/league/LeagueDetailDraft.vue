@@ -2,6 +2,7 @@
 import BlobBackground from '@/components/BlobBackground.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import DraftBoardInline from '@/components/draft/DraftBoardInline.vue';
+import DraftPlannedOrder from '@/components/draft/DraftPlannedOrder.vue';
 import DraftTeamsInline from '@/components/draft/DraftTeamsInline.vue';
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
@@ -26,6 +27,7 @@ interface League {
     league_owner: number;
     status: number;
     playoffs_enabled: boolean;
+    draft_config?: { draft_date: string | null; draft_start_at: string | null } | null;
 }
 
 interface Team {
@@ -37,6 +39,9 @@ interface Team {
     set_wins: number;
     set_losses: number;
     victory_points: number;
+    user_id?: number | null;
+    pick_position: number | null;
+    pick_position_locked?: boolean | null;
 }
 
 interface Draft {
@@ -180,9 +185,17 @@ const recapBans = computed(() => props.draft_recap_bans ?? []);
 
                 <!-- No draft yet -->
                 <template v-else>
-                    <PageHeader as="h2" eyebrow="Draft" title="No active draft" :icon="ClipboardList">
-                        When your league starts a draft, you’ll open it from here. League admins configure the draft from league settings.
+                    <PageHeader as="h2" eyebrow="Draft" title="Draft hasn't started" :icon="ClipboardList">
+                        Here's the planned pick order so you can plan ahead. When the draft starts, you'll open the draft room from here.
                     </PageHeader>
+                    <DraftPlannedOrder
+                        :league-id="league.id"
+                        :teams="teams"
+                        :current-user-id="userId ?? null"
+                        :can-edit="Boolean(adminFlag)"
+                        :draft-start-at="league.draft_config?.draft_start_at ?? null"
+                        :draft-date="league.draft_config?.draft_date ?? null"
+                    />
                 </template>
             </div>
         </div>

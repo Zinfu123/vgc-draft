@@ -4,6 +4,7 @@ namespace App\Modules\Teams\Services;
 
 use App\Kernel\Contracts\TeamOperations;
 use App\Modules\Teams\Actions\CreateEditTeamAction;
+use App\Modules\Teams\Actions\PlaceNewTeamInPickOrderAction;
 use App\Modules\Teams\Actions\ReadTeamAction;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ class TeamOperationsService implements TeamOperations
     public function __construct(
         private CreateEditTeamAction $createEditTeamAction,
         private ReadTeamAction $readTeamAction,
+        private PlaceNewTeamInPickOrderAction $placeNewTeamInPickOrderAction,
     ) {}
 
     public function teamsForLeague(int $leagueId): Collection
@@ -27,6 +29,7 @@ class TeamOperationsService implements TeamOperations
         $request->merge(['pick_position' => $pickPosition]);
 
         $team = $this->createEditTeamAction->create($request);
+        ($this->placeNewTeamInPickOrderAction)($team);
 
         return (int) $team->league_id;
     }

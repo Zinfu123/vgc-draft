@@ -200,7 +200,9 @@ class LeagueController extends Controller
     {
         /** @var list<int> $ids */
         $ids = array_map(fn ($id) => (int) $id, $request->validated('team_ids'));
-        $leagueOperations->updateDraftPickOrder($league, $ids);
+        /** @var list<int> $lockedIds */
+        $lockedIds = array_map(fn ($id) => (int) $id, $request->validated('locked_team_ids', []));
+        $leagueOperations->updateDraftPickOrder($league, $ids, $lockedIds);
 
         return back()->with('success', 'Pick order saved.');
     }

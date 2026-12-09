@@ -706,14 +706,17 @@ class LeagueOperationsService implements LeagueOperations
         $config->save();
     }
 
-    public function updateDraftPickOrder(int $leagueId, array $teamIds): void
+    public function updateDraftPickOrder(int $leagueId, array $teamIds, array $lockedTeamIds = []): void
     {
-        DB::transaction(function () use ($leagueId, $teamIds): void {
+        DB::transaction(function () use ($leagueId, $teamIds, $lockedTeamIds): void {
             foreach ($teamIds as $index => $teamId) {
                 Team::query()
                     ->where('league_id', $leagueId)
                     ->where('id', $teamId)
-                    ->update(['pick_position' => $index + 1]);
+                    ->update([
+                        'pick_position' => $index + 1,
+                        'pick_position_locked' => in_array($teamId, $lockedTeamIds, true),
+                    ]);
             }
         });
     }

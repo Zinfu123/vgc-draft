@@ -115,9 +115,12 @@ interface LeagueOperations
     public function updateDraftConfig(int $leagueId, Request $request): void;
 
     /**
+     * Saves the pick order (first id = pick 1) and which teams' spots are locked.
+     *
      * @param  list<int>  $teamIds
+     * @param  list<int>  $lockedTeamIds
      */
-    public function updateDraftPickOrder(int $leagueId, array $teamIds): void;
+    public function updateDraftPickOrder(int $leagueId, array $teamIds, array $lockedTeamIds = []): void;
 
     public function updateTeamAdmin(int $leagueId, int $teamId, bool $adminFlag): void;
 
