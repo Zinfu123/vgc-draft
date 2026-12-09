@@ -231,6 +231,15 @@
     * {
         @apply border-border outline-ring/50;
     }
+    /* Always reserve the scrollbar's space so short and long pages line up (no sideways jump between tabs). */
+    html {
+        scrollbar-gutter: stable;
+    }
+    /* The gutter stays reserved while a dialog locks scrolling, so drop the padding the scroll lock adds for the scrollbar. */
+    body[style*='overflow: hidden'] {
+        padding-right: 0 !important;
+        margin-right: 0 !important;
+    }
     body {
         @apply bg-background text-foreground;
         /* Soft brand glow behind the top of every page so the background isn't one flat colour. */
