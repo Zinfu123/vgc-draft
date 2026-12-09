@@ -33,6 +33,7 @@ class Team extends Model
         'league_id',
         'user_id',
         'pick_position',
+        'pick_position_locked',
         'trades',
         'draft_points',
         'victory_points',
@@ -64,6 +65,7 @@ class Team extends Model
     {
         return [
             'dropped_at' => 'datetime',
+            'pick_position_locked' => 'boolean',
         ];
     }
 

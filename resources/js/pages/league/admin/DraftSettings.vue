@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DraftPickOrderEditor from '@/components/draft/DraftPickOrderEditor.vue';
 import type { LeagueDetailSection } from '@/components/league/LeagueDetailLayout.vue';
 import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
@@ -47,6 +48,8 @@ interface Team {
     name: string;
     coach: string;
     pick_position: number;
+    pick_position_locked?: boolean | null;
+    logo?: string | null;
     user_id: number;
 }
 
@@ -186,38 +189,6 @@ const submitConfig = () => {
         });
 };
 
-const orderedTeams = ref<Team[]>([...props.teams]);
-
-watch(
-    () => props.teams,
-    (teams) => { orderedTeams.value = [...teams]; },
-    { deep: true },
-);
-
-let dragPickIndex: number | null = null;
-
-function onPickDragStart(index: number): void {
-    dragPickIndex = index;
-}
-
-function onPickDrop(index: number): void {
-    if (dragPickIndex === null) return;
-    const next = [...orderedTeams.value];
-    const [removed] = next.splice(dragPickIndex, 1);
-    next.splice(index, 0, removed);
-    orderedTeams.value = next;
-    dragPickIndex = null;
-}
-
-const pickOrderForm = useForm({ team_ids: [] as number[] });
-
-const savePickOrder = () => {
-    pickOrderForm.team_ids = orderedTeams.value.map((t) => t.id);
-    pickOrderForm.patch(route('leagues.admin.draft-pick-order.update', { league: props.league.id }), {
-        preserveScroll: true,
-    });
-};
-
 const startDraftForm = useForm({ league_id: props.league.id });
 const startDraftDialogOpen = ref(false);
 
@@ -232,14 +203,7 @@ const confirmStartDraft = () => {
 </script>
 
 <template>
-    <LeagueDetailLayout
-        :league="league"
-        section="commissioner"
-        :teams="teams"
-        :draft="draft"
-        :adminFlag="adminFlag"
-        :matchConfig="matchConfig"
-    >
+    <LeagueDetailLayout :league="league" section="commissioner" :teams="teams" :draft="draft" :adminFlag="adminFlag" :matchConfig="matchConfig">
         <Head :title="`Draft Settings · ${league.name}`" />
 
         <div class="flex flex-col gap-8">
@@ -298,7 +262,9 @@ const confirmStartDraft = () => {
                         <div class="flex flex-col gap-1.5">
                             <Label for="minimum_cost_to_ban">Minimum cost to ban</Label>
                             <Input id="minimum_cost_to_ban" v-model.number="configForm.minimum_cost_to_ban" type="number" min="0" />
-                            <p v-if="configForm.errors.minimum_cost_to_ban" class="text-sm text-destructive">{{ configForm.errors.minimum_cost_to_ban }}</p>
+                            <p v-if="configForm.errors.minimum_cost_to_ban" class="text-sm text-destructive">
+                                {{ configForm.errors.minimum_cost_to_ban }}
+                            </p>
                         </div>
                     </template>
 
@@ -306,7 +272,9 @@ const confirmStartDraft = () => {
                         <div class="flex items-center justify-between gap-3">
                             <div>
                                 <h3 class="text-sm font-semibold">Pick timer</h3>
-                                <p class="text-xs text-muted-foreground">If a team doesn't pick in time, their turn is skipped and the next team is up.</p>
+                                <p class="text-xs text-muted-foreground">
+                                    If a team doesn't pick in time, their turn is skipped and the next team is up.
+                                </p>
                             </div>
                             <button
                                 type="button"
@@ -319,7 +287,12 @@ const confirmStartDraft = () => {
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <input id="pick_timer_enabled" v-model="configForm.pick_timer_enabled" type="checkbox" class="size-4 rounded border-input accent-primary" />
+                        <input
+                            id="pick_timer_enabled"
+                            v-model="configForm.pick_timer_enabled"
+                            type="checkbox"
+                            class="size-4 rounded border-input accent-primary"
+                        />
                         <Label for="pick_timer_enabled" class="font-normal">Enable pick timer</Label>
                     </div>
                     <template v-if="configForm.pick_timer_enabled">
@@ -332,18 +305,27 @@ const confirmStartDraft = () => {
                                     :key="preset.label"
                                     type="button"
                                     class="rounded-md border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60"
-                                    :class="configForm.pick_timer_minutes === preset.minutes ? 'bg-primary text-primary-foreground hover:bg-primary' : ''"
+                                    :class="
+                                        configForm.pick_timer_minutes === preset.minutes ? 'bg-primary text-primary-foreground hover:bg-primary' : ''
+                                    "
                                     @click="configForm.pick_timer_minutes = preset.minutes"
                                 >
                                     {{ preset.label }}
                                 </button>
                             </div>
-                            <p v-if="configForm.errors.pick_timer_seconds" class="text-sm text-destructive">{{ configForm.errors.pick_timer_seconds }}</p>
+                            <p v-if="configForm.errors.pick_timer_seconds" class="text-sm text-destructive">
+                                {{ configForm.errors.pick_timer_seconds }}
+                            </p>
                         </div>
                     </template>
 
                     <div class="flex items-center gap-2">
-                        <input id="quiet_hours_enabled" v-model="configForm.quiet_hours_enabled" type="checkbox" class="size-4 rounded border-input accent-primary" />
+                        <input
+                            id="quiet_hours_enabled"
+                            v-model="configForm.quiet_hours_enabled"
+                            type="checkbox"
+                            class="size-4 rounded border-input accent-primary"
+                        />
                         <Label for="quiet_hours_enabled" class="font-normal">Enable quiet hours (no auto-skip overnight)</Label>
                     </div>
                     <template v-if="configForm.quiet_hours_enabled">
@@ -351,12 +333,16 @@ const confirmStartDraft = () => {
                             <div class="flex flex-col gap-1.5">
                                 <Label for="quiet_hours_start">Quiet hours start</Label>
                                 <Input id="quiet_hours_start" v-model="configForm.quiet_hours_start" type="time" />
-                                <p v-if="configForm.errors.quiet_hours_start" class="text-sm text-destructive">{{ configForm.errors.quiet_hours_start }}</p>
+                                <p v-if="configForm.errors.quiet_hours_start" class="text-sm text-destructive">
+                                    {{ configForm.errors.quiet_hours_start }}
+                                </p>
                             </div>
                             <div class="flex flex-col gap-1.5">
                                 <Label for="quiet_hours_end">Quiet hours end</Label>
                                 <Input id="quiet_hours_end" v-model="configForm.quiet_hours_end" type="time" />
-                                <p v-if="configForm.errors.quiet_hours_end" class="text-sm text-destructive">{{ configForm.errors.quiet_hours_end }}</p>
+                                <p v-if="configForm.errors.quiet_hours_end" class="text-sm text-destructive">
+                                    {{ configForm.errors.quiet_hours_end }}
+                                </p>
                             </div>
                         </div>
                         <div class="flex flex-col gap-1.5">
@@ -368,8 +354,12 @@ const confirmStartDraft = () => {
                             >
                                 <option v-for="tz in timezoneOptions" :key="tz" :value="tz">{{ tz }}</option>
                             </select>
-                            <p class="text-xs text-muted-foreground">Picks are still allowed during quiet hours; only the auto-skip timer is frozen.</p>
-                            <p v-if="configForm.errors.quiet_hours_timezone" class="text-sm text-destructive">{{ configForm.errors.quiet_hours_timezone }}</p>
+                            <p class="text-xs text-muted-foreground">
+                                Picks are still allowed during quiet hours; only the auto-skip timer is frozen.
+                            </p>
+                            <p v-if="configForm.errors.quiet_hours_timezone" class="text-sm text-destructive">
+                                {{ configForm.errors.quiet_hours_timezone }}
+                            </p>
                         </div>
                     </template>
 
@@ -383,36 +373,13 @@ const confirmStartDraft = () => {
             <section class="flex flex-col gap-6">
                 <div class="border-b border-border pb-3">
                     <h2 class="text-xl font-semibold">Draft Pick Order</h2>
-                    <p class="mt-0.5 text-sm text-muted-foreground">Snake draft order follows pick position (1 = first pick in round 1).</p>
+                    <p class="mt-0.5 text-sm text-muted-foreground">
+                        Snake draft: pick 1 goes first in round 1 and last in round 2. Coaches see this order on the league Draft tab before the draft
+                        starts.
+                    </p>
                 </div>
 
-                <template v-if="canReorderPicks">
-                    <p class="text-xs text-muted-foreground">Drag teams to reorder. Top of the list is pick position 1.</p>
-                    <ul class="max-w-sm divide-y divide-border overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-                        <li
-                            v-for="(team, index) in orderedTeams"
-                            :key="team.id"
-                            draggable="true"
-                            class="flex cursor-grab items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/30 active:cursor-grabbing"
-                            @dragstart="onPickDragStart(index)"
-                            @dragover.prevent
-                            @drop="onPickDrop(index)"
-                        >
-                            <span class="w-5 shrink-0 text-center text-xs font-mono text-muted-foreground">{{ index + 1 }}</span>
-                            <svg class="size-4 shrink-0 text-muted-foreground/50" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M8 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 22a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16 22a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/>
-                            </svg>
-                            <span class="min-w-0 flex-1 font-medium text-foreground">{{ team.name }}</span>
-                            <span class="shrink-0 text-xs text-muted-foreground">{{ team.coach }}</span>
-                        </li>
-                    </ul>
-                    <p v-if="pickOrderForm.errors.team_ids" class="text-sm text-destructive">{{ pickOrderForm.errors.team_ids }}</p>
-                    <div class="flex">
-                        <Button type="button" :disabled="pickOrderForm.processing || orderedTeams.length === 0" @click="savePickOrder">
-                            Save pick order
-                        </Button>
-                    </div>
-                </template>
+                <DraftPickOrderEditor v-if="canReorderPicks" :league-id="league.id" :teams="teams" />
                 <p v-else class="text-sm text-muted-foreground">
                     Pick order is locked while a draft exists for this league. Abort the draft from the draft screen if you need to reorder picks
                     before starting again.
@@ -464,9 +431,9 @@ const confirmStartDraft = () => {
                 <DialogHeader>
                     <DialogTitle>Start the draft?</DialogTitle>
                     <DialogDescription>
-                        This will open the draft room for <strong class="text-foreground">{{ league.name }}</strong>, lock the pick order,
-                        and notify every coach. You can still pause or adjust the timer once the draft is live, but the pick order cannot be
-                        changed without aborting.
+                        This will open the draft room for <strong class="text-foreground">{{ league.name }}</strong
+                        >, lock the pick order, and notify every coach. You can still pause or adjust the timer once the draft is live, but the pick
+                        order cannot be changed without aborting.
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter class="gap-2">
