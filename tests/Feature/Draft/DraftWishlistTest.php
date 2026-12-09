@@ -70,6 +70,23 @@ it('returns draft detail before the draft starts with empty wishlist ids', funct
             ->has('pokemon'));
 });
 
+it('includes the planned pick order in the draft room before the draft starts', function () {
+    $user = User::factory()->create(['name' => 'Planner']);
+    [$league, $team] = createLeagueTeamPoolForWishlist($user);
+    $team->update(['pick_position_locked' => true]);
+
+    $this->actingAs($user)
+        ->get(route('draft.detail', ['league_id' => $league->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('draft/DraftDetail')
+            ->has('plannedOrder', 1)
+            ->where('plannedOrder.0.id', $team->id)
+            ->where('plannedOrder.0.coach', 'Planner')
+            ->where('plannedOrder.0.pick_position', 1)
+            ->where('plannedOrder.0.pick_position_locked', true));
+});
+
 it('adds a wishlist item before the draft starts', function () {
     $user = User::factory()->create();
     [$league, $team, $leaguePokemon] = createLeagueTeamPoolForWishlist($user);
