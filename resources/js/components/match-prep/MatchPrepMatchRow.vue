@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import TypeChip from '@/components/coverage/TypeChip.vue';
 import TeamLogo from '@/components/league/TeamLogo.vue';
+import MatchPrepSpeedTiers from '@/components/match-prep/MatchPrepSpeedTiers.vue';
+import MatchPrepSupportGrid from '@/components/match-prep/MatchPrepSupportGrid.vue';
 import {
     type DraftMon,
     type MatchPrepCalcPayload,
@@ -15,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { onPokemonSpriteError, resolvePokemonSprite } from '@/lib/pokemonSprite';
+import type { SpeedStatSystem } from '@/lib/speedTiers';
 import { cn } from '@/lib/utils';
 import { Link, useForm } from '@inertiajs/vue3';
 import { ExternalLink, Plus, Shield, Trash2 } from 'lucide-vue-next';
@@ -24,6 +27,7 @@ export type { DraftMon, MatchPrepCalcPayload, MatchPrepNotePayload, MatchRow };
 
 const props = defineProps<{
     row: MatchRow;
+    speedStatSystem: SpeedStatSystem;
 }>();
 
 const emit = defineEmits<{ dirty: [isDirty: boolean] }>();
@@ -400,6 +404,11 @@ const coverageHref = computed(
                     <p v-if="row.note.id === null" class="text-xs text-muted-foreground">Save your prep once to turn on sharing.</p>
                 </section>
             </div>
+        </div>
+
+        <div class="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <MatchPrepSpeedTiers :my-roster="row.my_roster" :their-roster="row.opponent.roster" :system="speedStatSystem" :bring-ids="bringIds" />
+            <MatchPrepSupportGrid :my-roster="row.my_roster" :their-roster="row.opponent.roster" />
         </div>
 
         <div

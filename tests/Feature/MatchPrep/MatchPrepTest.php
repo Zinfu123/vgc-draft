@@ -395,5 +395,52 @@ it('shows shared prep when enabled', function () {
         ->assertInertia(fn ($page) => $page
             ->component('match-prep/MatchPrepShareShow')
             ->has('match')
+            ->has('match.my_roster.0.support')
+            ->where('speed_stat_system', 'ev')
             ->has('league_name'));
+});
+
+it('includes base speed and support options for both rosters', function () {
+    $s = createMatchPrepScenario();
+    $versionGroup = \App\Modules\Pokedex\Models\VersionGroup::query()->where('slug', 'scarlet-violet')->firstOrFail();
+
+    seedShowdownVersionData(
+        $s['coachMonA']->pokedex_id,
+        $versionGroup->id,
+        ['spe' => 110],
+        [['slug' => 'intimidate']],
+        ['fakeout', 'tailwind', 'flamethrower'],
+    );
+    seedShowdownVersionData(
+        $s['opponentMon']->pokedex_id,
+        $versionGroup->id,
+        ['spe' => 30],
+        [['slug' => 'drought']],
+        ['trickroom', 'ragepowder'],
+    );
+
+    $this->actingAs($s['coach']);
+
+    $this->get(route('match-prep.index', ['league_id' => $s['league']->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('speed_stat_system', 'ev')
+            ->where('matches.0.my_roster.0.league_pokemon_id', $s['coachMonA']->id)
+            ->where('matches.0.my_roster.0.base_speed', 110)
+            ->where('matches.0.my_roster.0.support', ['intimidate', 'fake_out', 'tailwind'])
+            ->where('matches.0.my_roster.1.base_speed', null)
+            ->where('matches.0.my_roster.1.support', [])
+            ->where('matches.0.opponent.roster.0.base_speed', 30)
+            ->where('matches.0.opponent.roster.0.support', ['weather', 'redirection', 'trick_room']));
+});
+
+it('uses stat points for speed tiers in Champions leagues', function () {
+    $s = createMatchPrepScenario();
+    $s['league']->update(['pokemon_game' => \App\Enums\PokemonGame::Champions->value, 'regulation' => 'champions-reg-mb']);
+
+    $this->actingAs($s['coach']);
+
+    $this->get(route('match-prep.index', ['league_id' => $s['league']->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('speed_stat_system', 'sp'));
 });

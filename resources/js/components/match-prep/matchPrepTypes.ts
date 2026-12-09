@@ -6,6 +6,10 @@ export interface DraftMon {
     type1: string | null;
     type2: string | null;
     cost: number;
+    /** Base Speed in the league's regulation, when known. */
+    base_speed?: number | null;
+    /** Support tags (see SUPPORT_TAGS in lib/speedTiers). */
+    support?: string[];
 }
 
 export interface MatchPrepCalcPayload {
