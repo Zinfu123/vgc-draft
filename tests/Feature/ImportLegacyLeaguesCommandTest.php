@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Notification;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Migrations already seed some pokedex rows; add whatever the legacy data needs on top.
     $handle = fopen(base_path('database/data/legacy-leagues/pokedex.csv'), 'r');
     $rows = [];
     while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
@@ -27,7 +28,7 @@ beforeEach(function () {
     fclose($handle);
 
     foreach (array_chunk($rows, 200) as $chunk) {
-        DB::table('pokedex')->insert($chunk);
+        DB::table('pokedex')->insertOrIgnore($chunk);
     }
 });
 
