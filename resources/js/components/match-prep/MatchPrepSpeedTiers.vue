@@ -15,6 +15,9 @@ const props = defineProps<{
 const trickRoom = ref(false);
 const onlyBring = ref(false);
 
+/** With no opponent roster (e.g. the draft planner) there is one side, so no side colours. */
+const singleSide = computed(() => props.theirRoster.length === 0);
+
 const canFilterBring = computed(() => (props.bringIds?.length ?? 0) > 0);
 
 interface Row {
@@ -106,10 +109,11 @@ const investLabel = computed(() => (props.system === 'sp' ? '32 SP' : '252 EVs')
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="row in rows" :key="row.key" class="border-b last:border-0" :class="row.mine ? 'bg-primary/5' : ''">
+                    <tr v-for="row in rows" :key="row.key" class="border-b last:border-0" :class="row.mine && !singleSide ? 'bg-primary/5' : ''">
                         <td class="py-1 pr-2 pl-3 sm:pl-0">
                             <div class="flex min-w-0 items-center gap-1.5">
                                 <span
+                                    v-if="!singleSide"
                                     class="h-6 w-1 shrink-0 rounded-full"
                                     :class="row.mine ? 'bg-primary' : 'bg-red-500/70'"
                                     :aria-label="row.mine ? 'Yours' : 'Theirs'"
@@ -140,7 +144,7 @@ const investLabel = computed(() => (props.system === 'sp' ? '32 SP' : '252 EVs')
             </table>
         </div>
         <p v-if="missing > 0" class="mt-2 text-xs text-muted-foreground">{{ missing }} Pokémon have no Speed data for this regulation.</p>
-        <div class="mt-2 flex gap-3 text-xs text-muted-foreground">
+        <div v-if="!singleSide" class="mt-2 flex gap-3 text-xs text-muted-foreground">
             <span class="flex items-center gap-1"><span class="h-3 w-1 rounded-full bg-primary" /> Yours</span>
             <span class="flex items-center gap-1"><span class="h-3 w-1 rounded-full bg-red-500/70" /> Theirs</span>
         </div>

@@ -33,9 +33,9 @@ import { useQuietHours } from '@/composables/useQuietHours';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { isReverbBroadcastClientConfigured } from '@/lib/broadcasting';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useEchoPublic } from '@laravel/echo-vue';
-import { ArrowUp, Heart, ShieldBan, Swords } from 'lucide-vue-next';
+import { ArrowUp, Heart, NotebookPen, ShieldBan, Swords } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface League {
@@ -602,6 +602,11 @@ const submitAction = () => {
                     </ButtonGroup>
                 </TabsContent>
                 <TabsContent v-if="props.userTeam" value="wishlist" class="mt-4 space-y-3">
+                    <Button variant="outline" size="sm" class="w-full gap-1.5" as-child>
+                        <Link :href="route('leagues.draft-planner', { league: props.league.id })"
+                            ><NotebookPen class="size-4" /> Open draft planner</Link
+                        >
+                    </Button>
                     <p v-if="wishlistPanelError" class="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive dark:bg-destructive/20">
                         {{ wishlistPanelError }}
                     </p>
@@ -629,6 +634,11 @@ const submitAction = () => {
                     v-if="props.userTeam"
                     class="w-full shrink-0 space-y-2 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:w-64 lg:overflow-y-auto xl:w-72"
                 >
+                    <Button variant="outline" size="sm" class="w-full gap-1.5" as-child>
+                        <Link :href="route('leagues.draft-planner', { league: props.league.id })"
+                            ><NotebookPen class="size-4" /> Open draft planner</Link
+                        >
+                    </Button>
                     <p v-if="wishlistPanelError" class="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive dark:bg-destructive/20">
                         {{ wishlistPanelError }}
                     </p>
