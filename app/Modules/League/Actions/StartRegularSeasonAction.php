@@ -21,6 +21,7 @@ class StartRegularSeasonAction
 
         $league->status = LeagueStatus::RegularSeason;
         $league->staging_sub_status = null;
+        $league->regular_season_started_at = now();
         $league->save();
 
         return true;

@@ -131,3 +131,45 @@ it('reports an error when starting regular season manually before the draft is c
 
     expect($league->fresh()->status)->toBe(LeagueStatus::Staging);
 });
+
+it('opens the free trade window for the first day of the regular season', function () {
+    Carbon::setTestNow('2026-05-25 08:00:00');
+
+    [$league] = makeStagingLeagueForSeasonStart('2026-05-25');
+    $league->update(['free_trade_window_hours' => 24]);
+    DraftConfig::query()->where('league_id', $league->id)->update(['draft_ended_at' => now()->subDays(3)]);
+
+    $this->artisan('leagues:start-scheduled-regular-season')->assertSuccessful();
+
+    $league = $league->fresh();
+
+    expect($league->status)->toBe(LeagueStatus::RegularSeason)
+        ->and($league->regular_season_started_at->toDateTimeString())->toBe('2026-05-25 08:00:00')
+        ->and($league->isFreeTradeWindowActive())->toBeTrue()
+        ->and($league->freeTradeWindowEndsAt()->toDateTimeString())->toBe('2026-05-26 08:00:00');
+
+    Carbon::setTestNow('2026-05-26 07:59:00');
+    expect($league->isFreeTradeWindowActive())->toBeTrue();
+
+    Carbon::setTestNow('2026-05-26 08:00:00');
+    expect($league->isFreeTradeWindowActive())->toBeFalse();
+
+    Carbon::setTestNow();
+});
+
+it('has no free trade window in the regular season when the window is set to zero hours', function () {
+    Carbon::setTestNow('2026-05-25 08:00:00');
+
+    [$league] = makeStagingLeagueForSeasonStart('2026-05-25');
+    $league->update(['free_trade_window_hours' => 0]);
+
+    $this->artisan('leagues:start-scheduled-regular-season')->assertSuccessful();
+
+    $league = $league->fresh();
+
+    expect($league->status)->toBe(LeagueStatus::RegularSeason)
+        ->and($league->isFreeTradeWindowActive())->toBeFalse()
+        ->and($league->freeTradeWindowEndsAt())->toBeNull();
+
+    Carbon::setTestNow();
+});
