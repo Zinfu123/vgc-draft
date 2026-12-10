@@ -326,11 +326,11 @@ const coverageHref = computed(
                     <p class="text-xs text-muted-foreground">
                         Pair one of yours with one of theirs and paste notes or output from the
                         <a
-                            href="https://calc.pokemonshowdown.com/"
+                            href="https://nerd-of-now.github.io/NCP-VGC-Damage-Calculator/"
                             class="text-primary underline-offset-4 hover:underline"
                             target="_blank"
                             rel="noopener noreferrer"
-                            >damage calculator</a
+                            >NCP VGC Damage Calculator</a
                         >.
                     </p>
                     <div v-for="(calc, ci) in form.calcs" :key="ci" class="space-y-2 rounded-lg border bg-muted/30 p-2.5">

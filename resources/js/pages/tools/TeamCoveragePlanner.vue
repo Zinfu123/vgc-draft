@@ -418,11 +418,11 @@ const selectClass = 'h-10 w-full rounded-md border border-input bg-background px
             <PageHeader eyebrow="Reference" title="Team coverage">
                 See how your six hold up against every attacking type and against your next opponent. For exact damage, use the
                 <a
-                    href="https://calc.pokemonshowdown.com/"
+                    href="https://nerd-of-now.github.io/NCP-VGC-Damage-Calculator/"
                     class="text-primary underline-offset-4 hover:underline"
                     target="_blank"
                     rel="noopener noreferrer"
-                    >Pokémon Damage Calculator</a
+                    >NCP VGC Damage Calculator</a
                 >.
             </PageHeader>
 
