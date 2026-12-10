@@ -145,7 +145,6 @@ class ReadMatchPrepIndexPayloadAction
             'team_id' => $team?->id,
             'matches' => $setsPayload,
             'speed_stat_system' => SpeedStatSystem::forLeague($league),
-            'regulation_slug' => $league?->regulationSlug(),
         ];
     }
 }
