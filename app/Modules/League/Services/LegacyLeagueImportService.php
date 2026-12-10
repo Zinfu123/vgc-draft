@@ -118,7 +118,14 @@ class LegacyLeagueImportService
                     fclose($handle);
                     throw new InvalidArgumentException(sprintf('%s.csv: expected %d columns, found %d in row starting "%s".', $table, count($columns), count($line), $line[0] ?? ''));
                 }
-                $rows[] = array_combine($columns, $line);
+                $row = array_combine($columns, $line);
+                foreach ($row as $column => $value) {
+                    // Some prototype rows have blank timestamps, which Postgres rejects.
+                    if ($value === '' && str_ends_with($column, '_at')) {
+                        $row[$column] = null;
+                    }
+                }
+                $rows[] = $row;
             }
             fclose($handle);
 
@@ -135,6 +142,7 @@ class LegacyLeagueImportService
     {
         $legacyLeagueId = $league['id'];
         $warnings = [];
+        $league['updated_at'] ??= $league['created_at'];
 
         $oldUsers = collect($this->tables['users'])->keyBy('id');
         $leagueUsers = collect($this->tables['league_users'])->where('league_id', $legacyLeagueId)->keyBy('id');
@@ -157,8 +165,8 @@ class LegacyLeagueImportService
             'game_wins' => 0,
             'game_losses' => 0,
             'medal_placement' => 0,
-            'created_at' => $leagueUser['created_at'],
-            'updated_at' => $leagueUser['updated_at'],
+            'created_at' => $leagueUser['created_at'] ?? $league['created_at'],
+            'updated_at' => $leagueUser['updated_at'] ?? $leagueUser['created_at'] ?? $league['updated_at'],
             'dropped_at' => null,
         ])->all();
 
@@ -174,7 +182,7 @@ class LegacyLeagueImportService
                 'legacy_name' => $legacyDex->get($row['pokedex_id'])['name'] ?? null,
                 'cost' => (int) $row['cost'],
                 'drafted_by_legacy_league_user_id' => isset($rosterByDex[$row['pokedex_id']]) ? (int) $rosterByDex[$row['pokedex_id']]['league_user_id'] : null,
-                'created_at' => $row['created_at'],
+                'created_at' => $row['created_at'] ?? $league['created_at'],
             ])
             ->values()
             ->all();
@@ -284,6 +292,8 @@ class LegacyLeagueImportService
 
         foreach (collect($this->tables['league_game_sets'])->where('league_id', $legacyLeagueId)->sortBy(fn (array $s): int => (int) $s['id']) as $set) {
             $label = "{$set['player_1_name']} vs {$set['player_2_name']}";
+            $set['created_at'] ??= ($weeks->get($set['league_week_id'])['start_date'] ?? null) ?? $set['updated_at'];
+            $set['updated_at'] ??= $set['created_at'];
             $players = $setPlayers->get($set['id'], collect())->keyBy('league_user_id');
             $team1 = $this->leagueUserIdForName($set['player_1_name'], $oldUsers, $leagueUserByUserId);
             $team2 = $this->leagueUserIdForName($set['player_2_name'], $oldUsers, $leagueUserByUserId);
@@ -305,7 +315,7 @@ class LegacyLeagueImportService
                 }
 
                 $winnerLeagueUserId = isset($gamePlayers[$game['winner_id']]) ? (int) $gamePlayers[$game['winner_id']]['league_user_id'] : null;
-                $replay = trim($game['replay_url']);
+                $replay = trim((string) $game['replay_url']);
                 if ($replay !== '' && in_array($replay, $replays, true)) {
                     continue;
                 }
@@ -325,7 +335,7 @@ class LegacyLeagueImportService
                     'winner' => $winnerLeagueUserId,
                     'p1_pokemon' => $picksBySide->has($team1) && $picksBySide->has($team2) ? $picksBySide[$team1] : null,
                     'p2_pokemon' => $picksBySide->has($team1) && $picksBySide->has($team2) ? $picksBySide[$team2] : null,
-                    'created_at' => $game['created_at'],
+                    'created_at' => $game['created_at'] ?? $set['updated_at'],
                 ];
             }
 

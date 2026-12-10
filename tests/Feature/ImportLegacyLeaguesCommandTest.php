@@ -77,6 +77,11 @@ it('imports both prototype leagues as completed leagues with standings, sets and
         ->and(DB::table('sets')->where('status', '!=', 0)->count())->toBe(0)
         ->and(DB::table('set_game_results')->count())->toBeGreaterThan(200);
 
+    // Prototype rows with blank timestamps fall back to the league's own dates (Postgres rejects '').
+    foreach (['league_pokemon', 'sets', 'set_game_results', 'teams'] as $table) {
+        expect(DB::table($table)->where(fn ($q) => $q->whereNull('created_at')->orWhere('created_at', ''))->count())->toBe(0, $table);
+    }
+
     $droppedTeam = Team::query()->where('league_id', $leagueTwo->id)->whereNotNull('dropped_at')->with('user')->sole();
     expect($droppedTeam->user->name)->toBe('MachoPunk');
 
