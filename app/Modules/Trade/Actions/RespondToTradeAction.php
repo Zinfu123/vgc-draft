@@ -7,6 +7,7 @@ use App\Modules\Draft\Models\DraftConfig;
 use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Trade\Models\Trade;
+use App\Modules\Trade\Support\RosterPointCap;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -129,6 +130,8 @@ class RespondToTradeAction
         }
         $this->validateMinimumRoster($requestingTeam, $trade->league_id, count($offeredIds), count($requestedIds));
         $this->validateMinimumRoster($targetTeam, $trade->league_id, count($requestedIds), count($offeredIds));
+        RosterPointCap::assertWithinCap($requestingTeam, (int) $trade->league_id, $offeredIds, $requestedIds);
+        RosterPointCap::assertWithinCap($targetTeam, (int) $trade->league_id, $requestedIds, $offeredIds);
 
         if (count($offeredIds) > 0) {
             LeaguePokemon::whereIn('id', $offeredIds)->update(['drafted_by' => $targetTeam->id]);

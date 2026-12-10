@@ -556,12 +556,14 @@ it('deducts draft points from the team when free agency trade requested cost exc
 
     $startingPoints = $teamA->draft_points;
 
+    // Team A's roster is 45 points; swapping Pikachu (10) for Lugia (40) stays within the 80 point limit.
+
     $pd = Pokedex::create(['nationaldex_id' => 249, 'name' => 'Lugia', 'type1' => 'Psychic']);
     $expensivePool = LeaguePokemon::create([
         'league_id' => $league->id,
         'pokedex_id' => $pd->id,
         'name' => 'Lugia',
-        'cost' => 50,
+        'cost' => 40,
         'drafted_by' => null,
         'is_drafted' => false,
         'banned' => false,
@@ -575,14 +577,14 @@ it('deducts draft points from the team when free agency trade requested cost exc
     $response->assertRedirect();
     $response->assertSessionHasNoErrors();
 
-    expect($teamA->fresh()->draft_points)->toBe($startingPoints - (50 - 10));
+    expect($teamA->fresh()->draft_points)->toBe($startingPoints - (40 - 10));
 
     $trade = Trade::query()
         ->where('league_id', $league->id)
         ->where('counterparty', TradeCounterparty::FreeAgency)
         ->first();
 
-    expect($trade->draft_points_delta)->toBe(10 - 50);
+    expect($trade->draft_points_delta)->toBe(10 - 40);
 });
 
 it('refunds draft points to the team when free agency trade offered cost exceeds requested cost', function () {
@@ -871,6 +873,93 @@ it('shows offered and requested pokemon on trade cards and history', function ()
     $this->actingAs($userB)
         ->get(route('leagues.dashboard', ['league' => $league->id]))
         ->assertInertia(fn ($page) => $page->where('adminFlag', 0));
+});
+
+it('refuses a trade request that puts a team over the league point limit', function () {
+    Notification::fake();
+
+    [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB, $venusaurB, $mewB] = createLeagueForTradeTests();
+
+    // Team A holds 45 points; getting Mew (30) and Venusaur (20) for Pikachu (10) would make 85 of 80.
+    $response = $this->actingAs($userA)->post("/leagues/{$league->id}/trades", [
+        'league_id' => $league->id,
+        'target_team_id' => $teamB->id,
+        'offered_pokemon_ids' => [$pikachuA->id],
+        'requested_pokemon_ids' => [$mewB->id, $venusaurB->id],
+    ]);
+
+    $response->assertSessionHasErrors('requested_pokemon_ids');
+    expect(Trade::query()->where('league_id', $league->id)->count())->toBe(0);
+});
+
+it('allows a trade that lands a team exactly on the league point limit', function () {
+    Notification::fake();
+
+    [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB, $venusaurB, $mewB] = createLeagueForTradeTests();
+
+    // Team A: 45 - 15 (Gengar) + 50 (Mew + Venusaur) = 80.
+    $response = $this->actingAs($userA)->post("/leagues/{$league->id}/trades", [
+        'league_id' => $league->id,
+        'target_team_id' => $teamB->id,
+        'offered_pokemon_ids' => [$gengarA->id],
+        'requested_pokemon_ids' => [$mewB->id, $venusaurB->id],
+    ]);
+
+    $response->assertSessionHasNoErrors();
+    expect(Trade::query()->where('league_id', $league->id)->count())->toBe(1);
+});
+
+it('refuses to accept a trade when the roster changed and it would now break the point limit', function () {
+    Notification::fake();
+
+    [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB, $venusaurB, $mewB] = createLeagueForTradeTests();
+
+    $this->actingAs($userA)->post("/leagues/{$league->id}/trades", [
+        'league_id' => $league->id,
+        'target_team_id' => $teamB->id,
+        'offered_pokemon_ids' => [$pikachuA->id],
+        'requested_pokemon_ids' => [$mewB->id],
+    ])->assertSessionHasNoErrors();
+
+    $trade = Trade::query()->where('league_id', $league->id)->firstOrFail();
+
+    // Team A picks up a 30 point Pokémon elsewhere, so the pending trade would now make 45 + 30 - 10 + 30 = 95.
+    $pd = Pokedex::create(['nationaldex_id' => 149, 'name' => 'Dragonite', 'type1' => 'Dragon']);
+    LeaguePokemon::create(['league_id' => $league->id, 'pokedex_id' => $pd->id, 'name' => 'Dragonite', 'cost' => 30, 'drafted_by' => $teamA->id]);
+
+    $response = $this->actingAs($userB)->put("/leagues/{$league->id}/trades/{$trade->id}", [
+        'response' => 'accepted',
+    ]);
+
+    $response->assertSessionHasErrors('trade');
+    expect($trade->fresh()->status)->toBe('pending')
+        ->and($mewB->fresh()->drafted_by)->toBe($teamB->id);
+});
+
+it('refuses a free agency pickup that puts the team over the league point limit', function () {
+    [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB] = createLeagueForTradeTests();
+
+    $teamA->update(['draft_points' => 100]);
+
+    $pd = Pokedex::create(['nationaldex_id' => 149, 'name' => 'Dragonite', 'type1' => 'Dragon']);
+    $dragonite = LeaguePokemon::create([
+        'league_id' => $league->id,
+        'pokedex_id' => $pd->id,
+        'name' => 'Dragonite',
+        'cost' => 40,
+        'drafted_by' => null,
+        'is_drafted' => false,
+        'banned' => false,
+    ]);
+
+    // 45 - 0 + 40 = 85 of 80.
+    $response = $this->actingAs($userA)->post(route('leagues.trades.free-agency', ['league' => $league->id]), [
+        'offered_pokemon_ids' => [],
+        'requested_pokemon_ids' => [$dragonite->id],
+    ]);
+
+    $response->assertSessionHasErrors('requested_pokemon_ids');
+    expect($dragonite->fresh()->drafted_by)->toBeNull();
 });
 
 it('rejects a trade that would push the receiving team over the maximum roster size', function () {
