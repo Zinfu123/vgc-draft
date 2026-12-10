@@ -656,6 +656,40 @@ it('settles draft points during the free trade window as well', function () {
     expect($teamA->trades)->toBe($startingTrades);
 });
 
+it('does not use trade slots during the first day of the regular season', function () {
+    [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB] = createLeagueForTradeTests();
+
+    $league->status = \App\Modules\League\Enums\LeagueStatus::RegularSeason;
+    $league->staging_sub_status = null;
+    $league->free_trade_window_hours = 24;
+    $league->regular_season_started_at = now()->subHours(2);
+    $league->save();
+
+    $startingTrades = $teamA->trades;
+
+    $pd = Pokedex::create(['nationaldex_id' => 132, 'name' => 'Ditto', 'type1' => 'Normal']);
+    $cheapPool = LeaguePokemon::create([
+        'league_id' => $league->id,
+        'pokedex_id' => $pd->id,
+        'name' => 'Ditto',
+        'cost' => 5,
+        'drafted_by' => null,
+        'is_drafted' => false,
+        'banned' => false,
+    ]);
+
+    $response = $this->actingAs($userA)->post(route('leagues.trades.free-agency', ['league' => $league->id]), [
+        'offered_pokemon_ids' => [$charizardA->id],
+        'requested_pokemon_ids' => [$cheapPool->id],
+    ]);
+
+    $response->assertRedirect();
+    $response->assertSessionHasNoErrors();
+
+    expect($league->fresh()->isFreeTradeWindowActive())->toBeTrue()
+        ->and($teamA->fresh()->trades)->toBe($startingTrades);
+});
+
 it('does not change draft points when free agency trade costs are equal', function () {
     [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB] = createLeagueForTradeTests();
 

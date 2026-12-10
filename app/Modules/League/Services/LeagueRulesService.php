@@ -204,7 +204,7 @@ class LeagueRulesService implements LeagueRulesOperations
 
         // Trading
         $add('trading.free_window', 'trading', 'Free trade window', (int) $league->free_trade_window_hours > 0
-            ? $this->plural((int) $league->free_trade_window_hours, 'hour').' right after the draft; these trades don\'t count toward the limit'
+            ? 'The first '.$this->plural((int) $league->free_trade_window_hours, 'hour').' of the regular season, plus the time between the draft and the season start; these trades don\'t count toward the limit'
             : 'None');
         $add('trading.limit', 'trading', 'Trade limit', $this->plural((int) $league->trades_per_team, 'trade').' per coach; each Pokémon received uses one');
         $add('trading.deadline', 'trading', 'Trade deadline', $this->formatDateTime($league->trade_deadline_at) ?? 'None set');

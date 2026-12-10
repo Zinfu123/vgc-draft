@@ -86,7 +86,9 @@ function formatDate(dateStr: string | null | undefined): string | null {
         return null;
     }
 
-    const date = new Date(dateStr);
+    // Calendar dates (YYYY-MM-DD, or a date cast to midnight UTC) are read as local dates so they don't shift a day west of UTC.
+    const calendarDate = /^(\d{4})-(\d{2})-(\d{2})(?:$|T00:00:00)/.exec(dateStr);
+    const date = calendarDate ? new Date(Number(calendarDate[1]), Number(calendarDate[2]) - 1, Number(calendarDate[3])) : new Date(dateStr);
 
     return Number.isNaN(date.getTime()) ? dateStr : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }

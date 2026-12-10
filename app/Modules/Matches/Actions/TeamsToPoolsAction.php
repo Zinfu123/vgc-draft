@@ -9,6 +9,7 @@ use App\Modules\Teams\Models\Team;
 /* End Define Models */
 
 /* Define Dependencies */
+use Illuminate\Validation\ValidationException;
 
 /* End Define Dependencies */
 
@@ -21,7 +22,7 @@ class TeamsToPoolsAction
         $numberOfPools = $poolIds->count();
 
         if ($numberOfPools === 0) {
-            throw new \Exception('No active pools found for this league.');
+            throw ValidationException::withMessages(['pools' => 'No active pools found for this league.']);
         }
 
         $teams = Team::where('league_id', $data['league_id'])->select('id', 'name', 'seed', 'pool_id')->get();

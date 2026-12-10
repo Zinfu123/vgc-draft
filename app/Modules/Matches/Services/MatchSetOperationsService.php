@@ -7,6 +7,7 @@ use App\Kernel\Contracts\MatchSetOperations;
 use App\Models\User;
 use App\Modules\League\Models\League;
 use App\Modules\Matches\Actions\CreateEditSetsAction;
+use App\Modules\Matches\Actions\CreateSeasonSetsAction;
 use App\Modules\Matches\Actions\ShowSetsAction;
 use App\Modules\Matches\Enums\ScheduleRequestStatus;
 use App\Modules\Matches\Models\MatchConfig;
@@ -29,6 +30,7 @@ use App\Notifications\MatchScheduleRequestedNotification;
 use App\Notifications\MatchScheduleRespondedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class MatchSetOperationsService implements MatchSetOperations
@@ -211,6 +213,12 @@ class MatchSetOperationsService implements MatchSetOperations
     }
     public function createSetsForLeague(int $leagueId): int
     {
+        if (app(CreateSeasonSetsAction::class)->hasRegularSeasonSets($leagueId)) {
+            throw ValidationException::withMessages([
+                'sets' => 'This league already has its regular season sets. They are created automatically when the season starts.',
+            ]);
+        }
+
         ($this->createEditSetsAction)(['league_id' => $leagueId, 'command' => 'create']);
 
         return $leagueId;

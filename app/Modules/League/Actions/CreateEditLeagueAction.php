@@ -138,6 +138,7 @@ class CreateEditLeagueAction
         Pool::create([
             'match_config_id' => $matchConfig->id,
             'league_id' => $league->id,
+            'name' => 'Pool 1',
         ]);
 
         Playoff::query()->create([
