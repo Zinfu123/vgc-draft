@@ -82,6 +82,9 @@ it('imports both prototype leagues as completed leagues with standings, sets and
         expect(DB::table($table)->where(fn ($q) => $q->whereNull('created_at')->orWhere('created_at', ''))->count())->toBe(0, $table);
     }
 
+    expect(DB::table('draft_config')->where('league_id', $leagueOne->id)->value('draft_points'))->toBe(110)
+        ->and(DB::table('draft_config')->where('league_id', $leagueTwo->id)->value('draft_points'))->toBe(80);
+
     $droppedTeam = Team::query()->where('league_id', $leagueTwo->id)->whereNotNull('dropped_at')->with('user')->sole();
     expect($droppedTeam->user->name)->toBe('MachoPunk');
 

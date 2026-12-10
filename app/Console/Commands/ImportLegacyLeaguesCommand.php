@@ -81,6 +81,7 @@ class ImportLegacyLeaguesCommand extends Command
                 collect($league['sets'])->sum(fn (array $set): int => count($set['games'])),
                 $league['playoff'] !== null ? count($league['playoff']['matches']).' playoff matches' : 'no playoffs',
             ));
+            $this->line("  Draft budget: {$league['draft_budget']} points");
             $this->line("  Champion: {$champion}".($league['champion_from_standings'] ? ' (regular-season leader; no playoff data)' : ''));
             foreach ($league['warnings'] as $warning) {
                 $this->warn("  {$warning}");
