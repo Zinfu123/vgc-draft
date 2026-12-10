@@ -29,6 +29,7 @@ class TestUserProvisioner
     {
         $count = max(1, min($count, 32));
         $next = $this->highestCoachNumber() + 1;
+        $this->backfillDiscordStubs();
 
         return collect(range($next, $next + $count - 1))->map(function (int $number): User {
             $label = str_pad((string) $number, 2, '0', STR_PAD_LEFT);
@@ -38,6 +39,8 @@ class TestUserProvisioner
                 'email' => 'coach'.$label.'@'.DevTools::emailDomain(),
                 'password' => Str::random(40),
                 'showdown_username' => 'devcoach'.$label,
+                'discord_id' => self::discordStubFor($label),
+                'discord_username' => 'devcoach'.$label,
             ]);
             $user->email_verified_at = now();
             $user->save();
@@ -95,6 +98,30 @@ class TestUserProvisioner
 
                 return Team::query()->where('league_id', $league->id)->where('user_id', $user->id)->firstOrFail();
             });
+        });
+    }
+
+    /**
+     * Trades require a linked Discord account. Test coaches get a non-numeric stub id,
+     * which can never match a real Discord snowflake, so they can trade without a
+     * real Discord login and any mention renders as plain text.
+     */
+    public static function discordStubFor(string $label): string
+    {
+        return 'devtest-'.$label;
+    }
+
+    /**
+     * Give test coaches created before stubs existed a Discord stub too.
+     */
+    public function backfillDiscordStubs(): void
+    {
+        $this->testUsers()->whereNull('discord_id')->each(function (User $user): void {
+            $label = (string) preg_replace('/\D/', '', Str::before($user->email, '@'));
+            $user->forceFill([
+                'discord_id' => self::discordStubFor($label),
+                'discord_username' => $user->discord_username ?? 'devcoach'.$label,
+            ])->save();
         });
     }
 

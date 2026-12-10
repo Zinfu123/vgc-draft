@@ -143,7 +143,8 @@ describe('test users', function () {
             'coach04@'.DevTools::emailDomain(),
             'coach05@'.DevTools::emailDomain(),
         ]);
-        expect(User::query()->whereNull('email_verified_at')->count())->toBe(0);
+        expect(User::query()->whereNull('email_verified_at')->count())->toBe(0)
+            ->and(User::query()->orderBy('id')->pluck('discord_id')->all())->toBe(['devtest-03', 'devtest-04', 'devtest-05']);
     });
 
     it('signs in as a test user and lands on a safe redirect', function () {

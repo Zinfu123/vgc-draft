@@ -35,6 +35,7 @@ class DevToolsController extends Controller
             'tokenConfigured' => (string) config('dev_tools.token', '') !== '',
             'emailDomain' => DevTools::emailDomain(),
             'currentUser' => $request->user()?->only(['id', 'name', 'email']),
+            'currentUserIsTest' => DevTools::isTestUser($request->user()),
             'testUsers' => $unlocked ? $this->testUserRows($provisioner) : [],
             'leagues' => $unlocked ? $this->leagueRows() : [],
         ]);
