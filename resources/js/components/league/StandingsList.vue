@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import TeamLogo from '@/components/league/TeamLogo.vue';
 import { router } from '@inertiajs/vue3';
 
 interface Standings {
     [key: string]: {
         id: number;
         name: string;
-        logo: string;
+        logo: string | null;
         user: {
             name: string;
         };
@@ -21,12 +22,12 @@ const props = defineProps<props>();
 </script>
 <template>
     <div class="w-full">
-        <main class="w-full">
+        <section class="w-full">
             <header class="flex items-center justify-center border-b border-border py-4 text-center sm:py-6">
                 <h1 class="text-base/7 font-semibold text-foreground">Standings</h1>
             </header>
             <div class="flex w-full flex-col items-stretch justify-center gap-8 md:flex-row md:flex-wrap md:items-start md:justify-center md:gap-x-5">
-                <div v-for="(standing, key) in standings" :key="key" class="min-w-0 w-full max-w-full md:max-w-md md:shrink-0">
+                <div v-for="(standing, key) in standings" :key="key" class="w-full max-w-full min-w-0 md:max-w-md md:shrink-0">
                     <div class="flex flex-col items-center justify-center">
                         <span class="mb-2 text-sm font-medium text-muted-foreground">{{ key }}</span>
                         <div class="w-full overflow-hidden rounded-md border border-border bg-card shadow-sm">
@@ -38,7 +39,7 @@ const props = defineProps<props>();
                                     @click="router.get(`/teams/${team.id}`)"
                                 >
                                     <div class="flex min-w-0 gap-x-3 sm:gap-x-4">
-                                        <img :src="team.logo" :alt="team.name" class="size-11 shrink-0 rounded-full bg-muted sm:size-12" />
+                                        <TeamLogo :name="team.name" :logo="team.logo" size-class="size-11 sm:size-12" />
                                         <div class="min-w-0 flex-auto">
                                             <p class="text-sm/6 font-semibold text-foreground">{{ team.name }}</p>
                                             <p class="mt-0.5 truncate text-xs/5 text-muted-foreground sm:mt-1">{{ team.user.name }}</p>
@@ -57,6 +58,6 @@ const props = defineProps<props>();
                     </div>
                 </div>
             </div>
-        </main>
+        </section>
     </div>
 </template>

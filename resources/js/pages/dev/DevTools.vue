@@ -26,6 +26,7 @@ const props = defineProps<{
     tokenConfigured: boolean;
     emailDomain: string;
     currentUser: { id: number; name: string; email: string } | null;
+    currentUserIsTest: boolean;
     testUsers: TestUserRow[];
     leagues: LeagueRow[];
 }>();
@@ -92,8 +93,10 @@ function autoDraft(league: LeagueRow): void {
                     }}</strong>
                     <span v-if="props.currentUser" class="ml-2">
                         <Link :href="route('dashboard')" class="underline">Dashboard</Link>
-                        ·
-                        <button type="button" class="underline" @click="signOut">Sign out of test user</button>
+                        <template v-if="props.currentUserIsTest">
+                            ·
+                            <button type="button" class="underline" @click="signOut">Sign out of test user</button>
+                        </template>
                     </span>
                 </p>
             </header>

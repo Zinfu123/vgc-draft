@@ -179,3 +179,13 @@ it('assigns a team with seed of zero to the first pool', function () {
     $team = Team::where('league_id', $league->id)->first();
     expect($team->pool_id)->toBe($pool1->id);
 });
+
+it('shows an error instead of a server error when Create Pools has nothing to create', function () {
+    [$league] = createLeagueWithMatchConfig(numberOfPools: 1);
+
+    $this->actingAs(User::query()->findOrFail($league->league_owner))
+        ->from(route('leagues.admin.match-config', ['league' => $league->id]))
+        ->post(route('pools.create'), ['league_id' => $league->id, 'command' => 'create'])
+        ->assertRedirect(route('leagues.admin.match-config', ['league' => $league->id]))
+        ->assertSessionHasErrors(['pools' => 'All pools already created for this league.']);
+});

@@ -21,6 +21,7 @@ use App\Modules\Draft\Models\DraftWishlistItem;
 use App\Modules\League\Actions\ReadLeagueDraftAction;
 use App\Modules\League\Actions\ReadLeaguePokemonAction;
 use App\Modules\League\Models\League;
+use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
@@ -225,6 +226,14 @@ class DraftOperationsService implements DraftOperations
             ];
         }
 
+        if ((int) $draft->status !== 1) {
+            return [
+                'league_id' => $leagueId,
+                'errors' => ['error' => 'The draft is not taking picks right now.'],
+                'back' => true,
+            ];
+        }
+
         $league = League::query()->with('draftConfig')->find($leagueId);
         if (! $league) {
             return [
@@ -233,12 +242,34 @@ class DraftOperationsService implements DraftOperations
             ];
         }
 
+        // The cost always comes from the league's pool row, never from the request, and the
+        // Pokémon must belong to this league: a crafted request could otherwise draft for free
+        // or take a Pokémon from another league's pool.
+        $leaguePokemon = LeaguePokemon::query()->where('league_id', $leagueId)->find($pokemonId);
+        if (! $leaguePokemon) {
+            return [
+                'league_id' => $leagueId,
+                'errors' => ['error' => 'That Pokémon is not in this league\'s pool.'],
+                'back' => true,
+            ];
+        }
+        $pokemonCost = (int) $leaguePokemon->cost;
+
         $picksMadeByTeam = DraftPick::query()
             ->where('league_id', $leagueId)
             ->where('team_id', $team->id)
             ->count();
         $mandatoryPicks = max(0, (int) $league->draftConfig->minimum_drafts - $picksMadeByTeam - 1);
-        $draftOrder = DraftOrder::query()->where('league_id', $leagueId)->where('team_id', $team->id)->where('status', 1)->first();
+        // Every team in the round has an open (status 1) order row; only the lowest open pick
+        // number is on the clock, so anyone else is picking out of turn.
+        $draftOrder = DraftOrder::query()->where('league_id', $leagueId)->where('status', 1)->orderBy('pick_number')->first();
+        if ($draftOrder !== null && (int) $draftOrder->team_id !== (int) $team->id) {
+            return [
+                'league_id' => $leagueId,
+                'errors' => ['error' => 'It is not your turn to pick.'],
+                'back' => true,
+            ];
+        }
         if (! $draftOrder) {
             return [
                 'league_id' => $leagueId,

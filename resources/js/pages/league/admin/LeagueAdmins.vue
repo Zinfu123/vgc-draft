@@ -273,9 +273,9 @@ const roleBadgeClass = (team: Team): string => {
                                             <div v-if="isLeagueOwner && roleLabel(team) !== 'Commissioner'" class="flex items-center gap-1.5">
                                                 <Checkbox
                                                     :id="`admin-${team.id}`"
-                                                    :checked="team.admin_flag === 1"
+                                                    :model-value="team.admin_flag === 1"
                                                     :disabled="processingTeamId === team.id"
-                                                    @update:checked="setTeamAdmin(team, $event)"
+                                                    @update:model-value="setTeamAdmin(team, $event === true)"
                                                 />
                                                 <label
                                                     :for="`admin-${team.id}`"
