@@ -7,6 +7,8 @@ Custom commands live in `app/Console/Commands/` and auto-register in Laravel 12 
 | `db:resync-sequences` | Resync auto-increment ID sequences after a DB restore or CSV import with preserved primary keys |
 | `pokemon:ingest-showdown` | Ingest generated Pokémon Showdown CSVs into the slug-native version tables |
 | `league:import-draft-csv` | Bulk import draft/match CSV exports with preserved IDs |
+| `league:import-legacy` | Import the prototype app's completed leagues (teams, pools, rosters, sets, playoffs) as historical leagues, dry run by default |
+| `user:merge-legacy` | Move a legacy-import placeholder coach's teams and titles onto their real account |
 | `league:pokemon-template-import` | Create or update a league Pokémon pool template from CSV |
 | `league:pokemon-template-from-league` | Snapshot a league’s pool into a reusable template |
 | `league:pokemon-template-from-regulation` | Build a regulation’s pool template from its Drafteon board, or from every legal Pokémon with usage/stat-based starting costs |
@@ -91,6 +93,34 @@ Re-running is safe: options you pass overwrite, everything else keeps its curren
 php artisan league:health          # every active league
 php artisan league:health 12 --strict   # exit 1 when league 12 has a warning
 ```
+
+---
+
+## `league:import-legacy`
+
+**Description:** Import completed leagues from the prototype app's database dump as historical leagues with fresh IDs. Writes go through the query builder, so no Discord notifications or broadcasts fire.
+
+**Signature:**
+
+```text
+league:import-legacy
+    {path=database/data/legacy-leagues : Directory with the prototype CSV dump (one headerless CSV per table) and an optional playoffs.json}
+    {--league=* : Prototype league id to import (default 1 and 2)}
+    {--user-map=* : Pin a prototype coach to an existing account as legacyUserId:userId}
+    {--commit : Write to the database; without it the command only prints the plan}
+```
+
+**Behavior:**
+
+- Each coach is matched to an account by email, then by name, Discord username or Showdown username (only when exactly one account matches). Unmatched coaches get a placeholder account with an `@legacy.pillarbois.invalid` email; merge it later with `user:merge-legacy`.
+- Standings (set W-L, victory points) come from the prototype's stored totals, which include forfeits credited by hand; game wins and losses are recomputed from the imported sets.
+- Only final rosters survive in the dump, so draft picks are listed per team, most expensive first.
+- `playoffs.json` holds the brackets, which the prototype did not store. The final's winner becomes the league champion.
+- A league whose name and creation time already exist is skipped, so re-running is safe.
+
+## `user:merge-legacy`
+
+**Description:** Move a placeholder account created by `league:import-legacy` onto a real account (teams, league titles, leagues owned), then delete the placeholder. Dry run unless `--commit` is passed; refuses non-placeholder accounts and accounts that both have a team in the same league.
 
 ---
 

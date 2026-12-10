@@ -1,0 +1,21 @@
+{
+    "1": {
+        "seeds": ["h2obama", "AllSpice~", "Urshifu Picker", "powuh_of_PIE", "Chaplin"],
+        "matches": [
+            {"slot": "r0-0", "round": 0, "team1": {"seed": 4}, "team2": {"seed": 5}, "score": [1, 2]},
+            {"slot": "r1-0", "round": 1, "team1": {"seed": 1}, "team2": {"winner_of": "r0-0"}, "score": [2, 1]},
+            {"slot": "r1-1", "round": 1, "team1": {"seed": 2}, "team2": {"seed": 3}, "score": [2, 0]},
+            {"slot": "r2-0", "round": 2, "team1": {"winner_of": "r1-0"}, "team2": {"winner_of": "r1-1"}, "score": [2, 0]}
+        ]
+    },
+    "2": {
+        "seeds": ["Silver_Dragoon", "Urshifu Picker", "AllSpice~", "Chaplin", "powuh_of_PIE", "Kung"],
+        "matches": [
+            {"slot": "r0-0", "round": 0, "team1": {"seed": 4}, "team2": {"seed": 5}, "score": [2, 0]},
+            {"slot": "r0-1", "round": 0, "team1": {"seed": 3}, "team2": {"seed": 6}, "score": [0, 2]},
+            {"slot": "r1-0", "round": 1, "team1": {"seed": 1}, "team2": {"winner_of": "r0-0"}, "score": [2, 0]},
+            {"slot": "r1-1", "round": 1, "team1": {"seed": 2}, "team2": {"winner_of": "r0-1"}, "score": [2, 1]},
+            {"slot": "r2-0", "round": 2, "team1": {"winner_of": "r1-0"}, "team2": {"winner_of": "r1-1"}, "score": [0, 2]}
+        ]
+    }
+}
