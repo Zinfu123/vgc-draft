@@ -7,6 +7,7 @@ use App\Enums\Playoffs\PlayoffStatus;
 use App\Jobs\EnforceTradeDeadlineJob;
 use App\Models\User;
 use App\Modules\Draft\Models\DraftConfig;
+use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\League;
 use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Pool;
@@ -86,6 +87,7 @@ class CreateEditLeagueAction
             'trade_deadline_at' => ['nullable', 'date'],
             'require_showdown_username' => 'boolean',
             'owner_plays' => 'boolean',
+            'maximum_teams' => ['nullable', 'integer', 'min:'.League::MIN_MAXIMUM_TEAMS, 'max:'.League::MAX_MAXIMUM_TEAMS],
         ]);
 
         $this->assertRegulationMatchesGeneration($request);
@@ -110,6 +112,7 @@ class CreateEditLeagueAction
             'free_trade_window_hours' => $request->integer('free_trade_window_hours', 24),
             'trades_per_team' => $request->filled('trades_per_team') ? $request->integer('trades_per_team') : 4,
             'trade_deadline_at' => $request->input('trade_deadline_at') ? Carbon::parse($request->input('trade_deadline_at')) : null,
+            'maximum_teams' => $request->filled('maximum_teams') ? $request->integer('maximum_teams') : League::DEFAULT_MAXIMUM_TEAMS,
         ]);
 
         $this->scheduleTradeDeadlineJob($league);
@@ -204,10 +207,12 @@ class CreateEditLeagueAction
             'free_trade_window_hours' => ['required', 'integer', 'min:0'],
             'trade_deadline_at' => ['nullable', 'date'],
             'require_showdown_username' => 'boolean',
+            'maximum_teams' => ['nullable', 'integer', 'min:'.League::MIN_MAXIMUM_TEAMS, 'max:'.League::MAX_MAXIMUM_TEAMS],
         ]);
 
         $this->assertRegulationMatchesGeneration($request);
         $league = League::query()->where('id', $request->integer('league_id'))->firstOrFail();
+        $this->applyMaximumTeams($league, $request);
         if ($request->hasFile('logo')) {
             $oldlogo = $league->logo;
             if ($oldlogo !== null) {
@@ -283,6 +288,38 @@ class CreateEditLeagueAction
         }
 
         return $league;
+    }
+
+    /**
+     * Max coaches can only change during Registration and never below the number of coaches already in.
+     * Registration opens or closes to match the new cap.
+     */
+    private function applyMaximumTeams(League $league, Request $request): void
+    {
+        if (! $request->filled('maximum_teams')) {
+            return;
+        }
+
+        $maximumTeams = $request->integer('maximum_teams');
+        if ($maximumTeams === (int) $league->maximum_teams) {
+            return;
+        }
+
+        if ($league->status !== LeagueStatus::Registration) {
+            throw ValidationException::withMessages([
+                'maximum_teams' => 'Max coaches can only be changed while the league is in registration.',
+            ]);
+        }
+
+        $teamCount = Team::query()->where('league_id', $league->id)->count();
+        if ($maximumTeams < $teamCount) {
+            throw ValidationException::withMessages([
+                'maximum_teams' => "{$teamCount} coaches have already joined, so max coaches can't be lower than {$teamCount}.",
+            ]);
+        }
+
+        $league->maximum_teams = $maximumTeams;
+        $league->open = $teamCount < $maximumTeams;
     }
 
     /**
