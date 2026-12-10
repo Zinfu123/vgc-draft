@@ -56,6 +56,13 @@ interface Props {
     playoffs_enabled: boolean;
     free_trade_window_hours: number;
     require_showdown_username: boolean;
+    maximum_teams: number;
+    maximum_teams_min: number;
+    maximum_teams_max: number;
+    /** Coaches already in the league; max coaches can't go below this. */
+    team_count: number;
+    /** Max coaches can only change while the league is in registration. */
+    can_edit_maximum_teams: boolean;
     /** League tabs and commissioner menu data when editing an existing league; null when creating one. */
     leagueShell?: InstanceType<typeof LeagueDetailLayout>['$props'] | null;
 }
@@ -90,6 +97,11 @@ const props = withDefaults(defineProps<Props>(), {
     playoffs_enabled: true,
     free_trade_window_hours: 24,
     require_showdown_username: false,
+    maximum_teams: 10,
+    maximum_teams_min: 2,
+    maximum_teams_max: 64,
+    team_count: 0,
+    can_edit_maximum_teams: true,
 });
 
 function formatDateForInput(value: string | null): string {
@@ -135,6 +147,7 @@ const form = useForm({
     free_trade_window_hours: props.free_trade_window_hours,
     require_showdown_username: props.require_showdown_username,
     owner_plays: true,
+    maximum_teams: props.maximum_teams,
 });
 
 const regulationsForSelectedGeneration = computed(() => props.regulation_options.filter((g) => g.generation === form.pokemon_generation));
@@ -214,6 +227,10 @@ function validateWizardStep(step: number): boolean {
     if (step === 0) {
         if (!form.name?.trim()) {
             localWizardError.value = 'Enter a league name to continue.';
+            return false;
+        }
+        if (!form.maximum_teams || form.maximum_teams < props.maximum_teams_min || form.maximum_teams > props.maximum_teams_max) {
+            localWizardError.value = `Max coaches must be between ${props.maximum_teams_min} and ${props.maximum_teams_max}.`;
             return false;
         }
     }
@@ -385,6 +402,32 @@ const submit = () => {
                                     @input="form.logo = ($event.target as HTMLInputElement)?.files?.[0] || null"
                                 />
                                 <InputError :message="form.errors.logo" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="maximum_teams">Max coaches</Label>
+                                <Input
+                                    id="maximum_teams"
+                                    v-model.number="form.maximum_teams"
+                                    type="number"
+                                    :min="Math.max(props.maximum_teams_min, props.team_count)"
+                                    :max="props.maximum_teams_max"
+                                    step="1"
+                                    :disabled="!props.can_edit_maximum_teams"
+                                />
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    <template v-if="!props.can_edit_maximum_teams">
+                                        Locked once registration ends. {{ props.team_count }} coaches are in this league.
+                                    </template>
+                                    <template v-else-if="isCreateFlow">
+                                        Registration closes automatically when this many coaches have joined. You can change it in league settings
+                                        while the league is in registration.
+                                    </template>
+                                    <template v-else>
+                                        {{ props.team_count }} of {{ props.maximum_teams }} spots filled. Registration closes when the league is full
+                                        and reopens if you raise the limit. It can't go below the number of coaches already in.
+                                    </template>
+                                </p>
+                                <InputError :message="form.errors.maximum_teams" />
                             </div>
                             <fieldset v-if="isCreateFlow" class="grid gap-2">
                                 <legend class="mb-2 text-sm font-medium">Your role</legend>
@@ -781,6 +824,7 @@ const submit = () => {
                                                 : 'You run the league without a team.'
                                         }}
                                     </li>
+                                    <li>Up to {{ form.maximum_teams }} coaches.</li>
                                     <li>Draft on {{ form.draft_date }}, season starts {{ form.set_start_date }}, {{ frequencyLabel }}</li>
                                     <li>Gen {{ form.pokemon_generation }} — {{ selectedGameLabel }}</li>
                                     <li>

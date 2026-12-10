@@ -16,6 +16,13 @@ class League extends Model
 {
     use LogsActivity, Notifiable;
 
+    /** Default cap on coaches (teams) when a league is created. */
+    public const DEFAULT_MAXIMUM_TEAMS = 10;
+
+    public const MIN_MAXIMUM_TEAMS = 2;
+
+    public const MAX_MAXIMUM_TEAMS = 64;
+
     protected $table = 'leagues';
 
     protected $fillable = [

@@ -132,6 +132,11 @@ class LeagueOperationsService implements LeagueOperations
             'playoff_bracket_size_options' => PlayoffBracketService::allowedBracketSizes(),
             'playoffs_enabled' => (bool) ($league?->playoffs_enabled ?? true),
             'free_trade_window_hours' => $league?->free_trade_window_hours ?? 24,
+            'maximum_teams' => $league?->maximum_teams ?? League::DEFAULT_MAXIMUM_TEAMS,
+            'maximum_teams_min' => League::MIN_MAXIMUM_TEAMS,
+            'maximum_teams_max' => League::MAX_MAXIMUM_TEAMS,
+            'team_count' => $league !== null ? Team::query()->where('league_id', $league->id)->count() : 0,
+            'can_edit_maximum_teams' => $league === null || $league->status === LeagueStatus::Registration,
             'leagueShell' => $request->command === 'edit' && $league !== null
                 ? ($this->leagueDetailLayoutDataAction)(League::query()->findOrFail($league->id))
                 : null,
