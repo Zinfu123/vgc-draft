@@ -47,6 +47,7 @@ export type AppPageProps<T extends Record<string, unknown> = Record<string, unkn
     sidebarOpen: boolean;
     awsUrl?: string | null;
     notifications?: NotificationCounts | null;
+    devTools?: { isTestUser: boolean } | null;
     flash?: {
         success?: string | null;
     };

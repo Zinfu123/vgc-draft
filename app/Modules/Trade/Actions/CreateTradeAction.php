@@ -11,6 +11,7 @@ use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Teams\Models\Team;
 use App\Modules\Trade\Models\Trade;
 use App\Modules\Trade\Models\TradePokemon;
+use App\Modules\Trade\Support\RosterPointCap;
 use App\Notifications\TradeRequestNotification;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -70,6 +71,8 @@ class CreateTradeAction
 
         $this->validateMinimumRoster($requestingTeam, $request->league_id, count($offeredIds), count($requestedIds));
         $this->validateMinimumRoster($targetTeam, $request->league_id, count($requestedIds), count($offeredIds));
+        RosterPointCap::assertWithinCap($requestingTeam, (int) $request->league_id, $offeredIds, $requestedIds, 'requested_pokemon_ids');
+        RosterPointCap::assertWithinCap($targetTeam, (int) $request->league_id, $requestedIds, $offeredIds, 'requested_pokemon_ids');
 
         $trade = Trade::create([
             'league_id' => $request->league_id,
@@ -197,6 +200,13 @@ class CreateTradeAction
         if ($afterTrade < $minimumDrafts) {
             throw ValidationException::withMessages([
                 'offered_pokemon_ids' => "This trade would leave a team below the minimum roster size of {$minimumDrafts} Pokémon.",
+            ]);
+        }
+
+        $maximumDrafts = $draftConfig?->maximum_drafts;
+        if ($maximumDrafts !== null && $afterTrade > $maximumDrafts && $afterTrade > $currentCount) {
+            throw ValidationException::withMessages([
+                'offered_pokemon_ids' => "This trade would put a team over the maximum roster size of {$maximumDrafts} Pokémon.",
             ]);
         }
     }

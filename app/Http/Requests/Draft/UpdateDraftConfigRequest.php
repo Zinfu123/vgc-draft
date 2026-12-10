@@ -35,6 +35,7 @@ class UpdateDraftConfigRequest extends FormRequest
             'draft_start_at' => ['nullable', 'date'],
             'draft_points' => ['required', 'integer', 'min:1'],
             'minimum_drafts' => ['required', 'integer', 'min:0'],
+            'maximum_drafts' => ['nullable', 'integer', 'min:1', 'gte:minimum_drafts'],
             'ban_enabled' => ['boolean'],
             'bans_per_user' => ['required_if:ban_enabled,true', 'nullable', 'integer', 'min:1'],
             'minimum_cost_to_ban' => ['required_if:ban_enabled,true', 'nullable', 'integer', 'min:0'],

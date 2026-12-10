@@ -55,8 +55,12 @@ function openCounterDialog(): void {
     counterOpen.value = true;
 }
 
+/**
+ * The datetime-local inputs hold wall-clock time with no zone. Send them as UTC ISO strings so the
+ * server does not read 8:00 PM Eastern as 8:00 PM UTC.
+ */
 function filledTimes(times: string[]): string[] {
-    return times.filter((time) => time !== '');
+    return times.filter((time) => time !== '').map((time) => new Date(time).toISOString());
 }
 
 /** First validation error for the times list, whichever key Laravel used. */

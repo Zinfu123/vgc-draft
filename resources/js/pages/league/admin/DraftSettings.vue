@@ -32,6 +32,7 @@ interface DraftConfigPayload {
     draft_start_at: string | null;
     draft_points: number;
     minimum_drafts: number;
+    maximum_drafts: number | null;
     ban_enabled: boolean;
     bans_per_user: number | null;
     minimum_cost_to_ban: number | null;
@@ -114,6 +115,7 @@ const configForm = useForm({
     draft_start_at: toDatetimeLocalValue(props.draftConfig.draft_start_at),
     draft_points: props.draftConfig.draft_points,
     minimum_drafts: props.draftConfig.minimum_drafts,
+    maximum_drafts: props.draftConfig.maximum_drafts as number | null,
     ban_enabled: Boolean(props.draftConfig.ban_enabled),
     bans_per_user: props.draftConfig.bans_per_user ?? 1,
     minimum_cost_to_ban: props.draftConfig.minimum_cost_to_ban ?? 0,
@@ -164,6 +166,7 @@ watch(
         configForm.draft_start_at = toDatetimeLocalValue(c.draft_start_at);
         configForm.draft_points = c.draft_points;
         configForm.minimum_drafts = c.minimum_drafts;
+        configForm.maximum_drafts = c.maximum_drafts;
         configForm.ban_enabled = Boolean(c.ban_enabled);
         configForm.bans_per_user = c.bans_per_user ?? 1;
         configForm.minimum_cost_to_ban = c.minimum_cost_to_ban ?? 0;
@@ -248,6 +251,11 @@ const confirmStartDraft = () => {
                         <Label for="minimum_drafts">Minimum drafts (per team)</Label>
                         <Input id="minimum_drafts" v-model.number="configForm.minimum_drafts" type="number" min="0" />
                         <p v-if="configForm.errors.minimum_drafts" class="text-sm text-destructive">{{ configForm.errors.minimum_drafts }}</p>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <Label for="maximum_drafts">Maximum drafts (per team, optional)</Label>
+                        <Input id="maximum_drafts" v-model.number="configForm.maximum_drafts" type="number" min="1" placeholder="No cap" />
+                        <p v-if="configForm.errors.maximum_drafts" class="text-sm text-destructive">{{ configForm.errors.maximum_drafts }}</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <input id="ban_enabled" v-model="configForm.ban_enabled" type="checkbox" class="size-4 rounded border-input accent-primary" />

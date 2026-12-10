@@ -206,7 +206,7 @@ const handleFreeTradeWindowSubmit = () => {
                 <div class="border-b border-border pb-3">
                     <h2 class="text-xl font-semibold">Free Trade Window</h2>
                     <p class="mt-0.5 text-sm text-muted-foreground">
-                        Hours after the draft ends during which teams can trade freely (no trade-slot or cost-balance restrictions). Set to 0 to disable.
+                        Hours from the start of the regular season during which trades don't use trade slots (also true between the draft and the season start). The league point limit always applies. Set to 0 to disable.
                     </p>
                 </div>
 

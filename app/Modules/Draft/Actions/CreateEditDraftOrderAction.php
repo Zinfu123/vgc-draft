@@ -5,12 +5,14 @@ namespace App\Modules\Draft\Actions;
 use App\Events\EndDraftEvent;
 use App\Modules\Draft\Models\BanOrder;
 use App\Modules\Draft\Models\Draft;
+use App\Modules\Draft\Models\DraftConfig;
 use App\Modules\Draft\Models\DraftOrder;
 use App\Modules\League\Enums\LeagueStagingStatus;
 use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\League;
 use App\Modules\Teams\Models\Team;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 class CreateEditDraftOrderAction
 {
@@ -22,7 +24,7 @@ class CreateEditDraftOrderAction
             return;
         }
 
-        $AvailableTeamsCount = Team::where('league_id', $data['league_id'])->where('draft_points', '>', 0)->count();
+        $AvailableTeamsCount = $this->teamsStillDrafting((int) $data['league_id'])->count();
         $shouldFinalize = $AvailableTeamsCount === 0;
 
         if ($shouldFinalize) {
@@ -60,7 +62,9 @@ class CreateEditDraftOrderAction
         } else {
             $draft = Draft::where('league_id', $data['league_id'])->first();
             $roundnumber = $draft->round_number;
-            $teams = ($roundnumber % 2 == 0) ? Team::where('league_id', $data['league_id'])->where('draft_points', '>', 0)->orderBy('pick_position', 'desc')->get() : Team::where('league_id', $data['league_id'])->where('draft_points', '>', 0)->orderBy('pick_position', 'asc')->get();
+            $teams = $this->teamsStillDrafting((int) $data['league_id'])
+                ->orderBy('pick_position', ($roundnumber % 2 == 0) ? 'desc' : 'asc')
+                ->get();
             $i = 1;
             foreach ($teams as $team) {
                 DraftOrder::create([
@@ -78,6 +82,24 @@ class CreateEditDraftOrderAction
             $lastPick->is_last_pick = 1;
             $lastPick->save();
         }
+    }
+
+    /**
+     * Teams that can still pick: points left and, when the league caps rosters, below the maximum.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Team>
+     */
+    private function teamsStillDrafting(int $leagueId): Builder
+    {
+        $maximumDrafts = DraftConfig::query()->where('league_id', $leagueId)->value('maximum_drafts');
+
+        return Team::query()
+            ->where('league_id', $leagueId)
+            ->where('draft_points', '>', 0)
+            ->when($maximumDrafts !== null, fn (Builder $query) => $query->whereRaw(
+                '(select count(*) from draft_picks where draft_picks.team_id = teams.id and draft_picks.league_id = teams.league_id) < ?',
+                [(int) $maximumDrafts]
+            ));
     }
 
     private function adjustSetStartDateIfNeeded(int $leagueId): void

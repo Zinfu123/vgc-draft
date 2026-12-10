@@ -34,6 +34,10 @@ interface Props {
     round_count: number | null;
     draft_points: number;
     minimum_drafts: number;
+    maximum_drafts: number | null;
+    best_of: number;
+    best_of_options: number[];
+    trades_per_team: number;
     ban_enabled: boolean;
     bans_per_user: number | null;
     minimum_cost_to_ban: number | null;
@@ -52,6 +56,13 @@ interface Props {
     playoffs_enabled: boolean;
     free_trade_window_hours: number;
     require_showdown_username: boolean;
+    maximum_teams: number;
+    maximum_teams_min: number;
+    maximum_teams_max: number;
+    /** Coaches already in the league; max coaches can't go below this. */
+    team_count: number;
+    /** Max coaches can only change while the league is in registration. */
+    can_edit_maximum_teams: boolean;
     /** League tabs and commissioner menu data when editing an existing league; null when creating one. */
     leagueShell?: InstanceType<typeof LeagueDetailLayout>['$props'] | null;
 }
@@ -65,6 +76,10 @@ const props = withDefaults(defineProps<Props>(), {
     round_count: null,
     draft_points: 110,
     minimum_drafts: 10,
+    maximum_drafts: null,
+    best_of: 3,
+    best_of_options: () => [1, 3],
+    trades_per_team: 4,
     ban_enabled: false,
     bans_per_user: null,
     minimum_cost_to_ban: null,
@@ -82,6 +97,11 @@ const props = withDefaults(defineProps<Props>(), {
     playoffs_enabled: true,
     free_trade_window_hours: 24,
     require_showdown_username: false,
+    maximum_teams: 10,
+    maximum_teams_min: 2,
+    maximum_teams_max: 64,
+    team_count: 0,
+    can_edit_maximum_teams: true,
 });
 
 function formatDateForInput(value: string | null): string {
@@ -108,6 +128,9 @@ const form = useForm({
     round_count: props.round_count,
     draft_points: props.draft_points,
     minimum_drafts: props.minimum_drafts,
+    maximum_drafts: props.maximum_drafts as number | null,
+    best_of: props.best_of,
+    trades_per_team: props.trades_per_team,
     ban_enabled: props.ban_enabled,
     bans_per_user: props.bans_per_user,
     minimum_cost_to_ban: props.minimum_cost_to_ban,
@@ -124,6 +147,7 @@ const form = useForm({
     free_trade_window_hours: props.free_trade_window_hours,
     require_showdown_username: props.require_showdown_username,
     owner_plays: true,
+    maximum_teams: props.maximum_teams,
 });
 
 const regulationsForSelectedGeneration = computed(() => props.regulation_options.filter((g) => g.generation === form.pokemon_generation));
@@ -203,6 +227,10 @@ function validateWizardStep(step: number): boolean {
     if (step === 0) {
         if (!form.name?.trim()) {
             localWizardError.value = 'Enter a league name to continue.';
+            return false;
+        }
+        if (!form.maximum_teams || form.maximum_teams < props.maximum_teams_min || form.maximum_teams > props.maximum_teams_max) {
+            localWizardError.value = `Max coaches must be between ${props.maximum_teams_min} and ${props.maximum_teams_max}.`;
             return false;
         }
     }
@@ -375,6 +403,32 @@ const submit = () => {
                                 />
                                 <InputError :message="form.errors.logo" />
                             </div>
+                            <div class="grid gap-2">
+                                <Label for="maximum_teams">Max coaches</Label>
+                                <Input
+                                    id="maximum_teams"
+                                    v-model.number="form.maximum_teams"
+                                    type="number"
+                                    :min="Math.max(props.maximum_teams_min, props.team_count)"
+                                    :max="props.maximum_teams_max"
+                                    step="1"
+                                    :disabled="!props.can_edit_maximum_teams"
+                                />
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    <template v-if="!props.can_edit_maximum_teams">
+                                        Locked once registration ends. {{ props.team_count }} coaches are in this league.
+                                    </template>
+                                    <template v-else-if="isCreateFlow">
+                                        Registration closes automatically when this many coaches have joined. You can change it in league settings
+                                        while the league is in registration.
+                                    </template>
+                                    <template v-else>
+                                        {{ props.team_count }} of {{ props.maximum_teams }} spots filled. Registration closes when the league is full
+                                        and reopens if you raise the limit. It can't go below the number of coaches already in.
+                                    </template>
+                                </p>
+                                <InputError :message="form.errors.maximum_teams" />
+                            </div>
                             <fieldset v-if="isCreateFlow" class="grid gap-2">
                                 <legend class="mb-2 text-sm font-medium">Your role</legend>
                                 <label class="flex cursor-pointer items-start gap-3 rounded-md border p-3 dark:border-neutral-800">
@@ -510,6 +564,20 @@ const submit = () => {
                                 <InputError :message="form.errors.minimum_drafts" />
                             </div>
                             <div class="grid gap-2">
+                                <Label for="maximum_drafts">Maximum Pokémon per team (optional)</Label>
+                                <Input
+                                    id="maximum_drafts"
+                                    v-model.number="form.maximum_drafts"
+                                    type="number"
+                                    :min="Math.max(1, form.minimum_drafts || 1)"
+                                />
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    A coach who reaches this many Pokémon stops picking, and trades can't push a roster past it. Leave empty for no
+                                    cap.
+                                </p>
+                                <InputError :message="form.errors.maximum_drafts" />
+                            </div>
+                            <div class="grid gap-2">
                                 <div class="flex items-center gap-2">
                                     <input
                                         id="ban_enabled"
@@ -572,6 +640,20 @@ const submit = () => {
                                     <Label for="enforce_round_count">Cap the regular season at a set number of rounds</Label>
                                 </div>
                                 <InputError :message="form.errors.enforce_round_count" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="best_of">Games per set</Label>
+                                <select
+                                    id="best_of"
+                                    v-model.number="form.best_of"
+                                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    <option v-for="n in best_of_options" :key="n" :value="n">Best of {{ n }}</option>
+                                </select>
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    Used for regular season and playoff sets. Scores, replay auto-complete and standings follow it.
+                                </p>
+                                <InputError :message="form.errors.best_of" />
                             </div>
                             <div v-if="form.enforce_round_count" class="grid gap-2">
                                 <Label for="round_count">Rounds to play before playoffs</Label>
@@ -647,10 +729,21 @@ const submit = () => {
                             </template>
 
                             <div class="grid gap-2">
-                                <Label for="free_trade_window_hours">Free trade window after draft (hours)</Label>
+                                <Label for="trades_per_team">Trades per coach</Label>
+                                <Input id="trades_per_team" v-model.number="form.trades_per_team" type="number" min="0" max="99" step="1" />
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    Each Pokémon a coach receives uses one trade. Trades in the free trade window don't count. Changing this later
+                                    moves every coach's remaining trades by the same amount.
+                                </p>
+                                <InputError :message="form.errors.trades_per_team" />
+                            </div>
+
+                            <div class="grid gap-2">
+                                <Label for="free_trade_window_hours">Free trade window (hours)</Label>
                                 <Input id="free_trade_window_hours" v-model.number="form.free_trade_window_hours" type="number" min="0" step="1" />
                                 <p class="text-xs text-muted-foreground dark:text-neutral-500">
-                                    After the draft ends, trades are free for this many hours before normal trade rules apply. Set to 0 to disable.
+                                    Trades are free for this many hours from the start of the regular season (and between the draft and the season
+                                    start). Set to 0 to disable.
                                 </p>
                                 <InputError :message="form.errors.free_trade_window_hours" />
                             </div>
@@ -731,10 +824,12 @@ const submit = () => {
                                                 : 'You run the league without a team.'
                                         }}
                                     </li>
+                                    <li>Up to {{ form.maximum_teams }} coaches.</li>
                                     <li>Draft on {{ form.draft_date }}, season starts {{ form.set_start_date }}, {{ frequencyLabel }}</li>
                                     <li>Gen {{ form.pokemon_generation }} — {{ selectedGameLabel }}</li>
                                     <li>
-                                        {{ form.draft_points }} draft points, at least {{ form.minimum_drafts }} Pokémon per team<span
+                                        {{ form.draft_points }} draft points, at least {{ form.minimum_drafts
+                                        }}<span v-if="form.maximum_drafts"> and at most {{ form.maximum_drafts }}</span> Pokémon per team<span
                                             v-if="form.ban_enabled"
                                             >, bans on</span
                                         ><span v-else>, no bans</span>
@@ -752,6 +847,7 @@ const submit = () => {
                                         </span>
                                         <span v-else>No playoffs — commissioner finalizes league from standings.</span>
                                     </li>
+                                    <li>Sets are best of {{ form.best_of }}. {{ form.trades_per_team }} trades per coach.</li>
                                     <li>
                                         Free trade window:
                                         {{ form.free_trade_window_hours > 0 ? `${form.free_trade_window_hours} hours after draft` : 'disabled' }}.

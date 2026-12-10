@@ -35,6 +35,7 @@ class Team extends Model
         'pick_position',
         'pick_position_locked',
         'trades',
+        'rules_version_accepted',
         'draft_points',
         'victory_points',
         'admin_flag',

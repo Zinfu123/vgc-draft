@@ -21,6 +21,8 @@ interface props {
     command: string;
     user_team: UserTeam | null;
     initialOpen?: boolean;
+    /** Newest published rules version for the league; when set, joining needs the rules box ticked. */
+    rulesVersion?: number | null;
 }
 
 const props = defineProps<props>();
@@ -51,6 +53,7 @@ const form = useForm({
     logo: null as File | null,
     command: props.command,
     showdown_username: initialShowdownUsername(),
+    accepted_rules: false,
 });
 
 watch(
@@ -145,7 +148,7 @@ const submit = () => {
                                     maxlength="18"
                                 />
                                 <InputError :message="form.errors.showdown_username" />
-                                <p class="text-muted-foreground text-xs">
+                                <p class="text-xs text-muted-foreground">
                                     Pre-filled from your
                                     <span class="text-foreground">Profile</span>
                                     when set. Use this field for a team-only name, or add it in Profile instead.
@@ -164,6 +167,24 @@ const submit = () => {
                                 accept="image/*"
                             />
                             <InputError :message="form.errors.logo" />
+                            <div v-if="command === 'create' && rulesVersion" class="grid gap-1">
+                                <div class="flex items-start gap-2">
+                                    <input
+                                        id="team-accept-rules"
+                                        v-model="form.accepted_rules"
+                                        type="checkbox"
+                                        class="mt-0.5 size-4 rounded border-input accent-primary"
+                                    />
+                                    <Label for="team-accept-rules" class="leading-snug font-normal">
+                                        I've read the
+                                        <a :href="route('leagues.rules', { league: league_id })" target="_blank" class="underline underline-offset-2"
+                                            >league rules</a
+                                        >
+                                        and can play my sets on time.
+                                    </Label>
+                                </div>
+                                <InputError :message="form.errors.accepted_rules" />
+                            </div>
                         </div>
                         <Button type="submit" class="w-1/3" variant="outline">{{ command === 'create' ? 'Create' : 'Save' }}</Button>
                     </form>

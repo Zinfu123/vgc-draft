@@ -51,6 +51,7 @@ it('creates a default pool when a league is created', function () {
     $pool = Pool::where('league_id', $league->id)->first();
     expect($pool)->not->toBeNull();
     expect($pool->match_config_id)->toBe($league->matchConfig->id);
+    expect($pool->name)->toBe('Pool 1');
 
     expect($league->playoff)->not->toBeNull();
     expect($league->playoff->format)->toBe(PlayoffFormat::SingleElimination);

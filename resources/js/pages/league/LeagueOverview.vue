@@ -86,7 +86,9 @@ function formatDate(dateStr: string | null | undefined): string | null {
         return null;
     }
 
-    const date = new Date(dateStr);
+    // Calendar dates (YYYY-MM-DD, or a date cast to midnight UTC) are read as local dates so they don't shift a day west of UTC.
+    const calendarDate = /^(\d{4})-(\d{2})-(\d{2})(?:$|T00:00:00)/.exec(dateStr);
+    const date = calendarDate ? new Date(Number(calendarDate[1]), Number(calendarDate[2]) - 1, Number(calendarDate[3])) : new Date(dateStr);
 
     return Number.isNaN(date.getTime()) ? dateStr : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
@@ -111,8 +113,10 @@ const phaseCard = computed<PhaseCard | null>(() => {
                 title: 'Registration is open',
                 body: props.userTeamId
                     ? `You're in. The draft is ${draftDate ? `on ${draftDate}` : 'still to be scheduled'}.`
-                    : `Join with the button above to take part. The draft is ${draftDate ? `on ${draftDate}` : 'still to be scheduled'}.`,
-                action: { label: 'See the Pokémon pool', href: route('leagues.pokemon', { league: leagueId }) },
+                    : `Read the rules, then join with the button above. The draft is ${draftDate ? `on ${draftDate}` : 'still to be scheduled'}.`,
+                action: props.userTeamId
+                    ? { label: 'See the Pokémon pool', href: route('leagues.pokemon', { league: leagueId }) }
+                    : { label: 'Read the league rules', href: route('leagues.rules', { league: leagueId }) },
             };
         case STATUS.Staging:
             return {

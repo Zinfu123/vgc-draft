@@ -131,3 +131,137 @@ it('reports an error when starting regular season manually before the draft is c
 
     expect($league->fresh()->status)->toBe(LeagueStatus::Staging);
 });
+
+it('opens the free trade window for the first day of the regular season', function () {
+    Carbon::setTestNow('2026-05-25 08:00:00');
+
+    [$league] = makeStagingLeagueForSeasonStart('2026-05-25');
+    $league->update(['free_trade_window_hours' => 24]);
+    DraftConfig::query()->where('league_id', $league->id)->update(['draft_ended_at' => now()->subDays(3)]);
+
+    $this->artisan('leagues:start-scheduled-regular-season')->assertSuccessful();
+
+    $league = $league->fresh();
+
+    expect($league->status)->toBe(LeagueStatus::RegularSeason)
+        ->and($league->regular_season_started_at->toDateTimeString())->toBe('2026-05-25 08:00:00')
+        ->and($league->isFreeTradeWindowActive())->toBeTrue()
+        ->and($league->freeTradeWindowEndsAt()->toDateTimeString())->toBe('2026-05-26 08:00:00');
+
+    Carbon::setTestNow('2026-05-26 07:59:00');
+    expect($league->isFreeTradeWindowActive())->toBeTrue();
+
+    Carbon::setTestNow('2026-05-26 08:00:00');
+    expect($league->isFreeTradeWindowActive())->toBeFalse();
+
+    Carbon::setTestNow();
+});
+
+it('has no free trade window in the regular season when the window is set to zero hours', function () {
+    Carbon::setTestNow('2026-05-25 08:00:00');
+
+    [$league] = makeStagingLeagueForSeasonStart('2026-05-25');
+    $league->update(['free_trade_window_hours' => 0]);
+
+    $this->artisan('leagues:start-scheduled-regular-season')->assertSuccessful();
+
+    $league = $league->fresh();
+
+    expect($league->status)->toBe(LeagueStatus::RegularSeason)
+        ->and($league->isFreeTradeWindowActive())->toBeFalse()
+        ->and($league->freeTradeWindowEndsAt())->toBeNull();
+
+    Carbon::setTestNow();
+});
+
+it('creates the regular season sets when the season starts', function () {
+    Carbon::setTestNow('2026-05-25 08:00:00');
+
+    [$league] = makeStagingLeagueForSeasonStart('2026-05-25');
+
+    $matchConfig = \App\Modules\Matches\Models\MatchConfig::create([
+        'league_id' => $league->id,
+        'number_of_pools' => 1,
+        'enforce_round_count' => false,
+    ]);
+    $pool = \App\Modules\Matches\Models\Pool::create([
+        'league_id' => $league->id,
+        'match_config_id' => $matchConfig->id,
+        'name' => 'Pool 1',
+    ]);
+
+    foreach (range(0, 3) as $seed) {
+        \App\Modules\Teams\Models\Team::create([
+            'league_id' => $league->id,
+            'user_id' => User::factory()->create()->id,
+            'name' => "Team {$seed}",
+            'pick_position' => $seed + 1,
+            'draft_points' => 0,
+            'seed' => $seed,
+        ]);
+    }
+
+    // A team that somehow has no pool still gets a schedule.
+    \App\Modules\Teams\Models\Team::query()->where('league_id', $league->id)->where('seed', 3)->update(['pool_id' => null]);
+
+    $this->artisan('leagues:start-scheduled-regular-season')->assertSuccessful();
+
+    $sets = \App\Modules\Matches\Models\Set::query()->where('league_id', $league->id)->get();
+
+    // Four teams play a round robin: 3 rounds of 2 sets.
+    expect($league->fresh()->status)->toBe(LeagueStatus::RegularSeason)
+        ->and($sets)->toHaveCount(6)
+        ->and($sets->pluck('round')->unique()->sort()->values()->all())->toBe([1, 2, 3])
+        ->and($sets->pluck('pool_id')->unique()->all())->toBe([$pool->id]);
+
+    Carbon::setTestNow();
+});
+
+it('does not create sets twice when the league already has them', function () {
+    Carbon::setTestNow('2026-05-25 08:00:00');
+
+    [$league] = makeStagingLeagueForSeasonStart('2026-05-25');
+
+    $matchConfig = \App\Modules\Matches\Models\MatchConfig::create([
+        'league_id' => $league->id,
+        'number_of_pools' => 1,
+        'enforce_round_count' => false,
+    ]);
+    $pool = \App\Modules\Matches\Models\Pool::create([
+        'league_id' => $league->id,
+        'match_config_id' => $matchConfig->id,
+        'name' => 'Pool 1',
+    ]);
+
+    $teams = collect(range(0, 1))->map(fn (int $seed) => \App\Modules\Teams\Models\Team::create([
+        'league_id' => $league->id,
+        'user_id' => User::factory()->create()->id,
+        'name' => "Team {$seed}",
+        'pick_position' => $seed + 1,
+        'draft_points' => 0,
+        'seed' => $seed,
+    ]));
+
+    \App\Modules\Matches\Models\Set::create([
+        'league_id' => $league->id,
+        'pool_id' => $pool->id,
+        'round' => 1,
+        'team1_id' => $teams[0]->id,
+        'team2_id' => $teams[1]->id,
+        'status' => 1,
+    ]);
+
+    $this->artisan('leagues:start-scheduled-regular-season')->assertSuccessful();
+
+    expect(\App\Modules\Matches\Models\Set::query()->where('league_id', $league->id)->count())->toBe(1);
+
+    $owner = User::query()->findOrFail($league->league_owner);
+
+    $this->actingAs($owner)
+        ->post(route('sets.create', ['league' => $league->id]), ['league_id' => $league->id])
+        ->assertSessionHasErrors('sets');
+
+    expect(\App\Modules\Matches\Models\Set::query()->where('league_id', $league->id)->count())->toBe(1);
+
+    Carbon::setTestNow();
+});

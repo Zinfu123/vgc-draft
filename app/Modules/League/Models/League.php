@@ -16,6 +16,13 @@ class League extends Model
 {
     use LogsActivity, Notifiable;
 
+    /** Default cap on coaches (teams) when a league is created. */
+    public const DEFAULT_MAXIMUM_TEAMS = 10;
+
+    public const MIN_MAXIMUM_TEAMS = 2;
+
+    public const MAX_MAXIMUM_TEAMS = 64;
+
     protected $table = 'leagues';
 
     protected $fillable = [
@@ -23,8 +30,10 @@ class League extends Model
         'status',
         'staging_sub_status',
         'free_trade_window_hours',
+        'trades_per_team',
         'playoffs_enabled',
         'trade_deadline_at',
+        'regular_season_started_at',
         'winner',
         'set_frequency',
         'logo',
@@ -71,7 +80,9 @@ class League extends Model
             'require_showdown_username' => 'boolean',
             'playoffs_enabled' => 'boolean',
             'free_trade_window_hours' => 'integer',
+            'trades_per_team' => 'integer',
             'trade_deadline_at' => 'datetime',
+            'regular_season_started_at' => 'datetime',
             'status' => LeagueStatus::class,
             'staging_sub_status' => LeagueStagingStatus::class,
         ];
@@ -128,48 +139,45 @@ class League extends Model
 
     /**
      * Whether the free trade window is currently open.
-     * Requires the league to be in Staging with FreeTradeWindow sub-status,
-     * and the window to not have expired yet.
+     * The window runs for free_trade_window_hours from the first day of the regular season.
+     * Leagues still in Staging after the draft also trade freely from the end of the draft.
      */
     public function isFreeTradeWindowActive(): bool
     {
-        if ($this->status !== LeagueStatus::Staging) {
-            return false;
-        }
+        $endsAt = $this->freeTradeWindowEndsAt();
 
-        if ($this->staging_sub_status !== LeagueStagingStatus::FreeTradeWindow) {
-            return false;
-        }
-
-        $draftEndedAt = $this->draftConfig?->draft_ended_at;
-
-        if ($draftEndedAt === null) {
-            return false;
-        }
-
-        return Carbon::now()->lt($draftEndedAt->copy()->addHours($this->free_trade_window_hours));
+        return $endsAt !== null && Carbon::now()->lt($endsAt);
     }
 
     /**
-     * When the post-draft free trade window closes, or null if not applicable.
+     * When the free trade window closes, or null if not applicable.
      */
     public function freeTradeWindowEndsAt(): ?Carbon
     {
-        if ($this->status !== LeagueStatus::Staging) {
+        if ($this->free_trade_window_hours <= 0) {
             return null;
         }
 
-        if ($this->staging_sub_status !== LeagueStagingStatus::FreeTradeWindow) {
-            return null;
+        $opensAt = $this->freeTradeWindowOpensAt();
+
+        return $opensAt?->copy()->addHours($this->free_trade_window_hours);
+    }
+
+    /**
+     * When the free trade window opened: the start of the regular season, or the end of the
+     * draft while the league is still waiting in Staging for its season start date.
+     */
+    private function freeTradeWindowOpensAt(): ?Carbon
+    {
+        if ($this->status === LeagueStatus::RegularSeason) {
+            return $this->regular_season_started_at;
         }
 
-        $draftEndedAt = $this->draftConfig?->draft_ended_at;
-
-        if ($draftEndedAt === null || $this->free_trade_window_hours <= 0) {
-            return null;
+        if ($this->status === LeagueStatus::Staging && $this->staging_sub_status === LeagueStagingStatus::FreeTradeWindow) {
+            return $this->draftConfig?->draft_ended_at;
         }
 
-        return $draftEndedAt->copy()->addHours($this->free_trade_window_hours);
+        return null;
     }
 
     public function teams(): \Illuminate\Database\Eloquent\Relations\HasMany
