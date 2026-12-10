@@ -27,7 +27,6 @@ const props = defineProps<{
     my_team_name?: string | null;
     matches: MatchRow[];
     speed_stat_system: SpeedStatSystem;
-    regulation_slug?: string | null;
     leagueShell?: InstanceType<typeof LeagueDetailLayout>['$props'] | null;
 }>();
 
@@ -193,7 +192,6 @@ const selectClass = 'h-10 w-full rounded-md border border-input bg-background px
                             :key="m.set.id"
                             :row="m"
                             :speed-stat-system="speed_stat_system"
-                            :regulation-slug="regulation_slug ?? null"
                             @dirty="(d) => onDirty(m.set.id, d)"
                         />
                     </div>

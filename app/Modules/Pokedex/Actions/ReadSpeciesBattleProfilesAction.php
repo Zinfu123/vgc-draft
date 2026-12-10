@@ -46,7 +46,7 @@ class ReadSpeciesBattleProfilesAction
 
     /**
      * @param  list<int>  $pokedexIds
-     * @return array<int, array{base_speed: int|null, showdown_id: string|null, support: list<string>}>
+     * @return array<int, array{base_speed: int|null, support: list<string>}>
      */
     public function __invoke(array $pokedexIds, ?VersionGroup $versionGroup): array
     {
@@ -55,11 +55,10 @@ class ReadSpeciesBattleProfilesAction
             return [];
         }
 
-        $versionData = PokemonVersionData::query()
+        $speeds = PokemonVersionData::query()
             ->where('version_group_id', $versionGroup->id)
             ->whereIn('pokedex_id', $pokedexIds)
-            ->get(['pokedex_id', 'spe', 'showdown_species_id'])
-            ->keyBy('pokedex_id');
+            ->pluck('spe', 'pokedex_id');
 
         $moveTagBySlug = self::tagsBySlug(self::SUPPORT_MOVES);
         $abilityTagBySlug = self::tagsBySlug(self::SUPPORT_ABILITIES);
@@ -90,11 +89,10 @@ class ReadSpeciesBattleProfilesAction
         $profiles = [];
         foreach ($pokedexIds as $pokedexId) {
             $speciesTags = $tags[$pokedexId] ?? [];
-            $data = $versionData->get($pokedexId);
+            $speed = $speeds->get($pokedexId);
 
             $profiles[$pokedexId] = [
-                'base_speed' => $data !== null ? (int) $data->spe : null,
-                'showdown_id' => $data?->showdown_species_id,
+                'base_speed' => $speed !== null ? (int) $speed : null,
                 'support' => array_values(array_filter($order, fn (string $tag): bool => isset($speciesTags[$tag]))),
             ];
         }

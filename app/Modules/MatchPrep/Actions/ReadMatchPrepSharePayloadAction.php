@@ -106,7 +106,6 @@ class ReadMatchPrepSharePayloadAction
             ],
             'league_name' => $set->league?->name ?? '',
             'speed_stat_system' => SpeedStatSystem::forLeague($set->league),
-            'regulation_slug' => $set->league?->regulationSlug(),
         ];
     }
 }

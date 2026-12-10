@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import TypeChip from '@/components/coverage/TypeChip.vue';
 import TeamLogo from '@/components/league/TeamLogo.vue';
-import MatchPrepDamageCalc from '@/components/match-prep/MatchPrepDamageCalc.vue';
 import MatchPrepSpeedTiers from '@/components/match-prep/MatchPrepSpeedTiers.vue';
 import MatchPrepSupportGrid from '@/components/match-prep/MatchPrepSupportGrid.vue';
 import {
@@ -29,7 +28,6 @@ export type { DraftMon, MatchPrepCalcPayload, MatchPrepNotePayload, MatchRow };
 const props = defineProps<{
     row: MatchRow;
     speedStatSystem: SpeedStatSystem;
-    regulationSlug?: string | null;
 }>();
 
 const emit = defineEmits<{ dirty: [isDirty: boolean] }>();
@@ -136,23 +134,6 @@ const notesKey = computed(() => `plan_${activePlan.value}_notes` as PlanNotesKey
 
 function addCalc(): void {
     form.calcs.push({ my_league_pokemon_id: null, opponent_league_pokemon_id: null, body: '', legacy_title: undefined });
-}
-
-function addCalcFromCalculator(payload: { myLeaguePokemonId: number; opponentLeaguePokemonId: number; text: string }): void {
-    const existing = form.calcs.find(
-        (c) => c.my_league_pokemon_id === payload.myLeaguePokemonId && c.opponent_league_pokemon_id === payload.opponentLeaguePokemonId,
-    );
-    if (existing) {
-        existing.body = existing.body ? `${existing.body}\n${payload.text}` : payload.text;
-
-        return;
-    }
-    form.calcs.push({
-        my_league_pokemon_id: payload.myLeaguePokemonId,
-        opponent_league_pokemon_id: payload.opponentLeaguePokemonId,
-        body: payload.text,
-        legacy_title: undefined,
-    });
 }
 
 function removeCalc(i: number): void {
@@ -343,8 +324,14 @@ const coverageHref = computed(
                         >
                     </div>
                     <p class="text-xs text-muted-foreground">
-                        Pair one of yours with one of theirs and keep notes. Use the calculator below and tap "Add to calc notes" to save a result
-                        here.
+                        Pair one of yours with one of theirs and paste notes or output from the
+                        <a
+                            href="https://calc.pokemonshowdown.com/"
+                            class="text-primary underline-offset-4 hover:underline"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >damage calculator</a
+                        >.
                     </p>
                     <div v-for="(calc, ci) in form.calcs" :key="ci" class="space-y-2 rounded-lg border bg-muted/30 p-2.5">
                         <p v-if="calc.legacy_title" class="text-xs text-muted-foreground">Older note: {{ calc.legacy_title }}</p>
@@ -423,14 +410,6 @@ const coverageHref = computed(
             <MatchPrepSpeedTiers :my-roster="row.my_roster" :their-roster="row.opponent.roster" :system="speedStatSystem" :bring-ids="bringIds" />
             <MatchPrepSupportGrid :my-roster="row.my_roster" :their-roster="row.opponent.roster" />
         </div>
-
-        <MatchPrepDamageCalc
-            :my-roster="row.my_roster"
-            :their-roster="row.opponent.roster"
-            :system="speedStatSystem"
-            :regulation-slug="regulationSlug ?? null"
-            @add-note="addCalcFromCalculator"
-        />
 
         <div
             v-if="form.isDirty || form.hasErrors || form.processing || form.recentlySuccessful"
