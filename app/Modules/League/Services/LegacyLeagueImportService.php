@@ -209,6 +209,16 @@ class LegacyLeagueImportService
         }
         unset($team);
 
+        // The prototype stored no budget; spent plus remaining points gives it for most teams
+        // (free-agency point trades skew a few), so take the most common total.
+        $draftBudget = collect($teams)
+            ->map(fn (array $team, int $leagueUserId): int => $team['draft_points'] + (int) collect($pool)->where('drafted_by_legacy_league_user_id', $leagueUserId)->sum('cost'))
+            ->filter(fn (int $total, int $leagueUserId): bool => collect($pool)->contains('drafted_by_legacy_league_user_id', $leagueUserId))
+            ->countBy()
+            ->sortDesc()
+            ->keys()
+            ->first() ?? 110;
+
         $playoff = $playoffSpec !== null ? $this->planPlayoff($playoffSpec, $leagueUsers, $oldUsers) : null;
         if ($playoff !== null) {
             $final = collect($playoff['matches'])->sortByDesc('round')->first();
@@ -232,6 +242,7 @@ class LegacyLeagueImportService
             'set_start_date' => $sortedWeeks->first()['start_date'] ?? $league['draft_start_date'],
             'set_end_date' => $sortedWeeks->last()['end_date'] ?? ($league['league_end_date'] ?: null),
             'round_count' => $sortedWeeks->count(),
+            'draft_budget' => (int) $draftBudget,
             'created_at' => $league['created_at'],
             'updated_at' => $league['updated_at'],
             'teams' => $teams,
@@ -570,7 +581,7 @@ class LegacyLeagueImportService
         DB::table('draft_config')->insert([
             'league_id' => $leagueId,
             'draft_date' => $plan['draft_date'],
-            'draft_points' => 110,
+            'draft_points' => $plan['draft_budget'],
             'minimum_drafts' => 0,
             'ban_enabled' => false,
             'bans_per_user' => null,
