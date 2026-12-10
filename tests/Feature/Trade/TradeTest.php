@@ -556,12 +556,14 @@ it('deducts draft points from the team when free agency trade requested cost exc
 
     $startingPoints = $teamA->draft_points;
 
+    // Team A's roster is 45 points; swapping Pikachu (10) for Lugia (40) stays within the 80 point limit.
+
     $pd = Pokedex::create(['nationaldex_id' => 249, 'name' => 'Lugia', 'type1' => 'Psychic']);
     $expensivePool = LeaguePokemon::create([
         'league_id' => $league->id,
         'pokedex_id' => $pd->id,
         'name' => 'Lugia',
-        'cost' => 50,
+        'cost' => 40,
         'drafted_by' => null,
         'is_drafted' => false,
         'banned' => false,
@@ -575,14 +577,14 @@ it('deducts draft points from the team when free agency trade requested cost exc
     $response->assertRedirect();
     $response->assertSessionHasNoErrors();
 
-    expect($teamA->fresh()->draft_points)->toBe($startingPoints - (50 - 10));
+    expect($teamA->fresh()->draft_points)->toBe($startingPoints - (40 - 10));
 
     $trade = Trade::query()
         ->where('league_id', $league->id)
         ->where('counterparty', TradeCounterparty::FreeAgency)
         ->first();
 
-    expect($trade->draft_points_delta)->toBe(10 - 50);
+    expect($trade->draft_points_delta)->toBe(10 - 40);
 });
 
 it('refunds draft points to the team when free agency trade offered cost exceeds requested cost', function () {
