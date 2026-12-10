@@ -34,6 +34,10 @@ interface Props {
     round_count: number | null;
     draft_points: number;
     minimum_drafts: number;
+    maximum_drafts: number | null;
+    best_of: number;
+    best_of_options: number[];
+    trades_per_team: number;
     ban_enabled: boolean;
     bans_per_user: number | null;
     minimum_cost_to_ban: number | null;
@@ -65,6 +69,10 @@ const props = withDefaults(defineProps<Props>(), {
     round_count: null,
     draft_points: 110,
     minimum_drafts: 10,
+    maximum_drafts: null,
+    best_of: 3,
+    best_of_options: () => [1, 3],
+    trades_per_team: 4,
     ban_enabled: false,
     bans_per_user: null,
     minimum_cost_to_ban: null,
@@ -108,6 +116,9 @@ const form = useForm({
     round_count: props.round_count,
     draft_points: props.draft_points,
     minimum_drafts: props.minimum_drafts,
+    maximum_drafts: props.maximum_drafts as number | null,
+    best_of: props.best_of,
+    trades_per_team: props.trades_per_team,
     ban_enabled: props.ban_enabled,
     bans_per_user: props.bans_per_user,
     minimum_cost_to_ban: props.minimum_cost_to_ban,
@@ -510,6 +521,20 @@ const submit = () => {
                                 <InputError :message="form.errors.minimum_drafts" />
                             </div>
                             <div class="grid gap-2">
+                                <Label for="maximum_drafts">Maximum Pokémon per team (optional)</Label>
+                                <Input
+                                    id="maximum_drafts"
+                                    v-model.number="form.maximum_drafts"
+                                    type="number"
+                                    :min="Math.max(1, form.minimum_drafts || 1)"
+                                />
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    A coach who reaches this many Pokémon stops picking, and trades can't push a roster past it. Leave empty for no
+                                    cap.
+                                </p>
+                                <InputError :message="form.errors.maximum_drafts" />
+                            </div>
+                            <div class="grid gap-2">
                                 <div class="flex items-center gap-2">
                                     <input
                                         id="ban_enabled"
@@ -572,6 +597,20 @@ const submit = () => {
                                     <Label for="enforce_round_count">Cap the regular season at a set number of rounds</Label>
                                 </div>
                                 <InputError :message="form.errors.enforce_round_count" />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="best_of">Games per set</Label>
+                                <select
+                                    id="best_of"
+                                    v-model.number="form.best_of"
+                                    class="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    <option v-for="n in best_of_options" :key="n" :value="n">Best of {{ n }}</option>
+                                </select>
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    Used for regular season and playoff sets. Scores, replay auto-complete and standings follow it.
+                                </p>
+                                <InputError :message="form.errors.best_of" />
                             </div>
                             <div v-if="form.enforce_round_count" class="grid gap-2">
                                 <Label for="round_count">Rounds to play before playoffs</Label>
@@ -645,6 +684,16 @@ const submit = () => {
                                     <InputError :message="form.errors.playoff_bracket_size" />
                                 </div>
                             </template>
+
+                            <div class="grid gap-2">
+                                <Label for="trades_per_team">Trades per coach</Label>
+                                <Input id="trades_per_team" v-model.number="form.trades_per_team" type="number" min="0" max="99" step="1" />
+                                <p class="text-xs text-muted-foreground dark:text-neutral-500">
+                                    Each Pokémon a coach receives uses one trade. Trades in the free trade window don't count. Changing this later
+                                    moves every coach's remaining trades by the same amount.
+                                </p>
+                                <InputError :message="form.errors.trades_per_team" />
+                            </div>
 
                             <div class="grid gap-2">
                                 <Label for="free_trade_window_hours">Free trade window after draft (hours)</Label>
@@ -734,7 +783,8 @@ const submit = () => {
                                     <li>Draft on {{ form.draft_date }}, season starts {{ form.set_start_date }}, {{ frequencyLabel }}</li>
                                     <li>Gen {{ form.pokemon_generation }} — {{ selectedGameLabel }}</li>
                                     <li>
-                                        {{ form.draft_points }} draft points, at least {{ form.minimum_drafts }} Pokémon per team<span
+                                        {{ form.draft_points }} draft points, at least {{ form.minimum_drafts
+                                        }}<span v-if="form.maximum_drafts"> and at most {{ form.maximum_drafts }}</span> Pokémon per team<span
                                             v-if="form.ban_enabled"
                                             >, bans on</span
                                         ><span v-else>, no bans</span>
@@ -752,6 +802,7 @@ const submit = () => {
                                         </span>
                                         <span v-else>No playoffs — commissioner finalizes league from standings.</span>
                                     </li>
+                                    <li>Sets are best of {{ form.best_of }}. {{ form.trades_per_team }} trades per coach.</li>
                                     <li>
                                         Free trade window:
                                         {{ form.free_trade_window_hours > 0 ? `${form.free_trade_window_hours} hours after draft` : 'disabled' }}.

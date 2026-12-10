@@ -147,6 +147,7 @@ class CreateEditTeamAction
             'logo' => $logo,
             'pick_position' => $request->pick_position,
             'draft_points' => $draftPoints,
+            'trades' => $joiningLeague->trades_per_team ?? 4,
         ]);
         if ((int) $joiningLeague->league_owner === (int) $team->user_id) {
             $team->admin_flag = 1;

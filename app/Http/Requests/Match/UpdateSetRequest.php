@@ -4,6 +4,7 @@ namespace App\Http\Requests\Match;
 
 use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\League;
+use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Pokepaste\Services\EnforceTeamMatchPokepasteChecker;
 use App\Modules\Teams\Models\Team;
@@ -82,8 +83,8 @@ class UpdateSetRequest extends FormRequest
             'set_id' => 'required|integer|exists:sets,id',
             'team1_id' => 'required|integer|exists:teams,id',
             'team2_id' => 'required|integer|exists:teams,id',
-            'team1_score' => 'required|integer|min:0|max:2',
-            'team2_score' => 'required|integer|min:0|max:2',
+            'team1_score' => 'required|integer|min:0|max:5',
+            'team2_score' => 'required|integer|min:0|max:5',
         ];
     }
 
@@ -101,18 +102,19 @@ class UpdateSetRequest extends FormRequest
             $team1Score = (int) $this->input('team1_score');
             $team2Score = (int) $this->input('team2_score');
 
-            $scoreOk = ($team1Score === 2 && $team2Score <= 1) || ($team2Score === 2 && $team1Score <= 1);
-            if (! $scoreOk) {
-                $validator->errors()->add(
-                    'set_result',
-                    'One team must reach 2 game wins before the set can be submitted (2-0 or 2-1).'
-                );
-
+            $set = Set::query()->find((int) $this->input('set_id'));
+            if ($set === null) {
                 return;
             }
 
-            $set = Set::query()->find((int) $this->input('set_id'));
-            if ($set === null) {
+            $bestOf = MatchConfig::bestOfForLeague((int) $set->league_id);
+            if (! MatchConfig::isValidFinalScore($team1Score, $team2Score, $bestOf)) {
+                $needed = MatchConfig::winsNeededFor($bestOf);
+                $validator->errors()->add(
+                    'set_result',
+                    "This league plays best of {$bestOf}: one team must reach {$needed} game ".($needed === 1 ? 'win' : 'wins').' before the set can be submitted.'
+                );
+
                 return;
             }
 

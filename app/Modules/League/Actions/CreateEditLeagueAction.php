@@ -67,6 +67,9 @@ class CreateEditLeagueAction
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'draft_points' => 'required|integer',
             'minimum_drafts' => ['required', 'integer', 'min:0'],
+            'maximum_drafts' => ['nullable', 'integer', 'min:1', 'gte:minimum_drafts'],
+            'trades_per_team' => ['nullable', 'integer', 'min:0', 'max:99'],
+            'best_of' => ['nullable', 'integer', Rule::in(MatchConfig::BEST_OF_OPTIONS)],
             'enforce_round_count' => 'required|boolean',
             'round_count' => 'required|integer',
             'ban_enabled' => 'boolean',
@@ -105,6 +108,7 @@ class CreateEditLeagueAction
             'require_showdown_username' => $request->boolean('require_showdown_username'),
             'playoffs_enabled' => $request->boolean('playoffs_enabled', true),
             'free_trade_window_hours' => $request->integer('free_trade_window_hours', 24),
+            'trades_per_team' => $request->filled('trades_per_team') ? $request->integer('trades_per_team') : 4,
             'trade_deadline_at' => $request->input('trade_deadline_at') ? Carbon::parse($request->input('trade_deadline_at')) : null,
         ]);
 
@@ -116,6 +120,7 @@ class CreateEditLeagueAction
             'draft_start_at' => $request->input('draft_start_at') ?: null,
             'draft_points' => $request->draft_points,
             'minimum_drafts' => $request->integer('minimum_drafts'),
+            'maximum_drafts' => $request->filled('maximum_drafts') ? $request->integer('maximum_drafts') : null,
             'ban_enabled' => $request->boolean('ban_enabled'),
             'bans_per_user' => $request->ban_enabled ? $request->bans_per_user : null,
             'minimum_cost_to_ban' => $request->ban_enabled ? $request->minimum_cost_to_ban : null,
@@ -126,6 +131,7 @@ class CreateEditLeagueAction
             [
                 'enforce_round_count' => $request->boolean('enforce_round_count'),
                 'round_count' => $request->enforce_round_count ? $request->round_count : null,
+                'best_of' => $request->filled('best_of') ? $request->integer('best_of') : MatchConfig::DEFAULT_BEST_OF,
             ]
         );
 
@@ -155,6 +161,7 @@ class CreateEditLeagueAction
             'user_id' => $owner->id,
             'pick_position' => 1,
             'draft_points' => $request->integer('draft_points'),
+            'trades' => $league->trades_per_team,
             'admin_flag' => 1,
             'pool_id' => $pool?->id,
         ]);
@@ -179,6 +186,9 @@ class CreateEditLeagueAction
             'round_count' => 'required|integer',
             'draft_points' => 'required|integer',
             'minimum_drafts' => 'required|integer',
+            'maximum_drafts' => ['nullable', 'integer', 'min:1', 'gte:minimum_drafts'],
+            'trades_per_team' => ['nullable', 'integer', 'min:0', 'max:99'],
+            'best_of' => ['nullable', 'integer', Rule::in(MatchConfig::BEST_OF_OPTIONS)],
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'ban_enabled' => 'boolean',
             'bans_per_user' => 'nullable|integer|min:1',
@@ -216,8 +226,17 @@ class CreateEditLeagueAction
         $league->require_showdown_username = $request->boolean('require_showdown_username');
         $league->playoffs_enabled = $request->boolean('playoffs_enabled', true);
         $league->free_trade_window_hours = $request->integer('free_trade_window_hours', 24);
+        $tradesPerTeamChange = 0;
+        if ($request->filled('trades_per_team')) {
+            $tradesPerTeamChange = $request->integer('trades_per_team') - (int) $league->trades_per_team;
+            $league->trades_per_team = $request->integer('trades_per_team');
+        }
         $league->trade_deadline_at = $request->input('trade_deadline_at') ? Carbon::parse($request->input('trade_deadline_at')) : null;
         $league->save();
+
+        if ($tradesPerTeamChange !== 0) {
+            $this->shiftRemainingTrades($league, $tradesPerTeamChange);
+        }
 
         $this->scheduleTradeDeadlineJob($league);
 
@@ -228,6 +247,7 @@ class CreateEditLeagueAction
                 'draft_start_at' => $request->input('draft_start_at') ?: null,
                 'draft_points' => $request->draft_points,
                 'minimum_drafts' => $request->minimum_drafts,
+                'maximum_drafts' => $request->filled('maximum_drafts') ? $request->integer('maximum_drafts') : null,
                 'ban_enabled' => $request->boolean('ban_enabled'),
                 'bans_per_user' => $request->ban_enabled ? $request->bans_per_user : null,
                 'minimum_cost_to_ban' => $request->ban_enabled ? $request->minimum_cost_to_ban : null,
@@ -239,6 +259,7 @@ class CreateEditLeagueAction
             [
                 'enforce_round_count' => $request->boolean('enforce_round_count'),
                 'round_count' => $request->enforce_round_count ? $request->round_count : null,
+                'best_of' => $request->filled('best_of') ? $request->integer('best_of') : ($league->matchConfig?->best_of ?? MatchConfig::DEFAULT_BEST_OF),
             ]
         );
 
@@ -261,6 +282,17 @@ class CreateEditLeagueAction
         }
 
         return $league;
+    }
+
+    /**
+     * Raising or lowering the league's trade limit moves every team's remaining trades by the same amount.
+     */
+    private function shiftRemainingTrades(League $league, int $change): void
+    {
+        Team::query()->where('league_id', $league->id)->each(function (Team $team) use ($change): void {
+            $team->trades = max(0, (int) $team->trades + $change);
+            $team->save();
+        });
     }
 
     /**

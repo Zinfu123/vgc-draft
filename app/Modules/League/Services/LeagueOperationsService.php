@@ -23,6 +23,7 @@ use App\Modules\League\Models\League;
 use App\Modules\Matches\Actions\CreateEditSetsAction;
 use App\Modules\Matches\Actions\ShowSetsAction;
 use App\Modules\Matches\Enums\ScheduleRequestStatus;
+use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\MatchMessage;
 use App\Modules\Matches\Models\MatchScheduleRequest;
 use App\Modules\Matches\Models\Set;
@@ -92,6 +93,10 @@ class LeagueOperationsService implements LeagueOperations
             'round_count' => $matchConfig?->round_count ?? null,
             'draft_points' => $draftConfig?->draft_points ?? DraftConfig::DEFAULT_DRAFT_POINTS,
             'minimum_drafts' => $draftConfig?->minimum_drafts ?? 1,
+            'maximum_drafts' => $draftConfig?->maximum_drafts,
+            'best_of' => $matchConfig?->best_of ?? MatchConfig::DEFAULT_BEST_OF,
+            'best_of_options' => MatchConfig::BEST_OF_OPTIONS,
+            'trades_per_team' => $league?->trades_per_team ?? 4,
             'ban_enabled' => (bool) ($draftConfig?->ban_enabled ?? false),
             'bans_per_user' => $draftConfig?->bans_per_user ?? null,
             'minimum_cost_to_ban' => $draftConfig?->minimum_cost_to_ban ?? null,
@@ -694,6 +699,7 @@ class LeagueOperationsService implements LeagueOperations
         $config->draft_start_at = $validated['draft_start_at'] ?? null;
         $config->draft_points = (int) $validated['draft_points'];
         $config->minimum_drafts = (int) $validated['minimum_drafts'];
+        $config->maximum_drafts = isset($validated['maximum_drafts']) ? (int) $validated['maximum_drafts'] : null;
         $config->ban_enabled = $banEnabled;
         $config->bans_per_user = $banEnabled ? (int) $validated['bans_per_user'] : null;
         $config->minimum_cost_to_ban = $banEnabled ? (int) $validated['minimum_cost_to_ban'] : null;

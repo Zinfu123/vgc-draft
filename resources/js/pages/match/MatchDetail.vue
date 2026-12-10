@@ -127,6 +127,8 @@ interface Props {
     isLeagueAdmin: boolean;
     requireTeamMatchPokepasteBeforeResults?: boolean;
     requireReplaysBeforeResults?: boolean;
+    /** Games per set in this league (1 or 3). */
+    bestOf?: number;
     matchMessages?: MatchMessage[];
     isParticipant?: boolean;
     pendingScheduleRequest?: PendingScheduleRequest | null;
@@ -430,6 +432,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                 :is-league-admin="isLeagueAdmin"
                 :require-team-sheets="requireTeamMatchPokepasteBeforeResults ?? false"
                 :require-replays="requireReplaysBeforeResults ?? false"
+                :best-of="bestOf ?? 3"
                 :both-sides-paste-ready="bothSidesPasteReady"
                 :missing-paste-team-names="missingPasteTeamNames"
                 :replay-warnings="replayWarnings"
