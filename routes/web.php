@@ -4,6 +4,7 @@
 use App\Modules\Calendar\Http\Controllers\CalendarController;
 use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\Draft\Http\Controllers\DraftController;
+use App\Modules\Draft\Http\Controllers\DraftPlannerController;
 use App\Modules\League\Http\Controllers\LeagueController;
 use App\Modules\League\Http\Controllers\LeaguePokemonAdminController;
 use App\Modules\League\Http\Controllers\LeaguePokemonController;
@@ -22,6 +23,7 @@ use App\Modules\Pokedex\Http\Controllers\PokedexAbilityController;
 use App\Modules\Pokedex\Http\Controllers\PokedexController;
 use App\Modules\Pokedex\Http\Controllers\PokedexItemController;
 use App\Modules\Pokepaste\Http\Controllers\PokepasteController;
+use App\Modules\Stats\Http\Controllers\CoachCareerController;
 use App\Modules\Stats\Http\Controllers\PokemonUsageStatsController;
 use App\Modules\TeamCoverage\Http\Controllers\TeamCoveragePlannerController;
 use App\Modules\Teams\Http\Controllers\TeamController;
@@ -72,6 +74,8 @@ Route::get('pool-templates/{slug}/preview', [PoolTemplateCatalogController::clas
     ->where('slug', '[a-z0-9\-]+')
     ->name('pool-templates.preview');
 
+Route::get('coaches', [CoachCareerController::class, 'index'])->middleware(['auth', 'verified'])->name('coaches.index');
+Route::get('coaches/{user}', [CoachCareerController::class, 'show'])->whereNumber('user')->middleware(['auth', 'verified'])->name('coaches.show');
 Route::get('usage-stats', [PokemonUsageStatsController::class, 'index'])->middleware(['auth', 'verified'])->name('usage-stats.index');
 Route::get('usage-stats/{pokedex_id}', [PokemonUsageStatsController::class, 'show'])->whereNumber('pokedex_id')->middleware(['auth', 'verified'])->name('usage-stats.show');
 
@@ -102,6 +106,11 @@ Route::prefix('leagues')->group(function () {
     Route::put('/{league}/trades/{trade}', [TradeController::class, 'respond'])->middleware(['auth', 'verified'])->name('leagues.trades.respond');
     Route::post('/{league}/trades/set-team-trades', [TradeController::class, 'setTeamTrades'])->middleware(['auth', 'verified'])->name('leagues.trades.set-team-trades');
     Route::get('/{league}/draft', [LeagueController::class, 'showDraft'])->middleware(['auth', 'verified'])->name('leagues.draft');
+    Route::get('/{league}/draft-planner', [DraftPlannerController::class, 'show'])->whereNumber('league')->middleware(['auth', 'verified'])->name('leagues.draft-planner');
+    Route::post('/{league}/draft-planner', [DraftPlannerController::class, 'store'])->whereNumber('league')->middleware(['auth', 'verified'])->name('leagues.draft-planner.store');
+    Route::put('/{league}/draft-planner/{plan}', [DraftPlannerController::class, 'update'])->whereNumber(['league', 'plan'])->middleware(['auth', 'verified'])->name('leagues.draft-planner.update');
+    Route::delete('/{league}/draft-planner/{plan}', [DraftPlannerController::class, 'destroy'])->whereNumber(['league', 'plan'])->middleware(['auth', 'verified'])->name('leagues.draft-planner.destroy');
+    Route::post('/{league}/draft-planner/{plan}/wishlist', [DraftPlannerController::class, 'copyToWishlist'])->whereNumber(['league', 'plan'])->middleware(['auth', 'verified'])->name('leagues.draft-planner.wishlist');
     Route::post('/', [LeagueController::class, 'create'])->middleware(['auth', 'verified'])->name('leagues.create');
     Route::post('/{league}/cancel', [LeagueController::class, 'cancelLeague'])->middleware(['auth', 'verified'])->name('leagues.cancel');
     Route::post('/{league}/start-regular-season', [LeagueController::class, 'startRegularSeason'])->middleware(['auth', 'verified'])->name('leagues.start-regular-season');

@@ -10,6 +10,8 @@ use App\Modules\Matches\Actions\ShowSetsAction;
 use App\Modules\Matches\Models\Set;
 use App\Modules\MatchPrep\Models\MatchPrepNote;
 use App\Modules\MatchPrep\Support\MatchPrepNotePayload;
+use App\Modules\MatchPrep\Support\SpeedStatSystem;
+use App\Modules\Pokedex\Actions\ReadSpeciesBattleProfilesAction;
 use App\Modules\Shared\Actions\LogoToUrlAction;
 use App\Modules\Teams\Models\Team;
 
@@ -19,6 +21,7 @@ class ReadMatchPrepIndexPayloadAction
         private ShowSetsAction $showSetsAction,
         private BuildLeaguePokemonDraftPreviewAction $buildDraftPreview,
         private LeagueDetailLayoutDataAction $leagueDetailLayoutDataAction,
+        private ReadSpeciesBattleProfilesAction $readBattleProfiles,
     ) {}
 
     /**
@@ -41,6 +44,8 @@ class ReadMatchPrepIndexPayloadAction
                 ->first();
         }
 
+        $league = $team !== null ? League::query()->find($selectedLeagueId) : null;
+
         $setsPayload = [];
         if ($team !== null) {
             /** @var \Illuminate\Support\Collection<int, Set> $sets */
@@ -60,7 +65,6 @@ class ReadMatchPrepIndexPayloadAction
                 ->with('pokemon')
                 ->orderByDesc('cost')
                 ->get();
-            $myRosterBuilt = ($this->buildDraftPreview)($myRoster);
 
             // Collect all opponent team IDs then load all their rosters in one query
             $opponentTeamIds = $sets->map(fn (Set $set) => $set->team1_id === $team->id ? $set->team2_id : $set->team1_id)
@@ -74,8 +78,15 @@ class ReadMatchPrepIndexPayloadAction
                 ->where('league_id', $selectedLeagueId)
                 ->with('pokemon')
                 ->orderByDesc('cost')
-                ->get()
-                ->groupBy('drafted_by');
+                ->get();
+
+            $battleProfiles = ($this->readBattleProfiles)(
+                $myRoster->pluck('pokedex_id')->merge($allOpponentRosters->pluck('pokedex_id'))->filter()->map(fn ($id): int => (int) $id)->all(),
+                $league?->versionGroup(),
+            );
+
+            $myRosterBuilt = ($this->buildDraftPreview)($myRoster, $battleProfiles);
+            $allOpponentRosters = $allOpponentRosters->groupBy('drafted_by');
 
             // Load all notes for these sets in one query
             $allNotes = MatchPrepNote::query()
@@ -118,15 +129,13 @@ class ReadMatchPrepIndexPayloadAction
                         'team_id' => $opponentTeam->id,
                         'name' => $opponentTeam->name,
                         'logo' => $opponentLogo,
-                        'roster' => ($this->buildDraftPreview)($opponentRoster),
+                        'roster' => ($this->buildDraftPreview)($opponentRoster, $battleProfiles),
                     ],
                     'my_roster' => $myRosterBuilt,
                     'note' => MatchPrepNotePayload::forNote($note),
                 ];
             }
         }
-
-        $league = $team !== null ? League::query()->find($selectedLeagueId) : null;
 
         return [
             'leagueShell' => $league !== null ? ($this->leagueDetailLayoutDataAction)($league) : null,
@@ -135,6 +144,7 @@ class ReadMatchPrepIndexPayloadAction
             'selected_league_id' => $selectedLeagueId,
             'team_id' => $team?->id,
             'matches' => $setsPayload,
+            'speed_stat_system' => SpeedStatSystem::forLeague($league),
         ];
     }
 }

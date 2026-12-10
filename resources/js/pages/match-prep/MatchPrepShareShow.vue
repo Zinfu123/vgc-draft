@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import MatchPrepSetResultAndReplays from '@/components/match-prep/MatchPrepSetResultAndReplays.vue';
+import MatchPrepSpeedTiers from '@/components/match-prep/MatchPrepSpeedTiers.vue';
+import MatchPrepSupportGrid from '@/components/match-prep/MatchPrepSupportGrid.vue';
 import type { DraftMon, MatchPrepCalcPayload, MatchPrepNotePayload, MatchRow } from '@/components/match-prep/matchPrepTypes';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppHeaderLayout from '@/layouts/app/AppHeaderLayout.vue';
+import type { SpeedStatSystem } from '@/lib/speedTiers';
 import { type BreadcrumbItemType } from '@/types';
 import { Head } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -10,6 +13,7 @@ import { computed } from 'vue';
 interface Props {
     league_name: string;
     match: MatchRow;
+    speed_stat_system: SpeedStatSystem;
 }
 
 const props = defineProps<Props>();
@@ -107,6 +111,16 @@ function calcHeading(calc: MatchPrepCalcPayload, i: number): string {
                     </ol>
                 </CardContent>
             </Card>
+
+            <div class="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <MatchPrepSpeedTiers
+                    :my-roster="match.my_roster"
+                    :their-roster="match.opponent.roster"
+                    :system="speed_stat_system"
+                    :bring-ids="note.bring_six_slots.filter((v): v is number => v !== null)"
+                />
+                <MatchPrepSupportGrid :my-roster="match.my_roster" :their-roster="match.opponent.roster" />
+            </div>
 
             <div class="grid gap-4 lg:grid-cols-3">
                 <Card v-for="plan in [1, 2, 3] as const" :key="plan">
