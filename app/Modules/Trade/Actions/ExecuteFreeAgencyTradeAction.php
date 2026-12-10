@@ -212,5 +212,12 @@ class ExecuteFreeAgencyTradeAction
                 'offered_pokemon_ids' => "This trade would leave your team below the minimum roster size of {$minimumDrafts} Pokémon.",
             ]);
         }
+
+        $maximumDrafts = $draftConfig?->maximum_drafts;
+        if ($maximumDrafts !== null && $afterTrade > $maximumDrafts && $afterTrade > $currentCount) {
+            throw ValidationException::withMessages([
+                'offered_pokemon_ids' => "This trade would put your team over the maximum roster size of {$maximumDrafts} Pokémon.",
+            ]);
+        }
     }
 }

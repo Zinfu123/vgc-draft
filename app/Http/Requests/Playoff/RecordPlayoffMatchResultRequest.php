@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Playoff;
 
 use App\Http\Requests\Concerns\ResolvesRouteLeague;
+use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Playoffs\Models\Playoff;
 use App\Modules\Playoffs\Models\PlayoffMatch;
 use App\Modules\Pokepaste\Services\EnforceTeamMatchPokepasteChecker;
@@ -37,8 +38,8 @@ class RecordPlayoffMatchResultRequest extends FormRequest
                     Playoff::query()->where('league_id', $league->id)->select('id')
                 ),
             ],
-            'team1_score' => ['required', 'integer', 'min:0', 'max:2'],
-            'team2_score' => ['required', 'integer', 'min:0', 'max:2'],
+            'team1_score' => ['required', 'integer', 'min:0', 'max:5'],
+            'team2_score' => ['required', 'integer', 'min:0', 'max:5'],
         ];
     }
 
@@ -52,17 +53,18 @@ class RecordPlayoffMatchResultRequest extends FormRequest
             $team1Score = (int) $this->input('team1_score');
             $team2Score = (int) $this->input('team2_score');
 
-            $scoreOk = ($team1Score === 2 && $team2Score <= 1) || ($team2Score === 2 && $team1Score <= 1);
-            if (! $scoreOk) {
+            $league = $this->routeLeague();
+            $bestOf = MatchConfig::bestOfForLeague((int) $league->id);
+            if (! MatchConfig::isValidFinalScore($team1Score, $team2Score, $bestOf)) {
+                $needed = MatchConfig::winsNeededFor($bestOf);
                 $validator->errors()->add(
                     'playoff_result',
-                    'One team must reach 2 game wins before the set can be submitted (2-0 or 2-1).'
+                    "This league plays best of {$bestOf}: one team must reach {$needed} game ".($needed === 1 ? 'win' : 'wins').' before the set can be submitted.'
                 );
 
                 return;
             }
 
-            $league = $this->routeLeague();
             $match = PlayoffMatch::query()->find((int) $this->input('playoff_match_id'));
             if ($match === null) {
                 return;

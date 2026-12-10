@@ -3,6 +3,7 @@
 namespace App\Modules\League\Actions;
 
 use App\Modules\League\Models\League;
+use App\Modules\League\Models\LeagueRuleVersion;
 use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Teams\Actions\ReadTeamAction;
 use App\Modules\Teams\Models\Team;
@@ -18,7 +19,7 @@ class LeagueDetailLayoutDataAction
     ) {}
 
     /**
-     * @return array{league: League, teams: \Illuminate\Support\Collection, draft: mixed, adminFlag: int, matchConfig: MatchConfig|object}
+     * @return array{league: League, teams: \Illuminate\Support\Collection, draft: mixed, adminFlag: int, matchConfig: MatchConfig|object, leagueRulesVersion: int|null}
      */
     public function __invoke(League $league): array
     {
@@ -56,6 +57,7 @@ class LeagueDetailLayoutDataAction
             'draft' => ($this->readLeagueDraftAction)(['league_id' => $league->id]),
             'adminFlag' => $adminflag,
             'matchConfig' => $match_config,
+            'leagueRulesVersion' => LeagueRuleVersion::query()->where('league_id', $league->id)->max('version'),
         ];
     }
 }

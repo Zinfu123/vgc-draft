@@ -5,6 +5,7 @@ namespace App\Modules\Matches\Actions;
 use App\Events\SetUpdatedEvent;
 use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\League;
+use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Pool;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Matches\Models\SetGameResult;
@@ -14,8 +15,8 @@ use App\Modules\Playoffs\Services\PlayoffBracketService;
 use App\Modules\Pokepaste\Actions\ImportSetTeamsFromShowdownReplayAction;
 use App\Modules\Pokepaste\Services\EnforceTeamMatchPokepasteChecker;
 use App\Modules\Teams\Models\Team;
-use App\Notifications\MatchResultReportedNotification;
 use App\Notifications\MatchResultNotification;
+use App\Notifications\MatchResultReportedNotification;
 use Illuminate\Support\Facades\Auth;
 
 class CreateEditSetsAction
@@ -240,7 +241,7 @@ class CreateEditSetsAction
     }
 
     /**
-     * Complete an open set when its parsed replays show one team winning two games.
+     * Complete an open set when its parsed replays show one team reaching the league's wins needed.
      *
      * Returns true when the set was completed.
      */
@@ -251,6 +252,7 @@ class CreateEditSetsAction
             return false;
         }
 
+        $winsNeeded = MatchConfig::winsNeededFor(MatchConfig::bestOfForLeague((int) $set->league_id));
         $team1Wins = 0;
         $team2Wins = 0;
         $games = SetGameResult::query()
@@ -265,12 +267,12 @@ class CreateEditSetsAction
                 $team2Wins++;
             }
 
-            if ($team1Wins >= 2 || $team2Wins >= 2) {
+            if ($team1Wins >= $winsNeeded || $team2Wins >= $winsNeeded) {
                 break;
             }
         }
 
-        if ($team1Wins < 2 && $team2Wins < 2) {
+        if ($team1Wins < $winsNeeded && $team2Wins < $winsNeeded) {
             return false;
         }
 
@@ -279,8 +281,8 @@ class CreateEditSetsAction
             'set_id' => $set->id,
             'team1_id' => $set->team1_id,
             'team2_id' => $set->team2_id,
-            'team1_score' => min($team1Wins, 2),
-            'team2_score' => min($team2Wins, 2),
+            'team1_score' => min($team1Wins, $winsNeeded),
+            'team2_score' => min($team2Wins, $winsNeeded),
             'final' => true,
         ]) === true;
     }
@@ -451,15 +453,7 @@ class CreateEditSetsAction
 
     protected function calculatePoints($playerscore, $opponentscore)
     {
-        if ($playerscore == 2 && $opponentscore == 0) {
-            return 3;
-        } elseif ($playerscore == 2 && $opponentscore == 1) {
-            return 2;
-        } elseif ($playerscore == 1 && $opponentscore == 2) {
-            return 1;
-        } else {
-            return 0;
-        }
+        return MatchConfig::victoryPointsFor((int) $playerscore, (int) $opponentscore);
     }
 
     protected function scheduleSets($teams, $roundCount)

@@ -105,6 +105,7 @@ class MatchSetOperationsService implements MatchSetOperations
             'isLeagueAdmin' => fn () => $isLeagueAdmin,
             'requireTeamMatchPokepasteBeforeResults' => fn () => (bool) ($league?->matchConfig?->require_team_match_pokepaste_before_results ?? false),
             'requireReplaysBeforeResults' => fn () => (bool) ($league?->matchConfig?->require_replays_before_results ?? false),
+            'bestOf' => fn () => (int) ($league?->matchConfig?->best_of ?? MatchConfig::DEFAULT_BEST_OF),
             'matchMessages' => Inertia::defer(function () use ($set): array {
                 return MatchMessage::query()
                     ->where('set_id', $set->id)

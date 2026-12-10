@@ -259,6 +259,14 @@ class DraftOperationsService implements DraftOperations
             ->where('league_id', $leagueId)
             ->where('team_id', $team->id)
             ->count();
+        $maximumDrafts = $league->draftConfig->maximum_drafts;
+        if ($maximumDrafts !== null && $picksMadeByTeam >= $maximumDrafts) {
+            return [
+                'league_id' => $leagueId,
+                'errors' => ['error' => "Your team already has the maximum of {$maximumDrafts} Pokémon."],
+            ];
+        }
+
         $mandatoryPicks = max(0, (int) $league->draftConfig->minimum_drafts - $picksMadeByTeam - 1);
         // Every team in the round has an open (status 1) order row; only the lowest open pick
         // number is on the clock, so anyone else is picking out of turn.

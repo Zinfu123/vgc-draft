@@ -94,6 +94,7 @@ class TradeOperationsService implements TradeOperations
 
     public function setTeamTrades(int $leagueId, int $trades): void
     {
+        League::query()->whereKey($leagueId)->update(['trades_per_team' => $trades]);
         Team::query()->where('league_id', $leagueId)->update(['trades' => $trades]);
     }
 }

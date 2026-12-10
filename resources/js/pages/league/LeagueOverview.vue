@@ -113,8 +113,10 @@ const phaseCard = computed<PhaseCard | null>(() => {
                 title: 'Registration is open',
                 body: props.userTeamId
                     ? `You're in. The draft is ${draftDate ? `on ${draftDate}` : 'still to be scheduled'}.`
-                    : `Join with the button above to take part. The draft is ${draftDate ? `on ${draftDate}` : 'still to be scheduled'}.`,
-                action: { label: 'See the Pokémon pool', href: route('leagues.pokemon', { league: leagueId }) },
+                    : `Read the rules, then join with the button above. The draft is ${draftDate ? `on ${draftDate}` : 'still to be scheduled'}.`,
+                action: props.userTeamId
+                    ? { label: 'See the Pokémon pool', href: route('leagues.pokemon', { league: leagueId }) }
+                    : { label: 'Read the league rules', href: route('leagues.rules', { league: leagueId }) },
             };
         case STATUS.Staging:
             return {

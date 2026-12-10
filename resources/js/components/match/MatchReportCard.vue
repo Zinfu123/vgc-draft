@@ -28,6 +28,8 @@ const props = defineProps<{
     isLeagueAdmin: boolean;
     requireTeamSheets: boolean;
     requireReplays: boolean;
+    /** Games per set in this league (1 or 3). */
+    bestOf: number;
     bothSidesPasteReady: boolean;
     missingPasteTeamNames: string[];
     replayWarnings: string[];
@@ -115,21 +117,18 @@ const scoreForm = useForm({
     command: 'update',
 });
 
-/** One button per valid best-of-three result, from team1's side. */
-const resultOptions = computed(() =>
-    (
-        [
-            [2, 0],
-            [2, 1],
-            [1, 2],
-            [0, 2],
-        ] as const
-    ).map(([team1Score, team2Score]) => ({
+/** One button per valid final score for the league's best-of length, from team1's side. */
+const resultOptions = computed(() => {
+    const winsNeeded = Math.floor(props.bestOf / 2) + 1;
+    const team1Wins = Array.from({ length: winsNeeded }, (_, loserWins) => [winsNeeded, loserWins] as const);
+    const team2Wins = Array.from({ length: winsNeeded }, (_, loserWins) => [winsNeeded - 1 - loserWins, winsNeeded] as const);
+
+    return [...team1Wins, ...team2Wins].map(([team1Score, team2Score]) => ({
         team1Score,
         team2Score,
-        winnerName: team1Score === 2 ? props.set.team1.name : props.set.team2.name,
-    })),
-);
+        winnerName: team1Score > team2Score ? props.set.team1.name : props.set.team2.name,
+    }));
+});
 
 function isChosen(team1Score: number, team2Score: number): boolean {
     return scoreForm.team1_score === team1Score && scoreForm.team2_score === team2Score;

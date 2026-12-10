@@ -2,6 +2,7 @@
 
 namespace App\Modules\Pokepaste\Services;
 
+use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Set;
 
 class ReplaySetOutcomeAggregator
@@ -13,7 +14,7 @@ class ReplaySetOutcomeAggregator
 
     /**
      * Counts game wins from each saved replay (in slot order) using |win| vs each coach's Showdown name.
-     * Returns finalized BO3 scores when one side reaches 2 wins; otherwise null.
+     * Returns final scores once one side reaches the league's wins needed (best of 1 or 3); otherwise null.
      *
      * @return array{team1_score: int, team2_score: int}|null
      */
@@ -27,6 +28,7 @@ class ReplaySetOutcomeAggregator
             return null;
         }
 
+        $winsNeeded = MatchConfig::winsNeededFor(MatchConfig::bestOfForLeague((int) $set->league_id));
         $team1Wins = 0;
         $team2Wins = 0;
 
@@ -60,11 +62,11 @@ class ReplaySetOutcomeAggregator
                 return null;
             }
 
-            if ($team1Wins >= 2) {
-                return ['team1_score' => 2, 'team2_score' => min($team2Wins, 1)];
+            if ($team1Wins >= $winsNeeded) {
+                return ['team1_score' => $winsNeeded, 'team2_score' => min($team2Wins, $winsNeeded - 1)];
             }
-            if ($team2Wins >= 2) {
-                return ['team1_score' => min($team1Wins, 1), 'team2_score' => 2];
+            if ($team2Wins >= $winsNeeded) {
+                return ['team1_score' => min($team1Wins, $winsNeeded - 1), 'team2_score' => $winsNeeded];
             }
         }
 
