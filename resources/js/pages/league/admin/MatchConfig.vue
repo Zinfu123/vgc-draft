@@ -4,7 +4,7 @@ import LeagueDetailLayout from '@/components/league/LeagueDetailLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const LEAGUE_STATUS_STAGING = 3;
@@ -70,6 +70,9 @@ const matchConfigForm = useForm({
 const handleMatchConfigSubmit = () => {
     matchConfigForm.put(route('leagues.admin.match-config.update', { league: props.league.id }), { preserveScroll: true });
 };
+
+const page = usePage();
+const poolsError = computed(() => (page.props.errors as Record<string, string | undefined>).pools ?? null);
 
 const createPools = () => {
     router.post(route('pools.create'), { league_id: props.league.id, command: 'create' });
@@ -197,6 +200,7 @@ const handleStartRegularSeason = (): void => {
                     <Button variant="outline" @click="createPools">Create Pools</Button>
                     <Button variant="outline" @click="teamsToPools">Assign Teams to Pools</Button>
                 </div>
+                <p v-if="poolsError" class="text-sm text-destructive" role="alert">{{ poolsError }}</p>
             </section>
 
             <section class="flex flex-col gap-4">
