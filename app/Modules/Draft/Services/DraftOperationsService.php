@@ -226,6 +226,14 @@ class DraftOperationsService implements DraftOperations
             ];
         }
 
+        if ((int) $draft->status !== 1) {
+            return [
+                'league_id' => $leagueId,
+                'errors' => ['error' => 'The draft is not taking picks right now.'],
+                'back' => true,
+            ];
+        }
+
         $league = League::query()->with('draftConfig')->find($leagueId);
         if (! $league) {
             return [
@@ -252,7 +260,16 @@ class DraftOperationsService implements DraftOperations
             ->where('team_id', $team->id)
             ->count();
         $mandatoryPicks = max(0, (int) $league->draftConfig->minimum_drafts - $picksMadeByTeam - 1);
-        $draftOrder = DraftOrder::query()->where('league_id', $leagueId)->where('team_id', $team->id)->where('status', 1)->first();
+        // Every team in the round has an open (status 1) order row; only the lowest open pick
+        // number is on the clock, so anyone else is picking out of turn.
+        $draftOrder = DraftOrder::query()->where('league_id', $leagueId)->where('status', 1)->orderBy('pick_number')->first();
+        if ($draftOrder !== null && (int) $draftOrder->team_id !== (int) $team->id) {
+            return [
+                'league_id' => $leagueId,
+                'errors' => ['error' => 'It is not your turn to pick.'],
+                'back' => true,
+            ];
+        }
         if (! $draftOrder) {
             return [
                 'league_id' => $leagueId,

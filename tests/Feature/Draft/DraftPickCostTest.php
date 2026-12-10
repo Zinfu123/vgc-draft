@@ -70,3 +70,19 @@ it('refuses to draft a Pokémon from another league\'s pool', function () {
         ->and($foreign->fresh()->is_drafted)->toBeFalsy()
         ->and($team->fresh()->draft_points)->toBe(30);
 });
+
+it('refuses a pick from a team that is not on the clock', function () {
+    Notification::fake();
+    ['league' => $league, 'owner' => $owner, 'pokemon' => $pokemon] = makePickCostLeague();
+    $ownerTeam = Team::query()->where('league_id', $league->id)->where('user_id', $owner->id)->firstOrFail();
+
+    $this->actingAs($owner)->post(route('draft.pick'), [
+        'league_id' => $league->id,
+        'pokemon_id' => $pokemon->id,
+        'pokemon_cost' => 15,
+    ])->assertSessionHasErrors();
+
+    expect(DraftPick::query()->where('league_id', $league->id)->count())->toBe(0)
+        ->and($ownerTeam->fresh()->draft_points)->toBe(30)
+        ->and($pokemon->fresh()->is_drafted)->toBeFalsy();
+});
