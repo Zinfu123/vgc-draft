@@ -1,5 +1,5 @@
 import type { NavItem, NavMainGroup } from '@/types';
-import { BarChart3, BookOpen, CalendarDays, ClipboardList, House, LayoutList, Shield, Trophy } from 'lucide-vue-next';
+import { BarChart3, BookOpen, CalendarDays, ClipboardList, House, LayoutList, Medal, Shield, Trophy } from 'lucide-vue-next';
 
 /** Main destinations, shown as labelled links in the top bar and the phone menu. */
 export const appPrimaryNavItems: NavItem[] = [
@@ -13,6 +13,7 @@ export const appPrimaryNavItems: NavItem[] = [
 export const appReferenceNavItems: NavItem[] = [
     { title: 'Pokédex', href: '/pokedex', icon: BookOpen },
     { title: 'Usage stats', href: '/usage-stats', icon: BarChart3 },
+    { title: 'Coach records', href: '/coaches', icon: Medal },
     { title: 'Team coverage', href: '/team-coverage', icon: Shield },
     { title: 'Pool templates', href: '/pool-templates', icon: LayoutList },
 ];

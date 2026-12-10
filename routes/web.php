@@ -23,6 +23,7 @@ use App\Modules\Pokedex\Http\Controllers\PokedexAbilityController;
 use App\Modules\Pokedex\Http\Controllers\PokedexController;
 use App\Modules\Pokedex\Http\Controllers\PokedexItemController;
 use App\Modules\Pokepaste\Http\Controllers\PokepasteController;
+use App\Modules\Stats\Http\Controllers\CoachCareerController;
 use App\Modules\Stats\Http\Controllers\PokemonUsageStatsController;
 use App\Modules\TeamCoverage\Http\Controllers\TeamCoveragePlannerController;
 use App\Modules\Teams\Http\Controllers\TeamController;
@@ -73,6 +74,8 @@ Route::get('pool-templates/{slug}/preview', [PoolTemplateCatalogController::clas
     ->where('slug', '[a-z0-9\-]+')
     ->name('pool-templates.preview');
 
+Route::get('coaches', [CoachCareerController::class, 'index'])->middleware(['auth', 'verified'])->name('coaches.index');
+Route::get('coaches/{user}', [CoachCareerController::class, 'show'])->whereNumber('user')->middleware(['auth', 'verified'])->name('coaches.show');
 Route::get('usage-stats', [PokemonUsageStatsController::class, 'index'])->middleware(['auth', 'verified'])->name('usage-stats.index');
 Route::get('usage-stats/{pokedex_id}', [PokemonUsageStatsController::class, 'show'])->whereNumber('pokedex_id')->middleware(['auth', 'verified'])->name('usage-stats.show');
 
