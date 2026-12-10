@@ -65,6 +65,7 @@ describe('gating', function () {
 
     it('404s every dev route in production', function () {
         app()->detectEnvironment(fn () => 'production');
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
         $user = devTestUser();
         unlockDevTools();
 
