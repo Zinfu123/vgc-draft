@@ -647,10 +647,10 @@ const submit = () => {
                             </template>
 
                             <div class="grid gap-2">
-                                <Label for="free_trade_window_hours">Free trade window after draft (hours)</Label>
+                                <Label for="free_trade_window_hours">Free trade window (hours)</Label>
                                 <Input id="free_trade_window_hours" v-model.number="form.free_trade_window_hours" type="number" min="0" step="1" />
                                 <p class="text-xs text-muted-foreground dark:text-neutral-500">
-                                    After the draft ends, trades are free for this many hours before normal trade rules apply. Set to 0 to disable.
+                                    Trades are free for this many hours from the start of the regular season (and between the draft and the season start). Set to 0 to disable.
                                 </p>
                                 <InputError :message="form.errors.free_trade_window_hours" />
                             </div>

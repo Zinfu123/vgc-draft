@@ -73,6 +73,7 @@ const handleMatchConfigSubmit = () => {
 
 const page = usePage();
 const poolsError = computed(() => (page.props.errors as Record<string, string | undefined>).pools ?? null);
+const setsError = computed(() => (page.props.errors as Record<string, string | undefined>).sets ?? null);
 
 const createPools = () => {
     router.post(route('pools.create'), { league_id: props.league.id, command: 'create' });
@@ -206,11 +207,14 @@ const handleStartRegularSeason = (): void => {
             <section class="flex flex-col gap-4">
                 <div class="border-b border-border pb-3">
                     <h2 class="text-xl font-semibold">Sets</h2>
-                    <p class="mt-0.5 text-sm text-muted-foreground">Generate match sets for the league.</p>
+                    <p class="mt-0.5 text-sm text-muted-foreground">
+                        Sets are created automatically when the regular season starts. Use this only if the league has no sets yet.
+                    </p>
                 </div>
                 <div>
                     <Button variant="outline" @click="createSets">Create Sets</Button>
                 </div>
+                <p v-if="setsError" class="text-sm text-destructive" role="alert">{{ setsError }}</p>
             </section>
         </div>
     </LeagueDetailLayout>
