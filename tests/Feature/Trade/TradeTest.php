@@ -961,3 +961,29 @@ it('refuses a free agency pickup that puts the team over the league point limit'
     $response->assertSessionHasErrors('requested_pokemon_ids');
     expect($dragonite->fresh()->drafted_by)->toBeNull();
 });
+
+it('rejects a trade that would push the receiving team over the maximum roster size', function () {
+    [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB] = createLeagueForTradeTests();
+    DraftConfig::where('league_id', $league->id)->update(['maximum_drafts' => 3]);
+
+    $response = $this->actingAs($userA)->post("/leagues/{$league->id}/trades", [
+        'target_team_id' => $teamB->id,
+        'offered_draft_points' => 5,
+        'requested_pokemon_ids' => [$blastoiseB->id],
+    ]);
+
+    $response->assertSessionHasErrors('offered_pokemon_ids');
+});
+
+it('allows an even swap when the roster is already at the maximum', function () {
+    Notification::fake();
+
+    [$owner, $league, $teamA, $teamB, $userA, $userB, $pikachuA, $charizardA, $gengarA, $blastoiseB] = createLeagueForTradeTests();
+    DraftConfig::where('league_id', $league->id)->update(['maximum_drafts' => 3]);
+
+    $this->actingAs($userA)->post("/leagues/{$league->id}/trades", [
+        'target_team_id' => $teamB->id,
+        'offered_pokemon_ids' => [$pikachuA->id],
+        'requested_pokemon_ids' => [$blastoiseB->id],
+    ])->assertSessionHasNoErrors();
+});

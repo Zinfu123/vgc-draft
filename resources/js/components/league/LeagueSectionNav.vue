@@ -3,6 +3,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Link, router } from '@inertiajs/vue3';
 import {
     BarChart3,
+    BookOpen,
     CalendarDays,
     Ellipsis,
     Gavel,
@@ -16,7 +17,18 @@ import {
 } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
-export type LeagueSection = 'dashboard' | 'team' | 'draft' | 'rosters' | 'schedule' | 'pokemon' | 'stats' | 'trades' | 'match-prep' | 'commissioner';
+export type LeagueSection =
+    | 'dashboard'
+    | 'rules'
+    | 'team'
+    | 'draft'
+    | 'rosters'
+    | 'schedule'
+    | 'pokemon'
+    | 'stats'
+    | 'trades'
+    | 'match-prep'
+    | 'commissioner';
 
 interface SectionLink {
     value: LeagueSection;
@@ -52,6 +64,7 @@ const sections = computed<SectionLink[]>(() => {
         { value: 'pokemon', label: 'Pokémon', href: route('leagues.pokemon', league), icon: Sparkles },
         { value: 'trades', label: 'Trades', href: route('leagues.trades', league), icon: Repeat },
         { value: 'stats', label: 'Stats', href: route('leagues.stats', league), icon: BarChart3 },
+        { value: 'rules', label: 'Rules', href: route('leagues.rules', league), icon: BookOpen },
     ];
 
     if (props.isAdmin) {

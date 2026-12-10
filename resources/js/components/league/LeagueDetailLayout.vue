@@ -78,6 +78,9 @@ const userHasShowdown = computed(() => {
 });
 const needsShowdownWarning = computed(() => showdownRequired.value && coachexists && !userHasShowdown.value);
 
+/** Newest published rules version; joining asks the coach to confirm they read it. */
+const rulesVersion = computed(() => (page.props.leagueRulesVersion as number | null | undefined) ?? null);
+
 const isAdmin = computed(() => props.adminFlag === true || props.adminFlag === 1);
 
 const draftCompleted = computed(() => props.draft !== null && props.draft.status === 0);
@@ -90,6 +93,7 @@ const SECTION_LABELS: Partial<Record<LeagueDetailSection, string>> = {
     pokemon: 'Pokémon',
     stats: 'Stats',
     trades: 'Trades',
+    rules: 'Rules',
     commissioner: 'Commissioner',
 };
 
@@ -164,6 +168,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
                             :league_id="props.league.id"
                             command="create"
                             :user_team="null"
+                            :rules-version="rulesVersion"
                         />
                         <TeamForm
                             v-if="coachexists"

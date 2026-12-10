@@ -2,6 +2,7 @@
 
 namespace App\Modules\Matches\Services;
 
+use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Matches\Models\Set;
 use App\Modules\Teams\Models\Team;
 
@@ -56,7 +57,7 @@ class PoolSetStandingsAdjuster
 
         $team1->victory_points -= 3;
         $team1->set_wins -= 1;
-        $team1->game_wins -= 2;
+        $team1->game_wins -= $this->byeGameWins($team1);
         $team1->save();
     }
 
@@ -64,22 +65,17 @@ class PoolSetStandingsAdjuster
     {
         $survivor->victory_points += 3;
         $survivor->set_wins += 1;
-        $survivor->game_wins += 2;
+        $survivor->game_wins += $this->byeGameWins($survivor);
         $survivor->save();
     }
 
     private function calculatePoints(int $playerScore, int $opponentScore): int
     {
-        if ($playerScore === 2 && $opponentScore === 0) {
-            return 3;
-        }
-        if ($playerScore === 2 && $opponentScore === 1) {
-            return 2;
-        }
-        if ($playerScore === 1 && $opponentScore === 2) {
-            return 1;
-        }
+        return MatchConfig::victoryPointsFor($playerScore, $opponentScore);
+    }
 
-        return 0;
+    private function byeGameWins(Team $team): int
+    {
+        return MatchConfig::winsNeededFor(MatchConfig::bestOfForLeague((int) $team->league_id));
     }
 }

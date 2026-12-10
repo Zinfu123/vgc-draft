@@ -202,5 +202,12 @@ class CreateTradeAction
                 'offered_pokemon_ids' => "This trade would leave a team below the minimum roster size of {$minimumDrafts} Pokémon.",
             ]);
         }
+
+        $maximumDrafts = $draftConfig?->maximum_drafts;
+        if ($maximumDrafts !== null && $afterTrade > $maximumDrafts && $afterTrade > $currentCount) {
+            throw ValidationException::withMessages([
+                'offered_pokemon_ids' => "This trade would put a team over the maximum roster size of {$maximumDrafts} Pokémon.",
+            ]);
+        }
     }
 }
