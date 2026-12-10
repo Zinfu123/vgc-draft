@@ -112,4 +112,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email + Password Registration
+    |--------------------------------------------------------------------------
+    |
+    | Accounts are created through Discord. The old email/password POST
+    | /register endpoint stays off unless this is explicitly turned on.
+    | Test accounts for Dev come from dev tools instead (config/dev_tools.php).
+    |
+    */
+
+    'password_registration' => (bool) env('PASSWORD_REGISTRATION_ENABLED', false),
+
 ];
