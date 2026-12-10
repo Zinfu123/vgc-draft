@@ -407,7 +407,7 @@ it('includes base speed and support options for both rosters', function () {
     seedShowdownVersionData(
         $s['coachMonA']->pokedex_id,
         $versionGroup->id,
-        ['spe' => 110],
+        ['spe' => 110, 'showdown_species_id' => 'prepmona'],
         [['slug' => 'intimidate']],
         ['fakeout', 'tailwind', 'flamethrower'],
     );
@@ -426,6 +426,10 @@ it('includes base speed and support options for both rosters', function () {
         ->assertInertia(fn ($page) => $page
             ->where('speed_stat_system', 'ev')
             ->where('matches.0.my_roster.0.league_pokemon_id', $s['coachMonA']->id)
+            ->where('regulation_slug', 'scarlet-violet')
+            ->where('matches.0.my_roster.0.pokedex_id', $s['coachMonA']->pokedex_id)
+            ->where('matches.0.my_roster.0.showdown_id', 'prepmona')
+            ->where('matches.0.my_roster.1.showdown_id', null)
             ->where('matches.0.my_roster.0.base_speed', 110)
             ->where('matches.0.my_roster.0.support', ['intimidate', 'fake_out', 'tailwind'])
             ->where('matches.0.my_roster.1.base_speed', null)
@@ -443,4 +447,12 @@ it('uses stat points for speed tiers in Champions leagues', function () {
     $this->get(route('match-prep.index', ['league_id' => $s['league']->id]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('speed_stat_system', 'sp'));
+});
+
+it('ships the vendored NCP damage calculator engine the match prep calculator loads', function () {
+    foreach (['host.html', 'adapter.js', 'damage_MASTER.js', 'damage_SV.js', 'pokedex.js', 'move_data.js', 'LICENSE'] as $file) {
+        expect(file_exists(public_path("vendor/ncp-calc/{$file}")))->toBeTrue("Missing public/vendor/ncp-calc/{$file}");
+    }
+
+    expect(file_get_contents(public_path('vendor/ncp-calc/host.html')))->toContain('adapter.js');
 });
