@@ -42,6 +42,7 @@ const groups = computed<NavGroup[]>(() => {
             label: 'Setup',
             links: [
                 { label: 'League settings', href: route('leagues.create-edit', { command: 'edit', league_id: props.league.id }) },
+                { label: 'Rules summary', href: route('leagues.admin.rules', league) },
                 { label: 'Pool builder', href: route('leagues.admin.pool-builder', league) },
                 { label: 'Pokémon pool', href: route('leagues.admin.pokemon-pool', league) },
                 { label: 'Draft settings', href: route('leagues.admin.draft', league) },

@@ -5,6 +5,7 @@ namespace App\Modules\Teams\Actions;
 use App\Models\User;
 use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\League;
+use App\Modules\League\Models\LeagueRuleVersion;
 use App\Modules\Pokepaste\Services\ShowdownUsernameNormalizer;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Http\Request;
@@ -137,6 +138,13 @@ class CreateEditTeamAction
             ]);
         }
 
+        $rulesVersion = LeagueRuleVersion::query()->where('league_id', $joiningLeague->id)->max('version');
+        if ($rulesVersion !== null && ! $request->boolean('accepted_rules')) {
+            throw ValidationException::withMessages([
+                'accepted_rules' => 'Please read the league rules and tick the box to confirm before joining.',
+            ]);
+        }
+
         $joiningLeague->loadMissing('draftConfig');
         $draftPoints = $joiningLeague->draftConfig->draft_points;
         $team = Team::create([
@@ -148,6 +156,7 @@ class CreateEditTeamAction
             'pick_position' => $request->pick_position,
             'draft_points' => $draftPoints,
             'trades' => $joiningLeague->trades_per_team ?? 4,
+            'rules_version_accepted' => $rulesVersion !== null ? (int) $rulesVersion : null,
         ]);
         if ((int) $joiningLeague->league_owner === (int) $team->user_id) {
             $team->admin_flag = 1;
