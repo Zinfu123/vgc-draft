@@ -433,3 +433,21 @@ it('posts the combined match result to the replay channel', function () {
     expect((new \App\Notifications\MatchResultNotification($set))->via($league))
         ->toBe([\App\Notifications\Channels\DiscordReplayChannel::class]);
 });
+
+it('stores a UTC ISO time from the browser as that exact instant', function () {
+    Http::fake();
+
+    ['user1' => $user1, 'set' => $set] = makeScheduleRequestFixture();
+
+    // 8:00 PM Eastern on a date two days out, as the browser now sends it (toISOString()).
+    $eastern = now('America/New_York')->addDays(2)->setTime(20, 0);
+    $iso = $eastern->copy()->utc()->toIso8601ZuluString();
+
+    $this->actingAs($user1)
+        ->post(route('sets.schedule-request.store', ['set' => $set->id]), [
+            'proposed_times' => [$iso],
+        ])->assertSessionHasNoErrors();
+
+    $request = MatchScheduleRequest::query()->where('set_id', $set->id)->firstOrFail();
+    expect($request->proposed_at->equalTo($eastern))->toBeTrue();
+});
