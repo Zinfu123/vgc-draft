@@ -27,7 +27,7 @@ class BanPokemonAction
             throw new \Exception('No active ban order found for this team.');
         }
 
-        $leaguePokemon = LeaguePokemon::find($pokemonId);
+        $leaguePokemon = LeaguePokemon::query()->where('league_id', $leagueId)->find($pokemonId);
 
         if (! $leaguePokemon || $leaguePokemon->banned || $leaguePokemon->drafted_by !== null) {
             throw new \Exception('Pokemon is not eligible for banning.');

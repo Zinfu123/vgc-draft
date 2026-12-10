@@ -21,6 +21,7 @@ use App\Modules\Draft\Models\DraftWishlistItem;
 use App\Modules\League\Actions\ReadLeagueDraftAction;
 use App\Modules\League\Actions\ReadLeaguePokemonAction;
 use App\Modules\League\Models\League;
+use App\Modules\League\Models\LeaguePokemon;
 use App\Modules\Teams\Models\Team;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
@@ -232,6 +233,19 @@ class DraftOperationsService implements DraftOperations
                 'errors' => ['error' => 'League not found.'],
             ];
         }
+
+        // The cost always comes from the league's pool row, never from the request, and the
+        // Pokémon must belong to this league: a crafted request could otherwise draft for free
+        // or take a Pokémon from another league's pool.
+        $leaguePokemon = LeaguePokemon::query()->where('league_id', $leagueId)->find($pokemonId);
+        if (! $leaguePokemon) {
+            return [
+                'league_id' => $leagueId,
+                'errors' => ['error' => 'That Pokémon is not in this league\'s pool.'],
+                'back' => true,
+            ];
+        }
+        $pokemonCost = (int) $leaguePokemon->cost;
 
         $picksMadeByTeam = DraftPick::query()
             ->where('league_id', $leagueId)
