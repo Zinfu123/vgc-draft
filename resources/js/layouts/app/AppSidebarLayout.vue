@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppTopNav from '@/components/AppTopNav.vue';
+import DevToolsBanner from '@/components/DevToolsBanner.vue';
 import DraftStartedBanner from '@/components/DraftStartedBanner.vue';
 import type { BreadcrumbItem } from '@/types';
 
@@ -10,6 +11,7 @@ withDefaults(defineProps<{ breadcrumbs?: BreadcrumbItem[] }>(), {
 
 <template>
     <div class="flex min-h-screen w-full flex-col">
+        <DevToolsBanner />
         <AppTopNav :breadcrumbs="breadcrumbs">
             <slot name="nav" />
         </AppTopNav>

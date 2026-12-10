@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Actions\GetNotificationDataAction;
+use App\Support\DevTools\DevTools;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -56,6 +57,9 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'awsUrl' => config('filesystems.disks.s3.url'),
             'feedbackUrl' => config('app.feedback_url'),
+            'devTools' => fn (): ?array => DevTools::enabled() && $request->hasSession() && $request->session()->get(DevTools::SESSION_UNLOCKED, false)
+                ? ['isTestUser' => DevTools::isTestUser($request->user())]
+                : null,
             'notifications' => fn () => $request->user()
                 ? app(GetNotificationDataAction::class)($request->user())
                 : null,
