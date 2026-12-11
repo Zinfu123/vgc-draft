@@ -6,6 +6,7 @@ use App\Enums\Playoffs\PlayoffFormat;
 use App\Enums\Playoffs\PlayoffStatus;
 use App\Modules\League\Enums\LeagueStatus;
 use App\Modules\League\Models\League;
+use App\Modules\Matches\Models\MatchConfig;
 use App\Modules\Playoffs\Models\Playoff;
 use App\Modules\Playoffs\Models\PlayoffMatch;
 use App\Modules\Pokepaste\Services\EnforceTeamMatchPokepasteChecker;
@@ -182,6 +183,56 @@ class PlayoffBracketService
                 $this->recomputeParticipants($playoff);
             }
         });
+
+        $playoff = $match->playoff()->first();
+        if ($playoff !== null) {
+            $this->awardWalkoversForWithdrawnTeams($playoff);
+        }
+    }
+
+    /**
+     * Complete every ready bracket match that has a withdrawn team in it, advancing the opponent by a sweep.
+     * Runs again after each walkover so a withdrawn team fed into a later match (e.g. bronze) is handled too.
+     *
+     * @return int number of walkovers recorded
+     */
+    public function awardWalkoversForWithdrawnTeams(Playoff $playoff): int
+    {
+        $sweep = MatchConfig::winsNeededFor(MatchConfig::bestOfForLeague((int) $playoff->league_id));
+        $awarded = 0;
+
+        while (true) {
+            $withdrawnTeamIds = Team::query()
+                ->where('league_id', $playoff->league_id)
+                ->whereNotNull('dropped_at')
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+
+            if ($withdrawnTeamIds === []) {
+                return $awarded;
+            }
+
+            $match = PlayoffMatch::query()
+                ->where('playoff_id', $playoff->id)
+                ->whereNull('winner_team_id')
+                ->whereNotNull('team1_id')
+                ->whereNotNull('team2_id')
+                ->where(function ($query) use ($withdrawnTeamIds): void {
+                    $query->whereIn('team1_id', $withdrawnTeamIds)->orWhereIn('team2_id', $withdrawnTeamIds);
+                })
+                ->orderBy('round_index')
+                ->orderBy('sort_order')
+                ->first();
+
+            if ($match === null) {
+                return $awarded;
+            }
+
+            $team1Withdrawn = in_array((int) $match->team1_id, $withdrawnTeamIds, true);
+            $this->recordResult($match, $team1Withdrawn ? 0 : $sweep, $team1Withdrawn ? $sweep : 0, enforcePastes: false);
+            $awarded++;
+        }
     }
 
     public function rollbackMatch(PlayoffMatch $match): void
