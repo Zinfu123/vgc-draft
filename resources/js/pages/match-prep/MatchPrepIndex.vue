@@ -18,6 +18,7 @@ interface LeagueOption {
     name: string;
     status: number;
     team_id: number;
+    is_active: boolean;
 }
 
 const props = defineProps<{
@@ -29,6 +30,9 @@ const props = defineProps<{
     speed_stat_system: SpeedStatSystem;
     leagueShell?: InstanceType<typeof LeagueDetailLayout>['$props'] | null;
 }>();
+
+const activeLeagues = computed(() => props.leagues.filter((lg) => lg.is_active));
+const otherLeagues = computed(() => props.leagues.filter((lg) => !lg.is_active));
 
 const selectedLeague = computed<LeagueOption | null>(() => props.leagues.find((lg) => lg.id === props.selected_league_id) ?? null);
 
@@ -107,7 +111,15 @@ const selectClass = 'h-10 w-full rounded-md border border-input bg-background px
                     <div class="w-full space-y-1 sm:w-64">
                         <Label for="prep-league" class="text-xs text-muted-foreground">League</Label>
                         <select id="prep-league" :class="selectClass" :value="String(selected_league_id)" @change="onLeagueChange">
-                            <option v-for="lg in leagues" :key="lg.id" :value="String(lg.id)">{{ lg.name }}</option>
+                            <template v-if="activeLeagues.length > 0 && otherLeagues.length > 0">
+                                <optgroup label="Active leagues">
+                                    <option v-for="lg in activeLeagues" :key="lg.id" :value="String(lg.id)">{{ lg.name }}</option>
+                                </optgroup>
+                                <optgroup label="Past & upcoming leagues">
+                                    <option v-for="lg in otherLeagues" :key="lg.id" :value="String(lg.id)">{{ lg.name }}</option>
+                                </optgroup>
+                            </template>
+                            <option v-for="lg in leagues" v-else :key="lg.id" :value="String(lg.id)">{{ lg.name }}</option>
                         </select>
                     </div>
                 </template>
