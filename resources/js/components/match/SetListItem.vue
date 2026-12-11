@@ -19,6 +19,7 @@ export interface SetListRow {
     team2_score?: number | null;
     winner_id?: number | null;
     status?: number;
+    forfeit_team_id?: number | null;
 }
 
 const props = withDefaults(
@@ -62,8 +63,11 @@ const nameClass = (teamId: number | undefined): string => {
         </div>
 
         <div class="flex min-w-12 justify-center">
-            <span v-if="isPlayed" class="rounded-md bg-muted px-2 py-0.5 text-sm font-bold tabular-nums">
-                {{ props.set.team1_score }}&ndash;{{ props.set.team2_score }}
+            <span v-if="isPlayed" class="flex flex-col items-center gap-0.5">
+                <span class="rounded-md bg-muted px-2 py-0.5 text-sm font-bold tabular-nums">
+                    {{ props.set.team1_score }}&ndash;{{ props.set.team2_score }}
+                </span>
+                <span v-if="props.set.forfeit_team_id" class="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">Forfeit</span>
             </span>
             <span v-else class="text-xs font-bold tracking-wider text-muted-foreground uppercase">{{ props.set.team2 ? 'vs' : 'bye' }}</span>
         </div>

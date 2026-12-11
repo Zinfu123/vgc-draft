@@ -58,6 +58,7 @@ class LeagueOperationsService implements LeagueOperations
         private PlayoffBracketLayoutService $playoffBracketLayoutService,
         private PlayoffsOperations $playoffsOperations,
         private DropTeamFromLeagueService $dropTeamFromLeagueService,
+        private ReplaceTeamCoachService $replaceTeamCoachService,
         private CreateEditSetsAction $createEditSetsAction,
         private StartRegularSeasonAction $startRegularSeasonAction,
     ) {}
@@ -679,6 +680,19 @@ class LeagueOperationsService implements LeagueOperations
             ...$data,
             'isLeagueOwner' => $isLeagueOwner,
             'isLeagueAdmin' => $user->can('admin', $league),
+            'dropPreview' => $this->dropTeamFromLeagueService->previewForLeague($leagueId),
+            'replacementCoachCandidates' => User::query()
+                ->whereNotIn('id', Team::query()->where('league_id', $leagueId)->whereNotNull('user_id')->select('user_id'))
+                ->orderBy('name')
+                ->limit(1000)
+                ->get(['id', 'name', 'discord_username'])
+                ->map(fn (User $candidate): array => [
+                    'id' => (int) $candidate->id,
+                    'name' => (string) $candidate->name,
+                    'discord_username' => $candidate->discord_username,
+                ])
+                ->values()
+                ->all(),
         ];
     }
 
@@ -743,15 +757,41 @@ class LeagueOperationsService implements LeagueOperations
         $team->save();
     }
 
-    public function dropTeamFromLeague(int $leagueId, int $teamId): void
-    {
+    public function dropTeamFromLeague(
+        int $leagueId,
+        int $teamId,
+        bool $forfeitPlayedSets = false,
+        ?string $reason = null,
+        bool $notifyDiscord = true,
+        ?int $actorUserId = null,
+    ): array {
         $team = Team::query()
             ->where('league_id', $leagueId)
             ->where('id', $teamId)
             ->whereNull('dropped_at')
             ->firstOrFail();
 
-        ($this->dropTeamFromLeagueService)($team);
+        return ($this->dropTeamFromLeagueService)($team, $forfeitPlayedSets, $actorUserId, $reason, $notifyDiscord);
+    }
+
+    public function replaceTeamCoach(
+        int $leagueId,
+        int $teamId,
+        int $newCoachUserId,
+        ?string $newTeamName = null,
+        ?string $reason = null,
+        bool $notifyDiscord = true,
+        ?int $actorUserId = null,
+    ): void {
+        $team = Team::query()
+            ->where('league_id', $leagueId)
+            ->where('id', $teamId)
+            ->whereNull('dropped_at')
+            ->firstOrFail();
+
+        $newCoach = User::query()->findOrFail($newCoachUserId);
+
+        ($this->replaceTeamCoachService)($team, $newCoach, $newTeamName, $actorUserId, $reason, $notifyDiscord);
     }
 
     public function removeOwnerTeam(int $leagueId): void

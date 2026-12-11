@@ -145,6 +145,7 @@ Route::prefix('leagues')->group(function () {
     Route::get('/{league}/admin/league-admins', [LeagueController::class, 'showAdminLeagueAdmins'])->middleware(['auth', 'verified'])->name('leagues.admin.league-admins');
     Route::patch('/{league}/admin/team-admin', [LeagueController::class, 'updateTeamAdmin'])->middleware(['auth', 'verified'])->name('leagues.admin.team-admin.update');
     Route::post('/{league}/admin/drop-team', [LeagueController::class, 'dropTeamFromLeague'])->middleware(['auth', 'verified'])->name('leagues.admin.drop-team');
+    Route::post('/{league}/admin/replace-coach', [LeagueController::class, 'replaceTeamCoach'])->middleware(['auth', 'verified'])->name('leagues.admin.replace-coach');
     Route::post('/{league}/admin/remove-owner-team', [LeagueController::class, 'removeOwnerTeam'])->middleware(['auth', 'verified'])->name('leagues.admin.remove-owner-team');
     Route::get('/{league}/admin/playoffs', [PlayoffController::class, 'show'])->middleware(['auth', 'verified'])->name('leagues.admin.playoffs');
     Route::patch('/{league}/admin/playoffs', [PlayoffController::class, 'update'])->middleware(['auth', 'verified'])->name('leagues.admin.playoffs.update');

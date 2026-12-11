@@ -44,6 +44,45 @@ class PoolSetStandingsAdjuster
         $team2->save();
     }
 
+    /**
+     * Add a finished set's points, set record and game record to both teams; the mirror of revertCompletedMatchStandings.
+     */
+    public function applyCompletedMatchStandings(Set $set): void
+    {
+        if ((int) $set->status !== 0 || $set->team1_id === null || $set->team2_id === null) {
+            return;
+        }
+
+        $team1 = Team::query()->find($set->team1_id);
+        $team2 = Team::query()->find($set->team2_id);
+        if ($team1 === null || $team2 === null) {
+            return;
+        }
+
+        $team1Score = (int) $set->team1_score;
+        $team2Score = (int) $set->team2_score;
+
+        $team1->victory_points += $this->calculatePoints($team1Score, $team2Score);
+        $team2->victory_points += $this->calculatePoints($team2Score, $team1Score);
+
+        $winner = (int) $set->winner_id;
+        if ($winner === (int) $set->team1_id) {
+            $team1->set_wins += 1;
+            $team2->set_losses += 1;
+        } elseif ($winner === (int) $set->team2_id) {
+            $team1->set_losses += 1;
+            $team2->set_wins += 1;
+        }
+
+        $team1->game_wins += $team1Score;
+        $team1->game_losses += $team2Score;
+        $team2->game_wins += $team2Score;
+        $team2->game_losses += $team1Score;
+
+        $team1->save();
+        $team2->save();
+    }
+
     public function revertByeStandings(Set $set): void
     {
         if ((int) $set->status !== 0 || $set->team1_id === null || ! $set->is_bye) {

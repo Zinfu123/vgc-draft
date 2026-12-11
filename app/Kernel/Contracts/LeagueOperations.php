@@ -124,7 +124,33 @@ interface LeagueOperations
 
     public function updateTeamAdmin(int $leagueId, int $teamId, bool $adminFlag): void;
 
-    public function dropTeamFromLeague(int $leagueId, int $teamId): void;
+    /**
+     * Withdraw a team mid-season. Unplayed sets become forfeit wins for the opponents; played sets stand unless
+     * $forfeitPlayedSets is true.
+     *
+     * @return array{forfeited_unplayed: int, forfeited_played: int, kept_played: int, pokemon_released: int, trades_cancelled: int, playoff: string}
+     */
+    public function dropTeamFromLeague(
+        int $leagueId,
+        int $teamId,
+        bool $forfeitPlayedSets = false,
+        ?string $reason = null,
+        bool $notifyDiscord = true,
+        ?int $actorUserId = null,
+    ): array;
+
+    /**
+     * Hand an active team (roster, record and schedule) to a replacement coach.
+     */
+    public function replaceTeamCoach(
+        int $leagueId,
+        int $teamId,
+        int $newCoachUserId,
+        ?string $newTeamName = null,
+        ?string $reason = null,
+        bool $notifyDiscord = true,
+        ?int $actorUserId = null,
+    ): void;
 
     /**
      * Remove the league owner's own team during registration so they run the league without playing.
