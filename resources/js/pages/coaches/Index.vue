@@ -53,7 +53,9 @@ function sortValue(row: CoachRow, key: SortKey): number {
 }
 
 function compareRows(a: CoachRow, b: CoachRow): number {
-    return sortValue(b, sortKey.value) - sortValue(a, sortKey.value) || b.set_wins - a.set_wins || sortValue(b, 'set_win_rate') - sortValue(a, 'set_win_rate');
+    const bySelected = sortValue(b, sortKey.value) - sortValue(a, sortKey.value);
+
+    return bySelected || b.set_wins - a.set_wins || sortValue(b, 'set_win_rate') - sortValue(a, 'set_win_rate');
 }
 
 const rows = computed(() => {
