@@ -9,6 +9,17 @@ use Illuminate\Support\Collection as SupportCollection;
 class ListUserLeaguesForPrepAction
 {
     /**
+     * League statuses where match prep is useful: drafting, regular season and playoffs.
+     *
+     * @var list<LeagueStatus>
+     */
+    public const PREP_STATUSES = [
+        LeagueStatus::Staging,
+        LeagueStatus::RegularSeason,
+        LeagueStatus::Playoffs,
+    ];
+
+    /**
      * @return list<array{id: int, name: string, status: int, team_id: int}>
      */
     public function __invoke(int $userId): array
@@ -16,7 +27,11 @@ class ListUserLeaguesForPrepAction
         /** @var SupportCollection<int, Team> $teams */
         $teams = Team::query()
             ->where('user_id', $userId)
-            ->whereHas('league', fn ($q) => $q->where('status', '!=', LeagueStatus::Cancelled->value))
+            ->notDropped()
+            ->whereHas('league', fn ($q) => $q->whereIn(
+                'status',
+                array_map(fn (LeagueStatus $status) => $status->value, self::PREP_STATUSES),
+            ))
             ->with('league')
             ->get();
 

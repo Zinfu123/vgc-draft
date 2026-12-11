@@ -333,47 +333,53 @@ it('returns 404 for share when disabled', function () {
     $this->get(route('match-prep.share.show', ['share_uuid' => $note->share_uuid]))->assertNotFound();
 });
 
-it('excludes cancelled leagues from the prep league listing', function () {
+it('lists only active leagues where the user has a non-dropped team', function () {
     $coach = User::factory()->create();
     $owner = User::factory()->create();
 
-    $activeLeague = League::create([
-        'name' => 'Active League',
+    $makeLeague = function (string $name, LeagueStatus $status, bool $dropped = false) use ($coach, $owner): League {
+        $league = League::create([
+            'name' => $name,
+            'status' => $status->value,
+            'league_owner' => $owner->id,
+        ]);
+
+        Team::create([
+            'name' => $name.' Team',
+            'league_id' => $league->id,
+            'user_id' => $coach->id,
+            'admin_flag' => 0,
+            'pick_position' => 1,
+            'draft_points' => 80,
+            'dropped_at' => $dropped ? now() : null,
+        ]);
+
+        return $league;
+    };
+
+    $staging = $makeLeague('Staging League', LeagueStatus::Staging);
+    $regularSeason = $makeLeague('Regular Season League', LeagueStatus::RegularSeason);
+    $playoffs = $makeLeague('Playoffs League', LeagueStatus::Playoffs);
+    $registration = $makeLeague('Registration League', LeagueStatus::Registration);
+    $completed = $makeLeague('Completed League', LeagueStatus::Completed);
+    $cancelled = $makeLeague('Cancelled League', LeagueStatus::Cancelled);
+    $droppedFrom = $makeLeague('Dropped League', LeagueStatus::RegularSeason, dropped: true);
+
+    $otherLeague = League::create([
+        'name' => 'Not My League',
         'status' => LeagueStatus::RegularSeason->value,
         'league_owner' => $owner->id,
     ]);
 
-    $cancelledLeague = League::create([
-        'name' => 'Cancelled League',
-        'status' => LeagueStatus::Cancelled->value,
-        'league_owner' => $owner->id,
-    ]);
-
-    Team::create([
-        'name' => 'Coach Team A',
-        'league_id' => $activeLeague->id,
-        'user_id' => $coach->id,
-        'admin_flag' => 0,
-        'pick_position' => 1,
-        'draft_points' => 80,
-    ]);
-
-    Team::create([
-        'name' => 'Coach Team B',
-        'league_id' => $cancelledLeague->id,
-        'user_id' => $coach->id,
-        'admin_flag' => 0,
-        'pick_position' => 1,
-        'draft_points' => 80,
-    ]);
-
     $action = new \App\Modules\MatchPrep\Actions\ListUserLeaguesForPrepAction;
-    $leagues = $action($coach->id);
+    $leagueIds = array_column($action($coach->id), 'id');
 
-    $leagueIds = array_column($leagues, 'id');
-
-    expect($leagueIds)->toContain($activeLeague->id)
-        ->and($leagueIds)->not->toContain($cancelledLeague->id);
+    expect($leagueIds)->toEqualCanonicalizing([$staging->id, $regularSeason->id, $playoffs->id])
+        ->and($leagueIds)->not->toContain($registration->id)
+        ->and($leagueIds)->not->toContain($completed->id)
+        ->and($leagueIds)->not->toContain($cancelled->id)
+        ->and($leagueIds)->not->toContain($droppedFrom->id)
+        ->and($leagueIds)->not->toContain($otherLeague->id);
 });
 
 it('shows shared prep when enabled', function () {
