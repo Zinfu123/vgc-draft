@@ -31,7 +31,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 type SortKey = 'set_wins' | 'set_win_rate' | 'game_win_rate' | 'titles' | 'seasons' | 'kills' | 'differential';
-const sortKey = ref<SortKey>('set_wins');
+const sortKey = ref<SortKey>('titles');
 const search = ref('');
 
 const columns: { key: SortKey; label: string; title: string }[] = [
@@ -52,13 +52,17 @@ function sortValue(row: CoachRow, key: SortKey): number {
     return row[key] ?? -1;
 }
 
+function compareRows(a: CoachRow, b: CoachRow): number {
+    return sortValue(b, sortKey.value) - sortValue(a, sortKey.value) || b.set_wins - a.set_wins || sortValue(b, 'set_win_rate') - sortValue(a, 'set_win_rate');
+}
+
 const rows = computed(() => {
     const term = search.value.trim().toLowerCase();
 
     return props.coaches
         .filter((row) => !term || row.name.toLowerCase().includes(term))
         .slice()
-        .sort((a, b) => sortValue(b, sortKey.value) - sortValue(a, sortKey.value) || b.set_wins - a.set_wins);
+        .sort(compareRows);
 });
 
 function pct(value: number | null): string {
