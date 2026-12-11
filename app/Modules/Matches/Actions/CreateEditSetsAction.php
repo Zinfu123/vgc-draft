@@ -122,8 +122,9 @@ class CreateEditSetsAction
             }
 
             $loserId = $winnerId === (int) $set->team1_id ? (int) $set->team2_id : (int) $set->team1_id;
-            $set->team1_score = $winnerId === (int) $set->team1_id ? 2 : 0;
-            $set->team2_score = $winnerId === (int) $set->team2_id ? 2 : 0;
+            $sweep = MatchConfig::winsNeededFor(MatchConfig::bestOfForLeague((int) $set->league_id));
+            $set->team1_score = $winnerId === (int) $set->team1_id ? $sweep : 0;
+            $set->team2_score = $winnerId === (int) $set->team2_id ? $sweep : 0;
             $set->forfeit_team_id = $loserId;
             $this->completeSet($set, (int) $set->team1_score, (int) $set->team2_score, $winnerId);
 

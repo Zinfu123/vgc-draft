@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Draft\UpdateDraftConfigRequest;
 use App\Http\Requests\Draft\UpdateDraftPickOrderRequest;
 use App\Http\Requests\League\DropTeamFromLeagueRequest;
+use App\Http\Requests\League\ReplaceTeamCoachRequest;
 use App\Http\Requests\League\RemoveOwnerTeamRequest;
 use App\Http\Requests\League\UpdateTeamAdminRequest;
 use App\Http\Requests\Match\ReopenMatchSetRequest;
@@ -220,9 +221,39 @@ class LeagueController extends Controller
 
     public function dropTeamFromLeague(DropTeamFromLeagueRequest $request, int $league, LeagueOperations $leagueOperations): RedirectResponse
     {
-        $leagueOperations->dropTeamFromLeague($league, $request->integer('team_id'));
+        $summary = $leagueOperations->dropTeamFromLeague(
+            $league,
+            $request->integer('team_id'),
+            forfeitPlayedSets: $request->input('played_sets') === 'forfeit',
+            reason: $request->validated('reason'),
+            notifyDiscord: $request->boolean('notify_discord', true),
+            actorUserId: Auth::id(),
+        );
 
-        return back()->with('success', 'Team removed from the league. Their Pokémon returned to the pool; matches were converted to byes where applicable.');
+        $forfeits = $summary['forfeited_unplayed'] + $summary['forfeited_played'];
+        $message = "Team withdrawn. {$forfeits} ".($forfeits === 1 ? 'match was' : 'matches were').' recorded as forfeit wins for their opponents';
+        $message .= $summary['kept_played'] > 0 ? " and {$summary['kept_played']} played ".($summary['kept_played'] === 1 ? 'match stands' : 'matches stand').'.' : '.';
+        $message .= " {$summary['pokemon_released']} Pokémon returned to free agency.";
+        if ($summary['playoff'] === 'walkover') {
+            $message .= ' Their playoff opponent advances by walkover.';
+        }
+
+        return back()->with('success', $message);
+    }
+
+    public function replaceTeamCoach(ReplaceTeamCoachRequest $request, int $league, LeagueOperations $leagueOperations): RedirectResponse
+    {
+        $leagueOperations->replaceTeamCoach(
+            $league,
+            $request->integer('team_id'),
+            $request->integer('user_id'),
+            newTeamName: $request->validated('team_name'),
+            reason: $request->validated('reason'),
+            notifyDiscord: $request->boolean('notify_discord', true),
+            actorUserId: Auth::id(),
+        );
+
+        return back()->with('success', 'The new coach now runs this team. Roster, record and schedule carried over.');
     }
 
     public function removeOwnerTeam(RemoveOwnerTeamRequest $request, int $league, LeagueOperations $leagueOperations): RedirectResponse

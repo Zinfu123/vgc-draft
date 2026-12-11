@@ -12,7 +12,7 @@ use App\Modules\Teams\Models\Team;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('admin can drop a team and converts sets to byes with standings adjusted', function () {
+it('admin can drop a team: unplayed sets become forfeits, played results stand, coach stays linked', function () {
     $owner = User::factory()->create();
     $league = League::create([
         'name' => 'Drop Test',
@@ -157,25 +157,33 @@ it('admin can drop a team and converts sets to byes with standings adjusted', fu
 
     $teamDrop->refresh();
     expect($teamDrop->dropped_at)->not->toBeNull()
-        ->and($teamDrop->user_id)->toBeNull();
+        ->and($teamDrop->user_id)->toBe($uDrop->id)
+        ->and($teamDrop->name)->toBe('[Withdrawn] Gone');
 
     $lpDrop->refresh();
     expect($lpDrop->drafted_by)->toBeNull()
         ->and($lpDrop->is_drafted)->toBeFalse();
 
     $setComplete->refresh();
-    expect($setComplete->team2_id)->toBeNull()
-        ->and($setComplete->is_bye)->toBeTrue()
-        ->and((int) $setComplete->team1_score)->toBe(2)
-        ->and((int) $setComplete->team2_score)->toBe(0);
+    expect($setComplete->team2_id)->toBe($teamDrop->id)
+        ->and($setComplete->is_bye)->toBeFalse()
+        ->and($setComplete->forfeit_team_id)->toBeNull()
+        ->and((int) $setComplete->winner_id)->toBe($teamA->id);
 
     $setOpen->refresh();
-    expect($setOpen->team2_id)->toBeNull()
-        ->and($setOpen->is_bye)->toBeTrue();
+    expect((int) $setOpen->status)->toBe(0)
+        ->and($setOpen->is_bye)->toBeFalse()
+        ->and((int) $setOpen->forfeit_team_id)->toBe($teamDrop->id)
+        ->and((int) $setOpen->winner_id)->toBe($teamB->id)
+        ->and((int) $setOpen->team1_score)->toBe(0)
+        ->and((int) $setOpen->team2_score)->toBe(2);
 
     $teamA->refresh();
     $teamB->refresh();
 
-    expect($teamB->victory_points)->toBe(3)
-        ->and($teamB->set_wins)->toBe(1);
+    expect($teamA->victory_points)->toBe(3)
+        ->and($teamA->set_wins)->toBe(1)
+        ->and($teamB->victory_points)->toBe(3)
+        ->and($teamB->set_wins)->toBe(1)
+        ->and($teamB->game_wins)->toBe(2);
 });
