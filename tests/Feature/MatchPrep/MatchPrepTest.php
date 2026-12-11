@@ -333,7 +333,7 @@ it('returns 404 for share when disabled', function () {
     $this->get(route('match-prep.share.show', ['share_uuid' => $note->share_uuid]))->assertNotFound();
 });
 
-it('lists only active leagues where the user has a non-dropped team', function () {
+it('lists active leagues first, then past leagues, skipping cancelled and dropped', function () {
     $coach = User::factory()->create();
     $owner = User::factory()->create();
 
@@ -372,14 +372,46 @@ it('lists only active leagues where the user has a non-dropped team', function (
     ]);
 
     $action = new \App\Modules\MatchPrep\Actions\ListUserLeaguesForPrepAction;
-    $leagueIds = array_column($action($coach->id), 'id');
+    $leagues = $action($coach->id);
 
-    expect($leagueIds)->toEqualCanonicalizing([$staging->id, $regularSeason->id, $playoffs->id])
-        ->and($leagueIds)->not->toContain($registration->id)
-        ->and($leagueIds)->not->toContain($completed->id)
-        ->and($leagueIds)->not->toContain($cancelled->id)
-        ->and($leagueIds)->not->toContain($droppedFrom->id)
-        ->and($leagueIds)->not->toContain($otherLeague->id);
+    expect(array_column($leagues, 'id'))->toBe([
+        $playoffs->id,
+        $regularSeason->id,
+        $staging->id,
+        $completed->id,
+        $registration->id,
+    ])
+        ->and(array_column($leagues, 'is_active'))->toBe([true, true, true, false, false])
+        ->and(array_column($leagues, 'id'))->not->toContain($cancelled->id)
+        ->and(array_column($leagues, 'id'))->not->toContain($droppedFrom->id)
+        ->and(array_column($leagues, 'id'))->not->toContain($otherLeague->id);
+});
+
+it('defaults match prep to an active league over a past one', function () {
+    $coach = User::factory()->create();
+    $owner = User::factory()->create();
+
+    foreach (['Aaa Past League' => LeagueStatus::Completed, 'Zzz Active League' => LeagueStatus::RegularSeason] as $name => $status) {
+        $league = League::create(['name' => $name, 'status' => $status->value, 'league_owner' => $owner->id]);
+        Team::create([
+            'name' => $name.' Team',
+            'league_id' => $league->id,
+            'user_id' => $coach->id,
+            'admin_flag' => 0,
+            'pick_position' => 1,
+            'draft_points' => 80,
+        ]);
+    }
+
+    $activeLeagueId = League::query()->where('name', 'Zzz Active League')->value('id');
+
+    $this->actingAs($coach)
+        ->get(route('match-prep.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('selected_league_id', $activeLeagueId)
+            ->where('leagues.0.is_active', true)
+            ->where('leagues.1.is_active', false));
 });
 
 it('shows shared prep when enabled', function () {
