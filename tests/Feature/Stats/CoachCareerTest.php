@@ -101,7 +101,7 @@ function careerScenario(): array
     return ['ash' => $ash, 'gary' => $gary, 'dex' => $dex];
 }
 
-it('ranks coaches by career set wins across leagues, skipping cancelled leagues', function () {
+it('totals coach career records across leagues, skipping cancelled leagues', function () {
     $s = careerScenario();
 
     $this->actingAs($s['gary'])
@@ -122,6 +122,28 @@ it('ranks coaches by career set wins across leagues, skipping cancelled leagues'
             ->where('coaches.1.user_id', $s['gary']->id)
             ->where('coaches.1.set_wins', 1)
             ->where('coaches.1.set_losses', 2));
+});
+
+it('ranks coaches by titles before set wins', function () {
+    Cache::flush();
+    $owner = User::factory()->create();
+    $champ = User::factory()->create(['name' => 'Champ']);
+    $grinder = User::factory()->create(['name' => 'Grinder']);
+
+    $season1 = careerLeague('Season 1', $owner, LeagueStatus::Completed, $champ);
+    $champ1 = careerTeam($season1, $champ, 'Champs');
+    $grinder1 = careerTeam($season1, $grinder, 'Grinders');
+    careerSet($season1, $grinder1, $champ1, 2, 0);
+    careerSet($season1, $grinder1, $champ1, 2, 1, 2);
+
+    $this->actingAs($owner)
+        ->get(route('coaches.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('coaches.0.user_id', $champ->id)
+            ->where('coaches.0.titles', 1)
+            ->where('coaches.1.user_id', $grinder->id)
+            ->where('coaches.1.set_wins', 2));
 });
 
 it('shows a coach career with seasons, head to head and top pokemon', function () {

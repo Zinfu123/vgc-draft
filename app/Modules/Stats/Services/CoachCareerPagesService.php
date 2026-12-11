@@ -143,7 +143,7 @@ class CoachCareerPagesService implements CoachCareerPages
                 ];
             })
             ->filter()
-            ->sortByDesc(fn (array $row): array => [$row['set_wins'], $row['set_win_rate'] ?? 0])
+            ->sortByDesc(fn (array $row): array => [$row['titles'], $row['set_wins'], $row['set_win_rate'] ?? 0])
             ->values()
             ->all();
     }
